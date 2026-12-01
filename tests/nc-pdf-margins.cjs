@@ -1,0 +1,4 @@
+const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');const images=[],crops=[];
+const doc={fonts:{ready:Promise.resolve()},images:[],createElement:()=>({width:0,height:0,getContext(){return{drawImage(...a){crops.push(a)},getImageData(){return {data:[]}}}},toDataURL:()=>''})};
+const context={window:{html2canvas:async()=>({width:210,height:297}),jspdf:{jsPDF:class{addImage(...a){images.push(a)}addPage(){}save(){}}}},document:{createElement:()=>({}),head:{append:s=>s.onload()}}};vm.createContext(context);vm.runInContext(fs.readFileSync('dist/document-pdf.js','utf8'),context);
+(async()=>{await context.window.GicDocumentPDF.download([{ownerDocument:doc,closest:()=>true},{ownerDocument:doc,closest:()=>false}],'test');assert.deepEqual(images[0].slice(2),[10,10,190,277]);assert.deepEqual(images[1].slice(2),[30,25,160,252]);console.log('PASS: NC PDF 10mm all sides; other document margins unchanged')})().catch(e=>{console.error(e);process.exitCode=1});

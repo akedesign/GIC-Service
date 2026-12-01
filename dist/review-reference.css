@@ -1,0 +1,48 @@
+/* FM-02-02 R.03: fixed PDF coordinates; deliberately independent of shared form pagination. */
+html body #review-pages{display:block;overflow-x:auto;padding:0 12px 24px}
+html body #review-pages[hidden]{display:none!important}
+html body #review-pages .reference-paper{position:relative!important;box-sizing:border-box!important;width:595.32pt!important;height:842.04pt!important;min-height:842.04pt!important;padding:0!important;margin:22px auto!important;background:#fff!important;color:#111!important;overflow:hidden!important;border:0!important;border-radius:0!important;}
+html body #review-pages .reference-paper .paper-body{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0}
+html body #review-pages .reference-paper .form-template{display:block;position:absolute;inset:0;width:100%!important;height:100%!important;max-width:none;pointer-events:none}
+html body #review-pages .reference-paper .form-position{position:absolute!important;left:calc(var(--x)*1pt)!important;top:calc(var(--y)*1pt)!important;width:calc(var(--w)*1pt)!important;height:calc(var(--h)*1pt)!important;min-width:0!important;min-height:0!important;max-width:none!important;margin:0!important;box-sizing:border-box!important;}
+html body #review-pages .reference-paper :is(.form-text,.form-value){font-family:GICDocumentThai,Arial,sans-serif!important;font-size:calc(var(--font,14)*1pt)!important;line-height:1!important;font-weight:400!important;color:#172b44!important;background:transparent!important;border:0!important;border-radius:0!important;padding:0 1pt!important;resize:none!important;overflow:hidden!important;box-shadow:none!important;}
+html body #review-pages .reference-paper .form-value[data-request]{text-align:center;--font:16}
+html body #review-pages .reference-paper .form-text:hover{background:#e7f0fa88!important}
+html body #review-pages .reference-paper .form-text:focus{background:#eff6ff!important;outline:1px solid #6986a5!important;outline-offset:0!important;overflow:auto!important;}
+html body #review-pages .reference-paper .form-text.has-overflow{outline:1px solid #c63b3b!important;}
+html body #review-pages .reference-paper .form-check{appearance:none!important;-webkit-appearance:none!important;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;cursor:pointer;color:#111!important;display:block!important;}
+html body #review-pages .reference-paper .form-check:checked{background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m2 8 4 4L14 3' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat!important}
+html body #review-pages .reference-paper .form-check:hover{outline:2px solid #809bb6!important;background-color:#e1effa88!important}
+html body #review-pages .reference-paper .form-check:disabled{opacity:1!important;cursor:default}
+html body #review-pages .reference-paper .form-check:focus-visible{outline:2px solid #6986a5!important;outline-offset:2px!important}
+html body #review-pages .reference-paper .reference-choice:checked{background:none!important;border-bottom:1px solid #111!important}
+html body #review-pages .reference-paper .row-choice{display:flex!important;align-items:flex-start;justify-content:center;cursor:pointer;padding-top:2pt;}
+html body #review-pages .reference-paper .row-choice input{width:11pt!important;height:11pt!important}
+html body #review-pages .reference-paper .row-choice:hover{background:#e1effa66}
+html body #review-pages .reference-paper .legacy-na{display:flex;align-items:center;gap:3pt;font-size:10pt!important;line-height:1!important;opacity:0;z-index:2;background:#fff!important;color:#334155!important;cursor:pointer;}
+html body #review-pages .reference-paper .legacy-na input{width:8pt!important;height:8pt!important;flex-shrink:0}
+html body #review-pages .reference-paper .form-row:hover .legacy-na,html body #review-pages .reference-paper .legacy-na:focus-within,html body #review-pages .reference-paper .legacy-na:has(:checked){opacity:1}
+html body #review-pages .reference-paper .reference-signature{padding:0!important;background:transparent!important;border:0!important;text-align:left!important;box-shadow:none!important;}
+html body #review-pages .reference-paper .reference-signature .signature-line{position:absolute!important;left:23pt;top:0;width:139pt;min-height:27pt!important;height:27pt!important;margin:0!important;display:block!important;font-size:0!important;color:transparent!important;}
+html body #review-pages .reference-paper .reference-signature .signature-line>span{display:flex!important;align-items:center;justify-content:center;width:139pt!important;min-width:0!important;min-height:27pt!important;height:27pt!important;font-size:0!important;color:transparent!important;overflow:visible!important}
+html body #review-pages .reference-paper .reference-signature .signature-role{display:none}
+html body #review-pages .reference-paper .reference-signature .approved-signature{width:139pt!important;height:38pt!important;max-width:139pt!important;object-fit:contain!important;}
+html body #review-pages .reference-paper .reference-signature p{position:absolute!important;left:20pt!important;top:31.4pt!important;width:147pt!important;margin:0!important;padding:0!important;font-size:14pt!important;line-height:1!important;text-align:center;color:transparent!important;}
+html body #review-pages .reference-paper .reference-signature[data-accepted=true] .signature-line+p{color:#111!important;background:#fff!important}
+html body #review-pages .reference-paper .reference-signature p[data-date]{top:50pt!important;color:#111!important;background:#fff!important;height:16pt!important}
+html body #review-pages .reference-paper .reference-signature p:not([data-date]):not(.signature-line+p){display:none!important}
+html body #review-pages .reference-paper .reference-signature .signature-top{position:absolute;right:0;top:-25pt;min-height:0!important;margin:0!important;}
+html body #review-pages .reference-paper .reference-signature .check-sign{font:12pt GICDocumentThai!important;padding:3pt 12pt!important;}
+html body #review-pages .reference-paper .reference-signature small{position:absolute;top:84pt;left:20pt;width:147pt;margin:0!important;font-size:10pt!important;line-height:1!important;text-align:center}
+@page{size:595.32pt 842.04pt;margin:0}
+@media print{
+ html,body{margin:0!important;padding:0!important;background:#fff!important;}
+ html body #review-pages{padding:0!important;margin:0!important;overflow:visible!important;}
+ html body #review-pages .reference-paper{margin:0!important;box-shadow:none!important;break-inside:avoid!important;break-after:page!important;page-break-after:always!important;}
+ html body #review-pages .reference-paper:last-child{break-after:auto!important;page-break-after:auto!important;}
+ html body #review-pages .reference-paper :is(.form-text,.form-value){color:#111!important;background:transparent!important;outline:0!important;}
+ html body #review-pages .reference-paper .form-check{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}
+ html body #review-pages .reference-paper .legacy-na{display:none!important}
+ html body #review-pages .reference-paper .legacy-na:has(:checked){display:flex!important;opacity:1!important;}
+ html body #review-pages .reference-paper .signature-top,html body>div[style*="position:fixed"]{display:none!important}
+}

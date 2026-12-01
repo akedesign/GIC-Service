@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict'),fs=require('node:fs');
+const {JSDOM}=require('jsdom');
+const dom=new JSDOM(fs.readFileSync('dist/dashboard.html','utf8'),{runScripts:'outside-only',url:'https://example.test'}),w=dom.window;
+w.eval(fs.readFileSync('dist/audit.js','utf8').split('})();')[0]+'})();');
+assert(!w.GicAuditPeople.names.includes('นางอิสรีย์ เยียระติกานต์'));
+assert(!w.GicAuditPeople.isSelectable('อิสรีย์ ย.'));
+w.GicSigning={all:async()=>[]};w.GicAccounts={auditContacts:()=>[]};
+w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};
+w.eval(fs.readFileSync('dist/job-calendar.js','utf8'));
+const j={status:'confirmed',number:'2027-0001',startDate:'2026-12-01',endDate:'2026-12-02',team:{Auditor1:'Alice','Lead Auditor':'Zoe'},teamStars:{Auditor1:true},clientId:'240080',address:'287 Full address Thailand',scope:'Coconut',manday:'0.5',isic:'1513 (2)',subcategory:'2',accredit:'ACFS',contact:'Contact Person',contactEmail:'person@example.test',phone:'09-1234-5678'};
+const records=[{id:'1',auditJobs:{1:j,2:{...j,number:'2027-0002',teamStars:{}}}}];
+const view=w.GicJobCalendar.model(records,'2026-12',['Alice','Zoe','นางอิสรีย์ เยียระติกานต์']);
+assert.equal(view.people[0].name,'Zoe');assert.equal(view.people.length,2);assert.equal(view.people[1].jobs[0].nameOnly,true);assert.equal(view.people[1].jobs[1].nameOnly,false);
+w.GicSigning.all=async()=>records;
+(async()=>{await w.refreshJobCalendar();const rows=w.document.querySelectorAll('#jc-table tbody tr');const alice=[...rows].find(r=>r.querySelector('th').textContent.includes('Alice'));assert.equal(w.document.querySelector('#jc-table .jc-name-only-star'),null);alice.querySelector('.jc-job').click();const members=w.document.querySelectorAll('.jc-details-member');assert(members[0].textContent.includes('Zoe'));assert(members[1].querySelector('.jc-name-only-star'));const fields=w.document.querySelector('.jc-details-fields').textContent;for(const value of ['240080','287 Full address Thailand','Coconut','0.5 MD','1513 (2)','ACFS','Contact Person','person@example.test','09-1234-5678'])assert(fields.includes(value),value);console.log('Calendar: lead order, per-job stars, avatar badge, drawer and excluded roster passed');dom.window.close();})().catch(e=>{console.error(e);process.exit(1)});

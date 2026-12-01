@@ -44,6 +44,7 @@ function assertMutation(before,after){
   if(Object.keys({...a,...b}).some(k=>!ignored.has(k)&&!same(a[k],b[k])))assert('jobs','edit',before,a);
  }
  for(const [key,m] of [['auditEvidence','pack'],['ncRouting','pack'],['ncClosures','nc'],['impartialitySubmissions','impartiality']])if(!same(before[key],after[key]))for(const slot of new Set([...Object.keys(before[key]||{}),...Object.keys(after[key]||{})]))if(!same(before[key]?.[slot],after[key]?.[slot]))assert(m,'edit',before,before.auditJobs?.[slot]);
+ if(!same(before.requestCancellation,after.requestCancellation))assert('requests','edit',before);
  if(!same(before.review,after.review))assert('requests','edit',before);
  if(before.removedFromRequestQueueAt!==after.removedFromRequestQueueAt)manager();
 }

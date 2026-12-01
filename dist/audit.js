@@ -1,6 +1,6 @@
-(()=>{const aliases={"นิชาภา บ.": "นางสาวนิชาภา บุตรน้อย", "นพวรรณ พ.": "นางนพวรรณ แพงวิเศษ", "ชนสิพัชญ์ ค.": "นางสาวชนสิพัชญ์ โคตรพงศ์ธนัน", "วาสิณีย์ ส.": "นางสาววาสิณีย์ สมสกุล", "ณภาไร พ.": "นางสาวณภาไร พรมศักดิ์", "วรวรัณญ์ ป.": "นางสาววรวรัณญ์ ปะทิ", "วินิตา น.": "นางสาววินิตา เนตรวิจิตร", "พรแก้ว ซ.": "นายพรแก้ว แซ่เฮง", "อุทัย ก.": "นายอุทัย กิติตุ้ย", "ปาริฉัตร ส.": "นางสาวปาริฉัตร สมรูป", "ธเนศ จ.": "นายธเนศ จันทร์อินทร์", "อิสรีย์ ย.": "นางอิสรีย์ เยียระติกานต์", "ภูวิษณุ์ พ.": "นายภูวิษณุ์ โพธิสุข", "เมธาวี ท.": "นางสาวเมธาวี ทัดภู่", "นรีเทพ ก.": "นางสาวนรีเทพ เกษแดงสกลวุฒิ"};window.GicAuditPeople={names:["นางสาวนิชาภา บุตรน้อย", "นางนพวรรณ แพงวิเศษ", "นางสาวชนสิพัชญ์ โคตรพงศ์ธนัน", "นางสาววาสิณีย์ สมสกุล", "นางสาวณภาไร พรมศักดิ์", "นางสาววรวรัณญ์ ปะทิ", "นางสาววินิตา เนตรวิจิตร", "นายพรแก้ว แซ่เฮง", "นายอุทัย กิติตุ้ย", "นางสาวปาริฉัตร สมรูป", "นายธเนศ จันทร์อินทร์", "นางอิสรีย์ เยียระติกานต์", "นายภูวิษณุ์ โพธิสุข", "นางสาวเมธาวี ทัดภู่", "นางสาวนรีเทพ เกษแดงสกลวุฒิ"],fullName:name=>aliases[String(name||"").trim()]||String(name||"").trim()};})();(()=>{
+(()=>{const aliases={"นิชาภา บ.": "นางสาวนิชาภา บุตรน้อย", "นพวรรณ พ.": "นางนพวรรณ แพงวิเศษ", "ชนสิพัชญ์ ค.": "นางสาวชนสิพัชญ์ โคตรพงศ์ธนัน", "วาสิณีย์ ส.": "นางสาววาสิณีย์ สมสกุล", "ณภาไร พ.": "นางสาวณภาไร พรมศักดิ์", "วรวรัณญ์ ป.": "นางสาววรวรัณญ์ ปะทิ", "วินิตา น.": "นางสาววินิตา เนตรวิจิตร", "พรแก้ว ซ.": "นายพรแก้ว แซ่เฮง", "อุทัย ก.": "นายอุทัย กิติตุ้ย", "ปาริฉัตร ส.": "นางสาวปาริฉัตร สมรูป", "ธเนศ จ.": "นายธเนศ จันทร์อินทร์", "อิสรีย์ ย.": "นางอิสรีย์ เยียระติกานต์", "ภูวิษณุ์ พ.": "นายภูวิษณุ์ โพธิสุข", "เมธาวี ท.": "นางสาวเมธาวี ทัดภู่", "นรีเทพ ก.": "นางสาวนรีเทพ เกษแดงสกลวุฒิ"};window.GicAuditPeople={names:["นางสาวนิชาภา บุตรน้อย", "นางนพวรรณ แพงวิเศษ", "นางสาวชนสิพัชญ์ โคตรพงศ์ธนัน", "นางสาววาสิณีย์ สมสกุล", "นางสาวณภาไร พรมศักดิ์", "นางสาววรวรัณญ์ ปะทิ", "นางสาววินิตา เนตรวิจิตร", "นายพรแก้ว แซ่เฮง", "นายอุทัย กิติตุ้ย", "นางสาวปาริฉัตร สมรูป", "นายธเนศ จันทร์อินทร์", "นายภูวิษณุ์ โพธิสุข", "นางสาวเมธาวี ทัดภู่", "นางสาวนรีเทพ เกษแดงสกลวุฒิ"],isSelectable:name=>!/(อิสรีย์|เยียระติกานต์)/.test(String(name||"")),fullName:name=>aliases[String(name||"").trim()]||String(name||"").trim()};})();(()=>{
 const standards=r=>[...new Set((r.standards?.length?r.standards:[r.standard]).map(s=>String(s||'').trim()).filter(Boolean))];
-const pending=r=>r.workflowStatus==='submitted'&&!r.requestStageCompletedAt&&!Object.values(r.auditJobs||{}).some(j=>j.status==='confirmed');
+const pending=r=>!r.requestCancellation&&r.workflowStatus==='submitted'&&!r.requestStageCompletedAt&&!Object.values(r.auditJobs||{}).some(j=>j.status==='confirmed');
 function plan(r){
  const existing=Object.entries(r.auditJobs||{}),used=new Set(),reserved=new Set(existing.map(([key])=>key));
  return standards(r).map(standard=>{
@@ -30,7 +30,7 @@ function validate(v,confirming){
 // Only direct Audit Job form fields affect the job revision; document reviews have their own history.
 const revisionFields=['contactEmail','province','travel','notes','auditMethods','isic','subcategory','accredit','manday','address','contact','phone','scope','auditTypes','surveillanceVisit','otherAuditType','mode','startDate','endDate','startTime','endTime','team','teamMultiJob','teamStars','clientId','company','standards','standardKey'];
 function revision(old,data){
- if(!old)return 0;
+ if(!old||!Number.isFinite(Date.parse(old.inProgressAt)))return 0;
  function normalize(value,shape){if(Array.isArray(shape))return [...(Array.isArray(value)?value:[])].sort();if(shape&&typeof shape==='object')return Object.fromEntries(Object.keys(shape).sort().map(k=>[k,normalize(value?.[k],shape[k])]));return String(value??'');}
  const shape=Object.fromEntries(revisionFields.filter(key=>Object.hasOwn(data,key)).map(key=>[key,data[key]]));
  return (Number.isSafeInteger(old.revision)?old.revision:0)+(JSON.stringify(normalize(old,shape))!==JSON.stringify(normalize(data,shape))?1:0);
@@ -49,7 +49,7 @@ function prepareSave(rows,snapshot,entries,values,indices,confirming,now,contact
   if(old?.standards?.length>1&&!legacyAuditJobSnapshots[entry.key])legacyAuditJobSnapshots[entry.key]=old;
   let number=old?.number;if(!number&&confirming){if(max>=9999)throw Error('เลขงานตรวจประเมินปี 2027 ครบ 9999 รายการแล้ว');number='2027-'+String(++max).padStart(4,'0');}
   const data={...values[i],clientId:r.clientId,company:r.company,standards:[entry.standard],standardKey:entry.standard};
-  const job={...old,...data,revision:revision(old,data),number,requestId:r.id,slot:entry.key,status:confirming?'confirmed':'draft',confirmedAt:confirming?now:null,createdAt:old?.createdAt||now,updatedAt:now};delete job.emailNotification;auditJobs[entry.key]=job;
+  const job={...old,...data,revision:revision(old,data),number,requestId:r.id,slot:entry.key,status:confirming?'confirmed':'draft',confirmedAt:confirming?(old?.confirmedAt||now):null,createdAt:old?.createdAt||now,updatedAt:now};delete job.emailNotification;auditJobs[entry.key]=job;
  }
  const currentJobs=entries.map(e=>auditJobs[e.key]).filter(Boolean);
  const result={...r,auditJobs,legacyAuditJobSnapshots,auditBatchStatus:confirming?'confirmed':'draft',auditBatchUpdatedAt:now,auditEmailNotification:confirming?window.GicAuditEmail.buildBatch(currentJobs,contacts):null};
@@ -63,7 +63,19 @@ function updateConfirmed(rows,snapshot,entry,value,now,contacts){
  result.auditEmailNotification=window.GicAuditEmail.buildBatch(Object.values(result.auditJobs).filter(j=>j.status==='confirmed'),contacts);
  return result;
 }
-window.GicAuditModel={revision,duplicateTeam,duplicateMessage,standards,pending,plan,validate,prepareSave,updateConfirmed};
+const retentionMs=7*24*60*60*1000;
+function requestQueueEntry(record,standard,now=Date.now()){
+ if(record.requestCancellation||record.removedFromRequestQueueAt)return null;
+ const match=plan(record).find(e=>e.standard===standard);
+ const job=match?.saved;
+ if(job?.status==='confirmed'){
+  const approvedAt=Date.parse(job.confirmedAt||record.requestStageCompletedAt);
+  if(!Number.isFinite(approvedAt)||now>=approvedAt+retentionMs)return null;
+  return {approved:true,slot:match.key,until:approvedAt+retentionMs};
+ }
+ return pending(record)?{approved:false,slot:match?.key||'1',until:null}:null;
+}
+window.GicAuditModel={requestQueueEntry,retentionMs,revision,duplicateTeam,duplicateMessage,standards,pending,plan,validate,prepareSave,updateConfirmed};
 })();
 (()=>{
 const $=id=>document.getElementById(id),container=$('audit-job-forms'),template=$('audit-job-template'),batch=$('audit-batch-actions'),message=$('audit-batch-message'),picker=$('audit-record-picker'),M=GicAuditModel,peopleKey='gic-service.audit-people.v1';
@@ -72,15 +84,15 @@ const dirty=()=>entries.some(e=>e.dirty);
 async function db(){return GicCloud.database();}
 async function all(){const d=await db();return new Promise((resolve,reject)=>{const q=d.transaction('requests').objectStore('requests').getAll();q.onsuccess=()=>resolve(window.GicPermissions?GicPermissions.filterRecords(q.result.filter(r=>r.kind!=='impartiality-meeting'),'jobs'):q.result.filter(r=>r.kind!=='impartiality-meeting'));q.onerror=()=>reject(q.error);});}
 window.isPendingAuditRequest=M.pending;
-function people(){const p=JSON.parse(GicCloud.cacheGet(peopleKey)||'[]');if(!Array.isArray(p)||p.some(x=>typeof x!=='string'))throw Error('อ่านรายชื่อบุคลากรไม่สำเร็จ');return [...new Set([...GicAuditPeople.names,...p.map(GicAuditPeople.fullName)])];}
+function people(){const p=JSON.parse(GicCloud.cacheGet(peopleKey)||'[]');if(!Array.isArray(p)||p.some(x=>typeof x!=='string'))throw Error('อ่านรายชื่อบุคลากรไม่สำเร็จ');return [...new Set([...GicAuditPeople.names,...p.map(GicAuditPeople.fullName)])].filter(GicAuditPeople.isSelectable);}
 window.gicAuditPeople=people;
 const field=(e,id)=>e.form.querySelector('[data-field="'+id+'"]');
 const group=(e,name)=>[...e.form.querySelectorAll('[data-group="'+name+'"]')];
 const mark=(e,role)=>[...e.form.querySelectorAll('[data-audit-star]')].find(n=>n.dataset.auditStar===role);
-function options(e){const list=people();e.form.querySelectorAll('[data-audit-role]').forEach(select=>{const selected=GicAuditPeople.fullName(select.value);select.replaceChildren(new Option('เลือกบุคลากร',''));[...new Set([...list,...Object.values(e.saved?.team||{}).map(GicAuditPeople.fullName),selected].filter(Boolean))].forEach(name=>select.add(new Option(name,name)));select.value=selected;});}
+function options(e){const list=people();e.form.querySelectorAll('[data-audit-role]').forEach(select=>{const selected=GicAuditPeople.fullName(select.value);select.replaceChildren(new Option('เลือกบุคลากร',''));[...new Set([...list,...Object.values(e.saved?.team||{}).map(GicAuditPeople.fullName),selected].filter(Boolean))].forEach(name=>{if(!GicAuditPeople.isSelectable(name)){if(name!==selected&&name!==GicAuditPeople.fullName(e.saved?.team?.[select.dataset.auditRole]))return;const option=new Option(name+" (ไม่อยู่ในรายชื่อผู้ตรวจ)",name);option.disabled=true;select.add(option);}else select.add(new Option(name,name));});select.value=selected;});}
 function mode(e){for(const [kind,wrap] of [['surveillance','audit-visit-wrap'],['other','audit-other-wrap']])field(e,wrap).hidden=!group(e,'audit-kind').find(n=>n.value===kind).checked;const timed=group(e,'audit-mode').some(n=>n.checked&&n.value==='timed');e.form.querySelectorAll('.audit-time').forEach(n=>n.hidden=!timed);}
 function badge(){$('audit-status').hidden=!entries.length;const confirmed=entries.length&&entries.every(e=>e.saved?.status==='confirmed'&&!e.dirty);$('audit-status').textContent=confirmed?'ยืนยันแล้ว '+entries.length+' Jobs':dirty()?'มีการแก้ไขที่ยังไม่บันทึก':'ฉบับร่าง';$('audit-status').classList.toggle('confirmed',!!confirmed);}
-function updateMeta(e){field(e,'audit-number').value=e.saved?.number||'';field(e,'audit-number').placeholder='รันเลขเมื่อกดยืนยัน';field(e,'audit-revision').value=e.saved?.revision||0;field(e,'audit-context').textContent=e.standard+' • คำขอ '+snapshot.id+' • '+(e.dirty?'ยังไม่บันทึก':e.saved?.status==='confirmed'?'ยืนยันแล้ว':e.saved?'บันทึกฉบับร่างแล้ว':'งานใหม่');}
+function updateMeta(e){field(e,'audit-number').value=e.saved?.number||'';field(e,'audit-number').placeholder='รันเลขเมื่อกดยืนยัน';field(e,'audit-revision').value=window.GicAuditModel.revision(e.saved,{});field(e,'audit-context').textContent=e.standard+' • คำขอ '+snapshot.id+' • '+(e.dirty?'ยังไม่บันทึก':e.saved?.status==='confirmed'?'ยืนยันแล้ว':e.saved?'บันทึกฉบับร่างแล้ว':'งานใหม่');}
 function values(e){const read=id=>field(e,'audit-'+id).value.trim(),timed=group(e,'audit-mode').some(n=>n.checked&&n.value==='timed'),selected=name=>group(e,name).filter(n=>n.checked).map(n=>n.value),team=[...e.form.querySelectorAll('[data-audit-role]')];return {contactEmail:read('contact-email'),province:e.saved?.province||(typeof readClients==='function'?readClients().find(c=>String(c.id)===String(snapshot.clientId))?.province:'')||'',travel:read('travel'),notes:read('notes'),auditMethods:selected('audit-method'),isic:read('isic'),subcategory:read('subcategory'),accredit:read('accredit'),manday:read('manday'),address:read('address'),contact:read('contact'),phone:read('phone'),scope:read('scope'),auditTypes:selected('audit-kind'),surveillanceVisit:selected('audit-kind').includes('surveillance')?read('visit'):'',otherAuditType:selected('audit-kind').includes('other')?read('other'):'',mode:timed?'timed':'all-day',startDate:read('start'),endDate:read('end'),startTime:timed?read('start-time'):'',endTime:timed?read('end-time'):'',team:Object.fromEntries(team.map(s=>[s.dataset.auditRole,s.value])),teamMultiJob:Object.fromEntries(team.map(s=>[s.dataset.auditRole,!!s.value&&[...e.form.querySelectorAll('[data-audit-multi]')].find(n=>n.dataset.auditMulti===s.dataset.auditRole).checked])),teamStars:Object.fromEntries(team.map(s=>[s.dataset.auditRole,!!s.value&&mark(e,s.dataset.auditRole).checked]))};}
 let conflictSequence=0,conflictTimer;
 function lockConfirmation(locked){container.querySelectorAll('[data-confirm-all],'+(detailMode?'[data-field="audit-save"]':'[data-unused-confirm]')).forEach(button=>{button.disabled=busy||locked;button.title=locked?'กรุณาตรวจจำนวนงานต่อวันและช่องมากกว่า 1 Job หรือรอการตรวจสอบให้เสร็จ':'';});$('audit-confirm-all').disabled=busy||locked;}

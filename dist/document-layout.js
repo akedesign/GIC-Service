@@ -25,7 +25,7 @@
    if(heading){heading.querySelectorAll('input,textarea,select').forEach(n=>{const value=doc.createElement('span');value.textContent=n.matches('input[type=checkbox],input[type=radio]')?(n.checked?'☑':'☐'):(n.value||' ');n.replaceWith(value);});heading.querySelectorAll('*').forEach(n=>{for(const a of [...n.attributes])if(a.name==='id'||a.name==='name'||a.name.startsWith('data-'))n.removeAttribute(a.name);});}
    tables.set(table,{cols,heading,copies:0});
   }
-  let page,content,chains;const pages=[],capacity=252*96/25.4-2;
+  let page,content,chains;const pages=[],capacity=(root.matches('.nc-sheet,.dc-sheet')?277:252)*96/25.4-2;
   const footer=items.find(n=>n.nodeType===1&&n.matches('footer,[class$=footer]'));
   // Reserve the last footer's space so it never becomes a page by itself.
   const footerHeight=footer?Math.max(35,footer.getBoundingClientRect().height+25):0;let limit=capacity-footerHeight;
@@ -55,6 +55,7 @@
   root.replaceChildren();root.classList.add('gic-paged-document');
   newPage();for(const n of items){if(n===footer)limit=capacity;put(n);}
   for(const [i,p] of pages.entries()){p.setAttribute('aria-label','A4 หน้า '+(i+1)+' / '+pages.length);}
+  if(pages.length===1&&root.matches('.nc-sheet,.dc-sheet'))pages[0].classList.add(root.matches('.dc-sheet')?'dc-balanced-page':'nc-balanced-page');
   states.set(root,{tree,zooms});
  }
  function paginateAll(doc=document){

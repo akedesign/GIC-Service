@@ -35,3 +35,12 @@
 }
 @media(max-width:1000px){.client-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.client-stats{gap:10px}.client-stats .client-stat{padding:16px;min-height:140px}.client-stats .client-stat>span{font-size:14px}.client-stats .client-stat>div{max-width:none;margin-top:24px}.client-stats .client-stat strong{font-size:34px}.client-stats .client-stat small{font-size:13px}.client-stats .client-stat-art{width:64px;height:64px;right:5px;bottom:4px;opacity:.35}}
+
+/* Keep all six status summaries on one compact, horizontally scrollable row. */
+.client-stats.client-stats{grid-template-columns:repeat(6,minmax(160px,1fr));gap:12px;min-width:0;max-width:100%;overflow-x:auto;padding-bottom:8px;margin-bottom:20px;overscroll-behavior-x:contain}
+.client-stats.client-stats .client-stat{min-height:118px;padding:16px;border-radius:18px}
+.client-stats.client-stats .client-stat>span{font-size:15px;line-height:1.5;white-space:nowrap}
+.client-stats.client-stats .client-stat>div{margin-top:14px;max-width:calc(100% - 44px);gap:6px}
+.client-stats.client-stats .client-stat strong{font-size:32px;line-height:1.15;letter-spacing:-.5px}
+.client-stats.client-stats .client-stat small{font-size:13px}
+.client-stats.client-stats .client-stat-art{width:56px;height:56px;right:10px;bottom:10px;opacity:.85}

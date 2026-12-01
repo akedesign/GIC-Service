@@ -16,7 +16,7 @@ function fixture(records=[]){
  w.eval(script);return {dom,w,records};
 }
 async function save(w){w.document.getElementById('request-form').dispatchEvent(new w.SubmitEvent('submit',{bubbles:true,cancelable:true,submitter:w.document.getElementById('save-request')}));for(let i=0;i<100;i++){if(w.document.getElementById('req-message').textContent.includes('เรียบร้อยแล้ว'))return;await new Promise(r=>setTimeout(r,5));}throw Error(w.document.getElementById('req-message').textContent);}
-function fillStandards(w){for(const root of w.document.querySelectorAll('.request-standard-card')){const select=root.querySelector('[data-request-field="req-standard"]');select.value=root===w.document.querySelector('.request-standard-card')?'GHPs':'HACCP';root.querySelector('input[type="checkbox"]').checked=true;}}
+function fillStandards(w){for(const root of w.document.querySelectorAll('.request-standard-card')){const select=root.querySelector('[data-request-field="req-standard"]');select.value=root===w.document.querySelector('.request-standard-card')?'GHPs Rev.2022':'HACCP Rev.2022';root.querySelector('input[type="checkbox"]').checked=true;}}
 test('legacy files consolidate without losing distinct files; removing a standard preserves shared documents',async()=>{
  const fileA={_gicFile:'file-a',name:'document.pdf',size:100,type:'application/pdf'},fileB={...fileA,_gicFile:'file-b'};
  const record={id:'270001',clientId:'270001',company:'Example',_cloudRevision:1,attachments:[fileA],standardDetails:[{standard:'GHPs',types:[],attachments:[{...fileA}]},{standard:'HACCP',types:[],attachments:[fileB]}]};

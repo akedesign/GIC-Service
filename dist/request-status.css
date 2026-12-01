@@ -1,0 +1,18 @@
+#submitted-requests-panel .request-workflow-status{width:100%;min-width:210px;box-sizing:border-box;white-space:nowrap;padding:10px 28px 10px 12px;border:1px solid #d4b565;border-radius:12px;background:#fff5dc;color:#775315;font:inherit;font-weight:500;cursor:pointer}
+#submitted-requests-panel .status-check{background:#e7f1ff;border-color:#99bce8;color:#285386}
+#submitted-requests-panel .status-review{background:#f0eafd;border-color:#bba6df;color:#65478d}
+#submitted-requests-panel .status-complete{background:#e1f4e8;border-color:#8cc9a4;color:#206841}
+#submitted-requests-panel .status-cancelled{background:#f5e5e7;border-color:#d6a5ad;color:#963d4e}
+#submitted-requests-panel .request-workflow-status:disabled{opacity:1;cursor:default}
+html[data-theme=dark] #submitted-requests-panel .request-workflow-status{background:#453a24;color:#ffe1a0}
+html[data-theme=dark] #submitted-requests-panel .status-check{background:#203c57;color:#bfddff}
+html[data-theme=dark] #submitted-requests-panel .status-review{background:#3c2d50;color:#e3d0ff}
+html[data-theme=dark] #submitted-requests-panel .status-complete{background:#214631;color:#b5edca}
+html[data-theme=dark] #submitted-requests-panel .status-cancelled{background:#4c2b33;color:#ffc7d2}
+
+/* Reserve actual table space; the shared dropdown enhancer must not replace this status control. */
+#submitted-requests-panel .submitted-request-table{min-width:1500px}
+#submitted-requests-panel .submitted-request-table col:last-child{width:240px!important}
+#submitted-requests-panel .submitted-request-table td:last-child{padding:10px 12px;overflow:visible}
+#submitted-requests-panel .request-workflow-status{min-height:44px;font-size:14px;line-height:1.4}
+#submitted-requests-panel .request-workflow-status:focus-visible{outline:2px solid #b58d35;outline-offset:2px}

@@ -52,3 +52,7 @@ html dialog.jc-details{gap:0}
 .jc-details h3{min-height:0}
 .jc-details .jc-details-body{margin:0}
 .jc-details .jc-details-fields{border-top:0}
+
+.jc-avatar-wrap{position:relative;display:inline-flex;flex-shrink:0}.jc-name-only-star{color:#d82143!important;font-size:22px;font-weight:800;line-height:1}.jc-avatar-wrap>.jc-name-only-star{position:absolute;right:-5px;top:-5px;display:grid;place-items:center;width:19px;height:19px;background:#fff;border-radius:50%;box-shadow:0 1px 4px #0002;padding-top:4px}.jc-badges>.jc-name-only-star{font-size:12px;background:#fff0f3!important;color:#b71736!important;border:1px solid #f4bdc8}.jc-person-label .jc-avatar-wrap .jc-person-avatar{flex-shrink:0}
+
+.jc-details-fields dd{white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}.jc-star-note{font-size:13px;color:#c22443;margin:12px 0 0}

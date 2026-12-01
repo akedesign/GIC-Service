@@ -12,13 +12,14 @@
    const page=pages[i],doc=page.ownerDocument;await doc.fonts.ready;await Promise.all([...doc.images].map(img=>img.decode().catch(()=>{})));
    const source=await window.html2canvas(page,{scale:2,backgroundColor:'#ffffff',logging:false,useCORS:true});
    // Capture only the content box; apply the same binding margins on every PDF page.
+   const compact=!!page.closest('.nc-sheet,.dc-sheet'),left=compact?10:30,topMargin=compact?10:25,bottom=compact?10:20,right=compact?10:20,width=210-left-right,height=297-topMargin-bottom;
    const sourceScale=source.width/210,canvas=doc.createElement('canvas');
-   canvas.width=Math.round(160*sourceScale);canvas.height=Math.max(1,Math.round(source.height-45*sourceScale));
-   canvas.getContext('2d').drawImage(source,30*sourceScale,25*sourceScale,160*sourceScale,canvas.height,0,0,canvas.width,canvas.height);
+   canvas.width=Math.round(width*sourceScale);canvas.height=Math.max(1,Math.round(source.height-(topMargin+bottom)*sourceScale));
+   canvas.getContext('2d').drawImage(source,left*sourceScale,topMargin*sourceScale,width*sourceScale,canvas.height,0,0,canvas.width,canvas.height);
    // Preserve physical font size: paginate long sheets instead of shrinking them.
-   const pxPerMm=canvas.width/160,context=canvas.getContext('2d');let top=0;
+   const pxPerMm=canvas.width/width,context=canvas.getContext('2d');let top=0;
    while(top<canvas.height){
-    const capacity=Math.round(252*pxPerMm);
+    const capacity=Math.round(height*pxPerMm);
     let end=Math.min(canvas.height,top+capacity);
     if(end<canvas.height){
      // Prefer a low-ink row between text lines; table vertical borders are tolerated.
@@ -31,7 +32,7 @@
     const slice=doc.createElement('canvas');slice.width=canvas.width;slice.height=end-top;
     slice.getContext('2d').drawImage(canvas,0,top,canvas.width,end-top,0,0,canvas.width,end-top);
     if(pageCount++)pdf.addPage();
-    pdf.addImage(slice.toDataURL('image/jpeg',0.96),'JPEG',30,25,160,Math.min(252,slice.height/pxPerMm));
+    pdf.addImage(slice.toDataURL('image/jpeg',0.96),'JPEG',left,topMargin,width,Math.min(height,slice.height/pxPerMm));
     top=end;
    }
   }

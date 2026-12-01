@@ -34,3 +34,7 @@ html body .ci-sheet.ci-sheet.ci-sheet .ci-witnesses{margin-top:1mm}
 html body .ci-sheet.ci-sheet.ci-sheet footer{margin-top:2mm;padding-top:1mm}
 html body .ci-sheet.ci-sheet.ci-sheet textarea[rows="2"]{min-height:7mm}
 html body .ci-sheet.ci-sheet.ci-sheet,html body .ci-sheet.ci-sheet.ci-sheet *{line-height:1.15!important}
+
+/* Printable values must remain valid inside paragraph signature rows. */
+.ci-sheet .ci-printed-value{display:block;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.ci-sheet :is(.ci-meta label,.ci-line,.ci-person label,.ci-declarant label)>.ci-printed-value{flex:1;min-width:0}

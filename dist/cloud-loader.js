@@ -4,7 +4,13 @@
   await GicAccounts.ready;
   const protectedPage=!['/','/index.html','/setup.html'].includes(location.pathname);
   if(protectedPage&&!GicAccounts.current()){location.replace('index.html');return;}
-  for(const src of JSON.parse(document.getElementById('gic-page-scripts').textContent))await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=src;script.onload=resolve;script.onerror=()=>reject(Error('โหลดหน้าไม่สำเร็จ กรุณารีเฟรช'));document.body.append(script);});
+  const sources=JSON.parse(document.getElementById('gic-page-scripts').textContent);
+  // Fetch dependencies concurrently; execute sequentially to preserve globals and
+  // stop initialization immediately if an earlier dependency fails.
+  const preloads=sources.map(src=>{const link=document.createElement('link');link.rel='preload';link.as='script';link.href=src;document.head.append(link);return link;});
+  try{
+  for(const src of sources)await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=src;script.onload=resolve;script.onerror=()=>reject(Error('โหลดหน้าไม่สำเร็จ กรุณารีเฟรช'));document.body.append(script);});
+  }finally{preloads.forEach(link=>link.remove());}
   document.documentElement.classList.remove('checking-session');
   window.dispatchEvent(new Event('gic-account-ready'));
   if(protectedPage){

@@ -12,7 +12,7 @@ function begin(record,target,now=new Date().toISOString(),by=''){
  if(!approved(job))throw Error('งานนี้ยังไม่ผ่าน Approve');
  if(started(job))return record;
  if(!Number.isFinite(Date.parse(now)))throw Error('วันที่ดำเนินการไม่ถูกต้อง');
- return {...record,auditJobs:{...record.auditJobs,[target.slot]:{...job,inProgressAt:now,inProgressBy:by,updatedAt:now}}};
+ return {...record,auditJobs:{...record.auditJobs,[target.slot]:{...job,revision:0,inProgressAt:now,inProgressBy:by,updatedAt:now}}};
 }
 function submit(record,target,now=new Date().toISOString(),by=''){
  const job=record.auditJobs?.[target.slot];

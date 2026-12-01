@@ -4,28 +4,29 @@ const types={stage1:'Stage 1',stage2:'Stage 2',surveillance:'Sur.',recertificati
 const canonical=n=>window.GicAuditPeople?.fullName(n)||String(n||'').trim();
 const validDate=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&!Number.isNaN(Date.parse(s))&&new Date(s+'T00:00:00Z').toISOString().slice(0,10)===s;
 function model(records,month,roster=[],query=''){
- const [year,m]=month.split('-').map(Number),days=new Date(Date.UTC(year,m,0)).getUTCDate(),first=month+'-01',last=month+'-'+String(days).padStart(2,'0');const people=new Map(roster.map(canonical).filter(Boolean).map(name=>[name,{name,jobs:[]} ]));let invalid=0;const unique=new Set();const needle=window.GicAuditSearch?GicAuditSearch.normalize(query):query.trim().toLocaleLowerCase();
+ const [year,m]=month.split('-').map(Number),days=new Date(Date.UTC(year,m,0)).getUTCDate(),first=month+'-01',last=month+'-'+String(days).padStart(2,'0');const people=new Map(roster.map(canonical).filter(n=>n&&(!window.GicAuditPeople?.isSelectable||GicAuditPeople.isSelectable(n))).map(name=>[name,{name,jobs:[]} ]));let invalid=0;const unique=new Set();const needle=window.GicAuditSearch?GicAuditSearch.normalize(query):query.trim().toLocaleLowerCase();
  for(const r of records)for(const [slot,j] of Object.entries(r.auditJobs||{})){
  if(j.status!=='confirmed')continue;if(!validDate(j.startDate)||!validDate(j.endDate)||j.endDate<j.startDate){invalid++;continue;}if(j.endDate<first||j.startDate>last)continue;
  const team=new Map();for(const [role,n] of Object.entries(j.team||{})){const name=canonical(n);if(!name)continue;if(!team.has(name))team.set(name,[]);const label=roles[role]||role;if(!team.get(name).includes(label))team.get(name).push(label);}
- for(const [name,personRoles] of team){if(!people.has(name))people.set(name,{name,jobs:[]});const item={...j,company:j.company||r.company||'',requestId:r.id,slot,roles:personRoles,firstDay:Number((j.startDate<first?first:j.startDate).slice(-2)),lastDay:Number((j.endDate>last?last:j.endDate).slice(-2))};
+ for(const [name,personRoles] of team){if(!people.has(name))people.set(name,{name,jobs:[]});const item={...j,company:j.company||r.company||'',clientId:j.clientId||r.clientId||'',requestId:r.id,slot,roles:personRoles,nameOnly:Object.entries(j.team||{}).some(([role,n])=>canonical(n)===name&&!!j.teamStars?.[role]),firstDay:Number((j.startDate<first?first:j.startDate).slice(-2)),lastDay:Number((j.endDate>last?last:j.endDate).slice(-2))};
  const match=(window.GicAuditSearch?GicAuditSearch.normalize([name,j.number,item.company,...(j.standards||[])].join(' ')):[name,j.number,item.company,...(j.standards||[])].join(' ').toLocaleLowerCase()).includes(needle);if(match){people.get(name).jobs.push(item);unique.add(String(r.id)+'|'+slot);}}
  }
- return {days,people:[...people.values()].filter(p=>!needle||p.jobs.length||p.name.toLocaleLowerCase().includes(needle)).map(p=>({...p,jobs:p.jobs.sort((a,b)=>a.startDate.localeCompare(b.startDate)||(a.startTime||'').localeCompare(b.startTime||'')||a.number.localeCompare(b.number))})),count:unique.size,invalid};
+ return {days,people:[...people.values()].filter(p=>!needle||p.jobs.length||p.name.toLocaleLowerCase().includes(needle)).map(p=>({...p,jobs:p.jobs.sort((a,b)=>a.startDate.localeCompare(b.startDate)||(a.startTime||'').localeCompare(b.startTime||'')||a.number.localeCompare(b.number))})).sort((a,b)=>Number(b.jobs.some(j=>j.roles.includes('LA')))-Number(a.jobs.some(j=>j.roles.includes('LA')))),count:unique.size,invalid};
 }
 window.GicJobCalendar={model};
 const root=document.getElementById('job-calendar-content');if(!root)return;
 const $=id=>document.getElementById(id),month=$('jc-month'),search=$('jc-search'),scroll=$('jc-scroll');let data=[],sequence=0;
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());month.value=today().slice(0,7);
 function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
-function personLabel(name,contacts){
+function star(){const n=el("span","*","jc-name-only-star");n.title="มีชื่อในทีม แต่ไม่ได้ออกไซต์งานจริง";n.setAttribute("aria-label",n.title);return n;}
+function personLabel(name,contacts,nameOnly=false){
  const key=n=>canonical(n).normalize('NFC').replace(/\s+/g,' ').trim();
  const contact=contacts.find(p=>key(p.name)===key(name));
  const wrap=el('span',undefined,'jc-person-label'),image=el('img',undefined,'jc-person-avatar');
  image.alt='';image.width=38;image.height=38;image.loading='lazy';
  image.onerror=()=>{image.onerror=null;image.src='assets/profile-presets/default.jpg';};
  image.src=contact?.avatar||'assets/profile-presets/default.jpg';
- wrap.append(image,el('span',name));return wrap;
+ const avatar=el('span',undefined,'jc-avatar-wrap');avatar.append(image);if(nameOnly)avatar.append(star());wrap.append(avatar,el('span',name));return wrap;
 }
 // Job details stay in the calendar; text nodes keep saved job content inert.
 const iconPaths={calendar:'M8 2v4m8-4v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14H3V6a2 2 0 0 1 2-2',clock:'M12 8v5l3 2M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',file:'M14 3H5v18h14V8ZM14 3v5h5M8 12h8m-8 4h6',pin:'M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0',check:'m5 12 4 4L19 6',close:'m6 6 12 12M6 18 18 6'};
@@ -48,13 +49,18 @@ function openDetails(j,opener){
  const content=el('div',undefined,'jc-details-body'),company=el('section',undefined,'jc-details-company'),status=el('span',undefined,'jc-details-status');status.append(icon('check'),el('span','ยืนยัน Audit Job แล้ว'));company.append(el('h3',j.company||'ไม่ระบุบริษัท'),status);content.append(company);
  const details=el('dl',undefined,'jc-details-fields');
  function field(label,value,symbol='file'){const row=el('div'),dt=el('dt'),dd=el('dd',value||'—');dt.append(icon(symbol),el('span',label));row.append(dt,dd);details.append(row);}
- field('หมายเลขคำขอ',j.requestId);field('มาตรฐาน',(j.standards||[]).join(' / '));field('ประเภทการตรวจ',auditType(j));
+ field('Client ID',j.clientId);field('หมายเลขคำขอ',j.requestId);field('มาตรฐาน',(j.standards||[]).join(' / '));field('ประเภทการตรวจ',auditType(j));
  field('วันที่ตรวจประเมิน',dateLabel(j.startDate)+(j.endDate!==j.startDate?' – '+dateLabel(j.endDate):''),'calendar');
  field('เวลา',j.mode==='timed'?(j.startTime||'—')+' – '+(j.endTime||'—')+' น.':'เต็มวัน','clock');
  if(j.auditMethods?.length)field('วิธีการตรวจ',j.auditMethods.map(m=>({'on-site':'On site',onsite:'On site',remote:'Remote Audit'}[m]||m)).join(' / '));
- if(j.address||j.province)field('สถานที่',j.address||j.province,'pin');if(j.travel)field('การเดินทาง',j.travel,'pin');content.append(details);
+ field('ที่อยู่',j.address||j.province,'pin');
+ field('ขอบข่าย (Scope)',j.scope);
+ field('Man Day',j.manday!==undefined&&j.manday!==null&&String(j.manday).trim()!==''?String(j.manday).trim().replace(/\s*MD$/i,'')+' MD':'');
+ field('ISIC',j.isic);field('Sub-category',j.subcategory);field('Accredited',j.accredit);
+ field('การเดินทาง',j.travel,'pin');
+ field('ผู้ติดต่อ',j.contact);field('E-mail',j.contactEmail);field('โทรศัพท์',j.phone);content.append(details);
  const team=el('section',undefined,'jc-details-team');team.append(el('h3','ทีมตรวจประเมิน'));const contacts=window.GicAccounts?.auditContacts?.()||[];
- for(const [role,name] of Object.entries(j.team||{})){if(!name)continue;const member=el('div',undefined,'jc-details-member');member.append(personLabel(canonical(name),contacts),el('span',role,'jc-details-role'));team.append(member);}content.append(team);
+ for(const [role,name] of Object.entries(j.team||{}).sort(([a],[b])=>Number(b==='Lead Auditor')-Number(a==='Lead Auditor'))){if(!name)continue;const member=el('div',undefined,'jc-details-member');member.append(personLabel(canonical(name),contacts,!!j.teamStars?.[role]),el('span',role,'jc-details-role'));team.append(member);}if(Object.values(j.teamStars||{}).some(Boolean))team.append(el("p","* มีชื่อในทีม แต่ไม่ได้ออกไซต์งานจริง","jc-star-note"));content.append(team);
  if(j.notes){const notes=el('section',undefined,'jc-details-notes');notes.append(el('h3','หมายเหตุ'),el('p',j.notes));content.append(notes);}
  const footer=el('footer',undefined,'jc-details-footer'),done=el('button','ปิดรายละเอียด');done.type='button';done.onclick=()=>drawer.close();footer.append(el('span','เวลาอ้างอิงประเทศไทย'),done);drawer.append(header,content,footer);drawer.showModal();close.focus();
 }
