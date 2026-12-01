@@ -69,10 +69,10 @@ window.GicAuditModel={revision,duplicateTeam,duplicateMessage,standards,pending,
 const $=id=>document.getElementById(id),container=$('audit-job-forms'),template=$('audit-job-template'),batch=$('audit-batch-actions'),message=$('audit-batch-message'),picker=$('audit-record-picker'),M=GicAuditModel,peopleKey='gic-service.audit-people.v1';
 let dbPromise,snapshot=null,entries=[],busy=false,opening=false,detailMode=false;
 const dirty=()=>entries.some(e=>e.dirty);
-function db(){return dbPromise||(dbPromise=new Promise((resolve,reject)=>{const q=indexedDB.open('gic-service.applications',1);q.onupgradeneeded=()=>q.result.createObjectStore('requests',{keyPath:'id'});q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);}));}
+async function db(){return GicCloud.database();}
 async function all(){const d=await db();return new Promise((resolve,reject)=>{const q=d.transaction('requests').objectStore('requests').getAll();q.onsuccess=()=>resolve(window.GicPermissions?GicPermissions.filterRecords(q.result.filter(r=>r.kind!=='impartiality-meeting'),'jobs'):q.result.filter(r=>r.kind!=='impartiality-meeting'));q.onerror=()=>reject(q.error);});}
 window.isPendingAuditRequest=M.pending;
-function people(){const p=JSON.parse(localStorage.getItem(peopleKey)||'[]');if(!Array.isArray(p)||p.some(x=>typeof x!=='string'))throw Error('อ่านรายชื่อบุคลากรไม่สำเร็จ');return [...new Set([...GicAuditPeople.names,...p.map(GicAuditPeople.fullName)])];}
+function people(){const p=JSON.parse(GicCloud.cacheGet(peopleKey)||'[]');if(!Array.isArray(p)||p.some(x=>typeof x!=='string'))throw Error('อ่านรายชื่อบุคลากรไม่สำเร็จ');return [...new Set([...GicAuditPeople.names,...p.map(GicAuditPeople.fullName)])];}
 window.gicAuditPeople=people;
 const field=(e,id)=>e.form.querySelector('[data-field="'+id+'"]');
 const group=(e,name)=>[...e.form.querySelectorAll('[data-group="'+name+'"]')];
@@ -141,7 +141,7 @@ async function persist(confirming,index){
 }
 $('audit-confirm-all').onclick=()=>persist(true);
 $('audit-success-ok').onclick=()=>{$('audit-success-dialog').close();showPage('status:audit-job');window.GicWorkspace.scrollTo(0,0);};$('audit-success-dialog').addEventListener('cancel',e=>e.preventDefault());$('audit-back').onclick=()=>{if(dirty()&&!confirm('มีข้อมูลที่ยังไม่บันทึก ต้องการกลับหรือไม่?'))return;const target=detailMode?'status:audit-job':'ทะเบียนคำขอ';window.resetAuditJob();showPage(target);};
-$('auditor-cancel').onclick=()=>$('auditor-dialog').close();$('auditor-form').onsubmit=async event=>{event.preventDefault();const name=$('auditor-name').value.trim();if(!name)return;try{const save=()=>localStorage.setItem(peopleKey,JSON.stringify([...new Set([...people(),name])]));if(navigator.locks)await navigator.locks.request('gic-audit-people',save);else save();entries.forEach(options);$('auditor-dialog').close();}catch(error){$('auditor-error').textContent=error.message;}};
+$('auditor-cancel').onclick=()=>$('auditor-dialog').close();$('auditor-form').onsubmit=async event=>{event.preventDefault();const name=$('auditor-name').value.trim();if(!name)return;try{const save=()=>GicCloud.setting('people',[...new Set([...people(),name])]);if(navigator.locks)await navigator.locks.request('gic-audit-people',save);else save();entries.forEach(options);$('auditor-dialog').close();}catch(error){$('auditor-error').textContent=error.message;}};
 window.prepareAuditPage=()=>{if(!opening&&detailMode)window.resetAuditJob();return Promise.all([window.prepareAuditMenu(),window.refreshSubmittedRequests?.()]);};
 window.resetAuditJob=()=>{detailMode=false;picker.value='';picker.closest('.client-panel').hidden=false;$('audit-back').textContent='กลับทะเบียนคำขอ';snapshot=null;entries=[];container.replaceChildren();batch.hidden=true;$('audit-email-preview').hidden=true;message.textContent='';$('audit-load-message').textContent='';badge();};badge();window.addEventListener('beforeunload',event=>{if(dirty()){event.preventDefault();event.returnValue='';}});
 })();

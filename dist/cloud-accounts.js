@@ -1,0 +1,17 @@
+(()=>{
+ const C=GicCloud;
+ const ready=C.ready;
+ const current=()=>C.data.user;
+ const all=()=>C.data.users;
+ async function mutation(operation,fields){await C.api('user',{operation,...fields});if(operation==='password'){location.replace('index.html');return;}await C.refresh();window.dispatchEvent(new Event('gic-account-ready'));}
+ async function login(username,password){const result=await C.api('login',{username,password});await C.refresh();return result.user;}
+ async function logout(){await C.api('logout',{});}
+ function list(){if(!['Manager','Admin'].includes(current()?.role))throw Error('ไม่มีสิทธิ์จัดการผู้ใช้');return structuredClone(all());}
+ function officeContacts(){return all().filter(u=>['Manager','Admin','Staff'].includes(u.role)&&!['admin','akedesign'].includes(u.username)).map(u=>({id:u.id,name:u.auditName||u.username}));}
+ function auditContacts(){return all().filter(u=>u.auditName).map(u=>({id:u.id,name:u.auditName,email:u.email||'',avatar:u.avatar||null}));}
+ window.GicAccounts={ready,current,login,logout,list,officeContacts,auditContacts,names:()=>all().map(u=>u.username),
+  create:(username,password,role,avatar,email,auditName)=>mutation('create',{username,password,role,avatar,email,auditName}),
+  edit:(id,fields)=>mutation('edit',{id,...fields}),remove:id=>mutation('remove',{id}),setAvatar:(id,avatar)=>mutation('avatar',{id,avatar}),
+  changePassword:(oldPassword,password)=>mutation('password',{id:current()?.id,oldPassword,password}),reset:async()=>{throw Error('ไม่สามารถล้างบัญชีกลางจากเมนูนี้');}
+ };
+})();

@@ -9,7 +9,7 @@ function stamp(job,review){
  return {...review,notification:{id:crypto.randomUUID(),recipientId:matches.length===1?matches[0].id:null,recipientName:name}};
 }
 function isLead(job,actor){return !!actor?.id&&!!norm(job.team?.['Lead Auditor'])&&[actor.auditName,actor.username].some(n=>norm(n)===norm(job.team['Lead Auditor']));}
-function reads(){try{return JSON.parse(localStorage.getItem(READ_KEY)||'{}');}catch{return {};}}
+function reads(){try{return JSON.parse(GicCloud.cacheGet(READ_KEY)||'{}');}catch{return {};}}
 function collect(rows,actor=window.GicAccounts?.current()){
  if(!actor?.id)return [];
  const seen=new Set(),read=reads(),items=[];
@@ -28,7 +28,7 @@ function collect(rows,actor=window.GicAccounts?.current()){
  }
  return items;
 }
-function markRead(item){const actor=window.GicAccounts?.current();if(!actor||actor.id!==item.recipientId)throw Error('แจ้งเตือนนี้ไม่ได้ส่งถึงบัญชีปัจจุบัน');const data=reads();data[actor.id]={...data[actor.id],[item.id]:true};localStorage.setItem(READ_KEY,JSON.stringify(data));window.GicSigning?.signal();}
+async function markRead(item){await GicCloud.api('read',{id:item.id});await GicCloud.refresh();window.GicSigning?.signal();}
 window.GicPlanNotifications={stamp,collect,markRead,isLead,READ_KEY};
 window.addEventListener('storage',event=>{if(event.key===READ_KEY)window.refreshNotifications?.();});
 })();
