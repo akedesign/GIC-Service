@@ -1,0 +1,37 @@
+/* Six customer lifecycle states share the same palette in summaries and actions. */
+.client-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.client-stats .client-stat{min-height:155px;padding:24px;border-top:3px solid var(--status-accent)}
+.client-stats .client-stat>span{font-weight:600}
+.client-stats .client-stat>div{margin-top:20px;max-width:calc(100% - 95px)}
+.client-stats .client-stat strong{font-size:44px}
+.client-stats .client-stat-art{width:112px;height:112px;right:16px;bottom:8px;color:var(--status-accent)!important;opacity:.85}
+.client-stats .client-stat-art *{color:inherit!important}
+.client-stat-symbol-bg{fill:#fff}
+.action-pending{--status-bg:#fff3d9;--status-fg:#795309;--status-line:#d7ad51}
+.action-active{--status-bg:#e3f4e9;--status-fg:#25653e;--status-line:#61a77c}
+.action-suspended{--status-bg:#fff0df;--status-fg:#8c4b13;--status-line:#da944c}
+.action-cancelled{--status-bg:#ffebeb;--status-fg:#9e353d;--status-line:#da7a83}
+.action-revoked{--status-bg:#f2eafb;--status-fg:#70408d;--status-line:#a17cbd}
+.action-cancel-job{--status-bg:#edf1f7;--status-fg:#4b6079;--status-line:#8b9db6}
+.client-actions .client-status-trigger,.client-status-menu .row-action{--action-bg:var(--status-bg);--action-icon:var(--status-line);background:var(--status-bg)!important;color:var(--status-fg)!important;border-color:var(--status-line)!important}
+.client-status-menu{overflow-y:auto;overscroll-behavior:contain}
+.client-status-menu .row-action{min-height:44px}
+.client-status-menu .row-action::before{background:var(--status-bg)!important}
+.client-status-menu .row-action :is(span,svg,path),.client-actions .client-status-trigger :is(span,svg,path){color:inherit!important}
+.client-status-menu .row-action:hover{filter:brightness(.96)}
+.client-status-menu .row-action:focus-visible{outline:2px solid var(--status-line);outline-offset:2px}
+@media screen{
+ html[data-theme="dark"] .action-pending{--status-bg:#493c20;--status-fg:#ffe0a0;--status-line:#d9b45d}
+ html[data-theme="dark"] .action-active{--status-bg:#213e34;--status-fg:#b5edca;--status-line:#74c997}
+ html[data-theme="dark"] .action-suspended{--status-bg:#493424;--status-fg:#ffd2a3;--status-line:#dda365}
+ html[data-theme="dark"] .action-cancelled{--status-bg:#442d30;--status-fg:#ffc4c5;--status-line:#e28c98}
+ html[data-theme="dark"] .action-revoked{--status-bg:#392e4b;--status-fg:#e2c5ff;--status-line:#b996dc}
+ html[data-theme="dark"] .action-cancel-job{--status-bg:#2a394b;--status-fg:#c7daef;--status-line:#94b1d4}
+ html[data-theme="dark"] .client-actions .client-status-trigger,
+ html[data-theme="dark"] .client-status-menu .row-action{background:var(--status-bg)!important;color:var(--status-fg)!important;border-color:var(--status-line)!important}
+ html[data-theme="dark"] .client-status-menu .row-action::before{background:var(--status-bg)!important}
+ html[data-theme="dark"] .client-stats .client-stat{border-top-color:var(--status-accent)!important}
+ html[data-theme="dark"] .client-stat-symbol-bg{fill:#1b2935}
+}
+@media(max-width:1000px){.client-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.client-stats{gap:10px}.client-stats .client-stat{padding:16px;min-height:140px}.client-stats .client-stat>span{font-size:14px}.client-stats .client-stat>div{max-width:none;margin-top:24px}.client-stats .client-stat strong{font-size:34px}.client-stats .client-stat small{font-size:13px}.client-stats .client-stat-art{width:64px;height:64px;right:5px;bottom:4px;opacity:.35}}

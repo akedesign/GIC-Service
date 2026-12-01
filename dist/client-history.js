@@ -1,14 +1,15 @@
 /* Versioned customer lifecycle records, committed atomically with the customer. */
 (()=>{
  'use strict';
- const labels={active:'คงสถานะ',cancelled:'ยกเลิก','cancel-job':'Cancel job'};
- const status=r=>r.jobCancelled?'cancel-job':r.status==='cancelled'?'cancelled':'active';
+ const labels={pending:'รอดำเนินการ',active:'คงสถานะ',suspended:'พักใช้',cancelled:'ยกเลิก',revoked:'เพิกถอน','cancel-job':'Cancel job'};
+ const status=r=>r.jobCancelled?'cancel-job':Object.hasOwn(labels,r.status)?r.status:'active';
  function actor(user){return user?{id:user.id||null,username:user.username||null,name:user.auditName||user.username||null,role:user.role||null}:null;}
  function event(row,type,from,to,time,user,source='live',recordedAt=time){
   return {schemaVersion:1,eventId:crypto.randomUUID(),clientId:row.id,companyName:row.company,eventType:type,occurredAt:time,recordedAt,timeZone:'Asia/Bangkok',previousStatus:from,status:to,statusLabel:labels[to]||null,actor:actor(user),source};
  }
  function history(row){if(row.history!==undefined&&!Array.isArray(row.history))throw Error('ประวัติลูกค้าไม่ถูกต้อง กรุณาตรวจสอบข้อมูลก่อนบันทึก');return row.history||[];}
  function initialize(row,user,now=new Date().toISOString()){
+  row={...row,status:row.status||'pending'};
   return {...row,historySchemaVersion:1,history:[event(row,'client.created',null,status(row),now,user)]};
  }
  function migrate(row,now=new Date().toISOString()){
@@ -26,5 +27,5 @@
   if(from!==to)after.history=[...base.history,event(after,'client.status_changed',from,to,now,user)];
   return after;
  }
- window.GicClientHistory={initialize,migrate,update,status};
+ window.GicClientHistory={initialize,migrate,update,status,labels:Object.freeze(labels)};
 })();

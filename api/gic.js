@@ -183,8 +183,11 @@ export default async function handler(req,res) {
     if(input.id&&!before)fail('ไม่พบลูกค้า',404);
     if(before&&before.revision!==input.expected)fail('ลูกค้าถูกแก้จากเครื่องอื่น กรุณาเปิดรายการใหม่',409);
     const changes={};for(const k of ['company','address','province','phone','contact','status','jobCancelled'])if(Object.hasOwn(input.data||{},k))changes[k]=input.data[k];
+    if(!before){changes.status='pending';changes.jobCancelled=false;}
+    if(changes.status==='cancel-job'){changes.status='cancelled';changes.jobCancelled=true;}
+    if(Object.hasOwn(changes,'status')&&!Object.hasOwn(changes,'jobCancelled'))changes.jobCancelled=false;
     const base={...before?.payload,...changes};for(const k of ['company','address','phone','contact'])if(typeof base[k]!=='string'||!base[k].trim()||base[k].length>10000)fail('กรุณากรอกข้อมูลลูกค้าให้ครบถ้วน');
-    if(base.status&&!['active','cancelled'].includes(base.status)||base.jobCancelled!==undefined&&typeof base.jobCancelled!=='boolean')fail('สถานะลูกค้าไม่ถูกต้อง');
+    if(base.status&&!Object.hasOwn(ctx.GicClientHistory.labels,base.status)||base.jobCancelled!==undefined&&typeof base.jobCancelled!=='boolean')fail('สถานะลูกค้าไม่ถูกต้อง');
     const now=new Date().toISOString();
     const next=before?ctx.GicClientHistory.update(before.payload,changes,u,now):ctx.GicClientHistory.initialize({...base,id:await sequence(c,'client','27'),createdAt:now,createdById:u.id},u,now);
     const revision=(before?.revision||0)+1;
