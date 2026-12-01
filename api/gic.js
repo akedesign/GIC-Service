@@ -96,7 +96,7 @@ export default async function handler(req,res) {
    const users=(await db().query('SELECT * FROM gic.users WHERE NOT disabled ORDER BY created_at')).rows.map(publicUser);
    const clients=P.can('clients','view')||P.can('requests','view')?(await db().query("SELECT payload,revision FROM gic.records WHERE kind='client' ORDER BY id")).rows.map(r=>({...r.payload,_cloudRevision:r.revision})):[];
    const cache={clients,permissions:settings.find(s=>s.key==='permissions')?.payload||null,people:settings.find(s=>s.key==='people')?.payload||[],profiles:{},reads:{[who.id]:Object.fromEntries((await db().query('SELECT notification_id FROM gic.reads WHERE user_id=$1',[who.id])).rows.map(r=>[r.notification_id,true]))}};
-   const own=settings.find(s=>s.key==='profile:'+who.id);if(own)cache.profiles[who.username]=own.payload;
+   const own=settings.find(s=>s.key==='profile:'+who.id);if(own)cache.profiles[ctx.GicSigningIdentity.name(who)]=own.payload;
    return res.json({user:who,users:users.map(u=>P.can('users','view')?u:{id:u.id,username:u.username,role:u.role,auditName:u.auditName,avatar:u.avatar,email:u.email}),cache,settingsRevisions:Object.fromEntries(settings.filter(s=>['permissions','people','profile:'+who.id].includes(s.key)).map(s=>[s.key,s.revision]))});
   }
   if(action==='records')return res.json({records:(await rows(db())).map(r=>visible(r,P)).filter(Boolean)});
@@ -108,7 +108,8 @@ export default async function handler(req,res) {
     const all=await rows(c),saved=[];
     for(const op of input.operations) {
      if(op.type==='clear')fail('การล้างงานทั้งหมดปิดไว้สำหรับฐานข้อมูลกลาง กรุณาลบเฉพาะงานที่ต้องการ',403);
-     const before=all.find(r=>String(r.id)===String(op.id)),shown=before&&visible(before,P);
+     if(op.expected!==null&&(!Number.isInteger(op.expected)||op.expected<1))fail('Record revision required');
+     const before=op.expected===null?null:all.find(r=>String(r.id)===String(op.id)),shown=before&&visible(before,P);
      if(before&&!shown)fail('ไม่มีสิทธิ์เข้าถึงคำขอนี้',403);
      if((before?before._cloudRevision:null)!==op.expected)fail('ข้อมูลถูกแก้จากเครื่องอื่น กรุณาเปิดรายการใหม่ก่อนบันทึก',409);
      if(op.type==='delete') {P.manager();if(!before)fail('ไม่พบรายการ',404);await c.query("DELETE FROM gic.records WHERE kind='request' AND id=$1",[op.id]);await event(c,u,'request',op.id,'request.deleted',{snapshot:before});saved.push({id:op.id,deleted:true});continue;}
@@ -127,7 +128,7 @@ export default async function handler(req,res) {
      for(const [slot,j] of Object.entries(next.auditJobs||{})) {
       const old=before?.auditJobs?.[slot];if(same(old,j))continue;
       if(old?.number&&j.number!==old.number)fail('ไม่สามารถเปลี่ยนเลข Job');
-      if(j.number&&!old?.number) {const proposal=j.number;const number=await sequence(c,'job','2027-');next=replaceExact(next,proposal,number);}
+      if(j.number&&!old?.number)next.auditJobs[slot].number=await sequence(c,'job','2027-');
       const job=next.auditJobs[slot];job.createdById=old?.createdById||u.id;job.createdAt=old?.createdAt||now;job.updatedAt=now;
       if(job.confirmedAt&&!old?.confirmedAt)job.confirmedAt=now;
       for(const k of ['auditPlanSubmittedAt','inProgressAt'])if(job[k]!==old?.[k]&&job[k]){job[k]=now;job[k.replace('At','By')]=u.username;}
@@ -147,6 +148,18 @@ export default async function handler(req,res) {
        const conflicts=ctx.GicAuditConflicts.find(all.filter(r=>r.id!==next.id).concat({...next,auditJobs:Object.fromEntries(Object.entries(next.auditJobs).filter(([k])=>k!==slot))}),next.id,[{key:slot}],[job]);
        if(conflicts.flat().length)fail('ทีมผู้ตรวจมีงานซ้ำ กรุณาตรวจวันเวลาและจำนวน Job',409);
       }
+     }
+     if(next.auditEmailNotification&&!same(before?.auditJobs,next.auditJobs)){
+      const contacts=(await c.query("SELECT id,profile->>'auditName' AS name,profile->>'email' AS email FROM gic.users WHERE NOT disabled")).rows;
+      next.auditEmailNotification=ctx.GicAuditEmail.buildBatch(Object.values(next.auditJobs||{}).filter(j=>j.status==='confirmed'),contacts);
+     }
+     for(const [role,n] of Object.entries(next.review?.signRequests||{})) {
+      const prior=before?.review?.signRequests?.[role];if(same(prior,n))continue;
+      if(n.status==='accepted'&&(!same(n.signature,prior?.signature)||prior?.status!=='accepted')){
+       const profile=(await c.query('SELECT payload FROM gic.settings WHERE key=$1',['profile:'+u.id])).rows[0]?.payload;
+       if(!profile?.image)fail('กรุณาบันทึกลายเซ็นของตนเองก่อน');n.signature=profile.image;n.signer=ctx.GicSigningIdentity.name(u);n.actedBy=u.username;n.decidedAt=now;n.testAdmin=false;
+      }
+      if(n.status==='pending'&&prior?.id!==n.id){n.createdAt=now;n.sender=ctx.GicSigningIdentity.name(u);}
      }
      // Lifecycle events are produced on the server; client history cannot overwrite them.
      next.jobHistory=before?.jobHistory||[];
@@ -196,6 +209,28 @@ export default async function handler(req,res) {
    if(!(await notificationIds((await rows(db())).map(r=>visible(r,P)).filter(Boolean),who)).has(input.id))fail('แจ้งเตือนนี้ไม่ได้ส่งถึงคุณ',403);
    await db().query('INSERT INTO gic.reads(user_id,notification_id) VALUES($1,$2) ON CONFLICT DO NOTHING',[who.id,input.id]);return res.json({ok:true});
   }
+  if(action==='import') {
+   P.manager();
+   if(!['client','request'].includes(input.kind)||!input.data?.id||!/^[a-f0-9]{64}$/.test(input.sourceHash||''))fail('ไฟล์นำเข้าไม่ถูกต้อง');
+   const result=await transaction(async c=>{
+    const u=await actor(req,c);if(u.role!=='Manager')fail('เฉพาะ Manager',403);
+    const old=(await c.query('SELECT payload FROM gic.records WHERE kind=$1 AND id=$2',[input.kind,String(input.data.id)])).rows[0];
+    if(old){if(old.payload._importSourceHash===input.sourceHash)return {skipped:true};fail('หมายเลข '+input.data.id+' มีอยู่แล้ว ระบบจะไม่เขียนทับข้อมูลเดิม',409);}
+    let data=structuredClone(input.data);delete data._cloudRevision;
+    if(input.kind==='client'&&!/^27\d{4}$/.test(data.id))fail('Client ID ไม่ถูกต้อง');
+    if(input.kind==='request'&&data.kind!=='impartiality-meeting'&&!/^27\d{4}$/.test(data.id))fail('เลขคำขอไม่ถูกต้อง');
+    await validateFiles(c,u,null,data);
+    const accounts=(await c.query('SELECT id,username FROM gic.users WHERE NOT disabled')).rows;
+    const map=Object.fromEntries((Array.isArray(input.users)?input.users:[]).map(x=>[x.id,accounts.find(a=>a.username.toLowerCase()===String(x.username||'').toLowerCase())?.id]).filter(([,id])=>id));
+    const remap=value=>{if(Array.isArray(value))return value.map(remap);if(value&&typeof value==='object')return Object.fromEntries(Object.entries(value).map(([k,v])=>[k,k==='createdById'||k==='recipientId'?map[v]||null:k==='assignedUserIds'&&Array.isArray(v)?v.map(id=>map[id]).filter(Boolean):remap(v)]));return value;};
+    data=remap(data);data._importSourceHash=input.sourceHash;data._importedAt=new Date().toISOString();data._importedBy=u.id;
+    await c.query('INSERT INTO gic.records(kind,id,payload) VALUES($1,$2,$3)',[input.kind,String(data.id),JSON.stringify(data)]);
+    const numbers=[];if(/^27\d{4}$/.test(data.id))numbers.push([input.kind==='client'?'client':'request',Number(data.id.slice(2))]);
+    if(input.kind==='request')for(const job of Object.values(data.auditJobs||{}))if(/^2027-\d{4}$/.test(job.number||''))numbers.push(['job',Number(job.number.slice(5))]);
+    for(const [name,value] of numbers)await c.query('INSERT INTO gic.sequences(name,value) VALUES($1,$2) ON CONFLICT(name) DO UPDATE SET value=greatest(gic.sequences.value,EXCLUDED.value)',[name,value]);
+    await event(c,u,input.kind,data.id,'legacy.imported',{sourceHash:input.sourceHash});return {imported:true};
+   });return res.json(result);
+  }
   if(action==='user') {
    await transaction(async c=>{
     const u=await actor(req,c),{P}=await state(c,u);const list=(await c.query('SELECT * FROM gic.users WHERE NOT disabled')).rows;
@@ -222,6 +257,7 @@ export default async function handler(req,res) {
     if(old?.role==='Manager'&&input.role!=='Manager'&&list.filter(x=>x.role==='Manager').length===1)fail('ต้องมี Manager อย่างน้อย 1 คน');
     if(input.auditName&&list.some(x=>x.id!==old?.id&&x.profile.auditName===input.auditName))fail('ชื่อนี้ผูกกับผู้ใช้อื่นแล้ว');
     const profile={...old?.profile,email:String(input.email||'').slice(0,254),auditName:String(input.auditName||'').slice(0,200)};
+    if(!old&&input.avatar){if(typeof input.avatar!=='string'||input.avatar.length>700000||!/^data:image\/(png|jpeg|webp);base64,/.test(input.avatar))fail('รูปไม่ถูกต้อง');profile.avatar=input.avatar;}
     let passwordHash=old?.password_hash,salt=old?.salt;
     if(!old||input.password){validPassword(input.password);salt=randomBytes(16).toString('hex');passwordHash=hash(input.password,salt);}
     const id=old?.id||randomUUID();await c.query('INSERT INTO gic.users(id,username,role,password_hash,salt,profile) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(id) DO UPDATE SET username=EXCLUDED.username,role=EXCLUDED.role,password_hash=EXCLUDED.password_hash,salt=EXCLUDED.salt,profile=EXCLUDED.profile',[id,input.username,input.role,passwordHash,salt,JSON.stringify(profile)]);

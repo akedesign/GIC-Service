@@ -1,7 +1,7 @@
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import { webcrypto } from 'node:crypto';
-const scripts=['permissions.js','client-history.js','job-lifecycle.js','job-history.js','audit-conflicts.js'].map(name=>readFileSync(new URL('../dist/'+name,import.meta.url),'utf8'));
+const scripts=['permissions.js','client-history.js','job-lifecycle.js','job-history.js','audit-conflicts.js','audit-email.js','signing-identity.js'].map(name=>readFileSync(new URL('../dist/'+name,import.meta.url),'utf8'));
 export function context(actor,settings={}) {
  const scope={window:{GicAccounts:{current:()=>actor}},GicCloud:{cacheGet:()=>settings ? JSON.stringify(settings):null},localStorage:{getItem:()=>settings ? JSON.stringify(settings):null},structuredClone,crypto:webcrypto,console,Event:class{}};
  scope.window.dispatchEvent=()=>{}; vm.createContext(scope);
@@ -31,6 +31,7 @@ export function mergeVisible(before,shown,after) {
 }
 export function validateMutation(before,after,ctx,actor) {
  const P=ctx.GicPermissions;
+ const signingName=ctx.GicSigningIdentity.name(actor);
  if(before&&before.kind!==after.kind)fail('ไม่สามารถเปลี่ยนประเภทข้อมูล');
  if(after.kind==='impartiality-meeting'||before?.kind==='impartiality-meeting') { P.assert('impartiality','edit',before||{createdById:actor.id});return; }
  if(!before) { P.assert('requests','create');if(Object.keys(after.auditJobs||{}).length||after.review||after.requestStageCompletedAt||after.auditEvidence||!['draft','submitted',undefined].includes(after.workflowStatus))fail('สร้างคำขอก่อนดำเนินขั้นตอนอื่น'); return; }
@@ -47,14 +48,14 @@ export function validateMutation(before,after,ctx,actor) {
  if(!same(before.review,after.review)) {
   const a=before.review||{}, b=after.review||{};
   for(const [keys,owner] of [[['f140','f141','f142','f143','f144'],'น้ำแข็ง'],[['f145','f146','f147'],'หนู']]) {
-    if(actor.role!=='Manager'&&actor.username!==owner&&keys.some(k=>!same(a.values?.[k],b.values?.[k])))fail('ไม่มีสิทธิ์แก้ผลการตรวจของผู้ลงนามคนอื่น',403);
+    if(signingName!==owner&&keys.some(k=>!same(a.values?.[k]??(typeof b.values?.[k]==='boolean'?false:''),b.values?.[k]??(typeof a.values?.[k]==='boolean'?false:''))))fail('ไม่มีสิทธิ์แก้ผลการตรวจของผู้ลงนามคนอื่น',403);
   }
   for(const [role,n] of Object.entries(b.signRequests||{})) {
     const old=a.signRequests?.[role];if(same(old,n))continue;
     const recipient=({'ผู้ตรวจสอบคำขอ':'น้ำแข็ง','ผู้ทวนสอบคำขอ':'หนู'})[role];
     if(n.recipient!==recipient)fail('ผู้รับคำขอลงนามไม่ถูกต้อง',403);
-    if(['accepted','rejected'].includes(n.status)&&(!same(n.signature,old?.signature)||n.status!==old?.status)&&actor.username!==recipient)fail('ลงนามหรือปฏิเสธได้เฉพาะบัญชีผู้รับจริง',403);
-    if(n.read&&!old?.read&&n.status==='pending'&&actor.username!==recipient)fail('แจ้งเตือนนี้เป็นของผู้ใช้อื่น',403);
+    if(['accepted','rejected'].includes(n.status)&&(!same(n.signature,old?.signature)||n.status!==old?.status)&&signingName!==recipient)fail('ลงนามหรือปฏิเสธได้เฉพาะบัญชีผู้รับจริง',403);
+    if(n.read&&!old?.read&&n.status==='pending'&&signingName!==recipient)fail('แจ้งเตือนนี้เป็นของผู้ใช้อื่น',403);
   }
  }
 }

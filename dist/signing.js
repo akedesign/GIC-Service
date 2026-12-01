@@ -9,7 +9,7 @@ async function saveMeeting(id,expected,data){const d=await db();return new Promi
 const signers=['เอก','หนู','น้ำแข็ง'];
 function people(){return [...signers];}
 function profiles(){return JSON.parse(GicCloud.cacheGet(PROFILE_KEY)||'{}');}
-function user(){return window.GicAccounts?.current()?.username||'';}
+function user(){return GicSigningIdentity.name(window.GicAccounts?.current());}
 function signal(){window.dispatchEvent(new Event('gic-sign-change'));if(typeof BroadcastChannel!=='undefined'){const c=new BroadcastChannel('gic-signatures');c.postMessage('update');c.close();}}
 if(typeof BroadcastChannel!=='undefined'){const c=new BroadcastChannel('gic-signatures');c.onmessage=()=>window.dispatchEvent(new Event('gic-sign-change'));}
 window.addEventListener('storage',e=>{if([PROFILE_KEY,USER_KEY].includes(e.key))window.dispatchEvent(new Event('gic-sign-change'));});
