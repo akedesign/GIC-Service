@@ -701,3 +701,7 @@ html[data-theme="dark"] #audit-pack-collapse[aria-expanded="false"]:hover{backgr
 .audit-report-compact thead tr:first-child>th:nth-child(n+8):nth-child(-n+12),
 .audit-report-compact thead tr:nth-child(2)>th:nth-child(-n+7),
 .audit-report-compact tbody tr>td:nth-child(n+8):nth-child(-n+18){display:none!important}
+
+/* A single customer document collection serves every standard in this request. */
+.request-shared-documents{margin-top:24px;padding-top:8px;border-top:1px solid var(--border-color,#dce3e8)}
+.request-shared-documents .upload-panel{margin-top:12px}
