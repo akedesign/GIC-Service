@@ -1,5 +1,5 @@
 (()=>{
- const sections=[['confirmation',1,'ยืนยันการตรวจ'],['checklist',2,'Audit Check list'],['attendance',3,'ลงชื่อผู้เข้าร่วมประชุม'],['impartiality',8,'ส่วนได้ส่วนเสีย'],['photo-permission',9,'ขอถ่ายภาพ']];
+ const sections=[['confirmation',1,'ยืนยันการตรวจ'],['checklist',2,'Audit Check list'],['attendance',3,'ลงชื่อผู้เข้าร่วมประชุม'],['data-confirmation',5,'ยืนยันข้อมูล'],['impartiality',8,'ส่วนได้ส่วนเสีย'],['photo-permission',9,'ขอถ่ายภาพ']];
  const limit=20*1024*1024;
  async function validate(file){if(!file||!file.size)throw Error('กรุณาเลือกไฟล์ PDF');if(file.size>limit)throw Error('ไฟล์ PDF ต้องไม่เกิน 20 MB');if(!/\.pdf$/i.test(file.name))throw Error('รองรับไฟล์ PDF เท่านั้น');const header=await file.slice(0,1024).text();if(!header.includes('%PDF-'))throw Error('ไฟล์นี้ไม่ใช่ PDF ที่ถูกต้อง');}
  function files(record,target,key){const saved=record.auditEvidence?.[target.slot];return saved?.number===target.number?saved.documents?.[key]||[]:[];}
