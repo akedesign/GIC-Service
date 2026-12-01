@@ -1,0 +1,5 @@
+const assert=require('node:assert/strict');
+const nodes={};const make=id=>nodes[id]??={id,dataset:{},hidden:false,setAttribute(k,v){this[k]=v},getAttribute(k){return k==='aria-controls'?this.id.replace('tab','panel'):this[k]},scrollIntoView(){},focus(){}};
+const tabs=[0,1,2,3,8,9,4,5,10,6,7].map(i=>make('pack-tab-'+i));
+global.window=global;global.document={getElementById:make,querySelectorAll:()=>tabs};global.scrollTo=()=>{};global.showPage=()=>{};global.GicSigning={all:async()=>[{id:'req',auditJobs:{0:{status:'confirmed',number:'2027-0001'}}}]};require('../dist/audit-pack.js');
+(async()=>{auditPackEntry='status:schedule';await openAuditPack('req',0);assert.deepEqual(tabs.filter(t=>!t.hidden).map(t=>t.id),['pack-tab-0','pack-tab-1']);tabs[1].onkeydown({key:'ArrowRight',preventDefault(){}});assert.equal(tabs[0]['aria-selected'],'true');tabs[0].onkeydown({key:'End',preventDefault(){}});assert.equal(tabs[1]['aria-selected'],'true');auditPackEntry='cert:audit-pack';await openAuditPack('req',0);assert.equal(tabs.filter(t=>!t.hidden).length,11);console.log('Schedule: only two tabs, keyboard stays within visible tabs, full Audit Pack restored');})();

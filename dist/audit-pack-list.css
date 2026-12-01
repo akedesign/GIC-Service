@@ -1,0 +1,22 @@
+#audit-pack-panel .table-heading.has-pack-search{gap:18px;flex-wrap:wrap}
+#audit-pack-panel .has-pack-search h2{margin:0;flex:0 1 auto}
+#audit-pack-panel .pack-list-search{display:flex;align-items:center;gap:10px;flex:1 1 320px;min-width:240px;max-width:490px;height:48px;padding:0 16px;border:1px solid #dfbf68;border-radius:24px;background:#fff;color:#7f8d97;transition:box-shadow .2s,border-color .2s}
+#audit-pack-panel .pack-list-search:focus-within{border-color:#bd963a;box-shadow:0 0 0 3px #dcb74f26}
+#audit-pack-panel .pack-list-search svg{width:20px;height:20px;flex-shrink:0}
+#audit-pack-panel .pack-list-search input{width:100%;min-width:0;height:100%;border:0!important;outline:0;background:transparent!important;color:#203440;font:inherit;font-size:15px;padding:0;box-shadow:none!important}
+#audit-pack-panel .pack-list-search input::placeholder{color:#7f8d97}
+#audit-pack-panel .audit-pack-heading-actions{margin-left:auto}
+.pack-list-pagination{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:20px;padding-top:18px;border-top:1px solid #e0e6ea;color:#748593;font-size:14px}
+.pack-list-pagination p{margin:0}.pack-list-pagination nav{display:flex;align-items:center;gap:6px}
+#audit-pack-panel .pack-list-pagination button{min-width:40px;height:40px;padding:0 12px;border:1px solid #d7e0e6;border-radius:11px;background:#fff;color:#203440;font:inherit;font-size:14px;cursor:pointer}
+#audit-pack-panel .pack-list-pagination button:hover:not(:disabled){border-color:#c7a348;background:#faf5e8}
+#audit-pack-panel .pack-list-pagination button[aria-current=page]{background:#203440;color:#f4d27e;border-color:#203440;font-weight:600}
+#audit-pack-panel .pack-list-pagination button:disabled{opacity:.4;cursor:default}
+#audit-pack-panel .pack-list-pagination button:focus-visible{outline:2px solid #c7a348;outline-offset:2px}
+#audit-pack-panel :is(.pack-list-search,.pack-list-pagination)[hidden]{display:none!important}
+html[data-theme=dark] #audit-pack-panel .pack-list-search{background:#17242e;border-color:#796b43;color:#b3c2ce}
+html[data-theme=dark] #audit-pack-panel .pack-list-search input{color:#e4eaf1!important}
+html[data-theme=dark] #audit-pack-panel .pack-list-pagination{border-color:#405767;color:#b3c2ce}
+html[data-theme=dark] #audit-pack-panel .pack-list-pagination button{background:#243644!important;border-color:#405767!important;color:#e4eaf1!important}
+html[data-theme=dark] #audit-pack-panel .pack-list-pagination button[aria-current=page]{background:#d7b451!important;border-color:#d7b451!important;color:#182b37!important}
+@media(max-width:700px){#audit-pack-panel .pack-list-search{order:3;flex-basis:100%;max-width:none;min-width:0}#audit-pack-panel .has-pack-search h2{flex-basis:100%}.pack-list-pagination{gap:12px}.pack-list-pagination nav{flex-wrap:wrap}}

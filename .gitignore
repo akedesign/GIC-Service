@@ -1,0 +1,9 @@
+/node_modules/
+/.sites-runtime/
+/.wrangler/
+/.vinext/
+/.next/
+/dist/client/
+/dist/server/
+/dist/.openai/
+next-env.d.ts

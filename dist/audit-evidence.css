@@ -1,0 +1,26 @@
+.audit-evidence{margin:0 0 18px;padding:14px 18px;border:1px solid #d4dde3;border-radius:14px;color:#243746;background:transparent}.audit-evidence-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.audit-evidence button{border:1px solid #bba052;border-radius:9px;background:#203440;color:#f4d27e;padding:9px 18px;font:inherit;cursor:pointer}.audit-evidence button:disabled{opacity:.5;cursor:wait}.audit-evidence small{display:block;color:#778894;margin-top:5px}.audit-evidence p:empty{display:none}.audit-evidence-file{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:12px;padding-top:12px;border-top:1px solid #d4dde3}.audit-evidence-file>div{min-width:0;overflow-wrap:anywhere}.audit-evidence-file button{flex-shrink:0}html[data-theme="dark"] .audit-evidence{color:#dce6ec;border-color:#405767}html[data-theme="dark"] .audit-evidence-file{border-color:#405767}@media print{.audit-evidence{display:none!important}}
+
+/* Inline delete: lift the lid, reveal confirmation, then draw the success check. */
+.evidence-file-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-shrink:0}
+.audit-evidence .evidence-delete{position:relative;display:flex;align-items:center;flex:0 0 auto;width:44px;height:44px;border-radius:14px;background:#fff4f4;box-shadow:0 2px 7px #b7354310;transition:width .32s cubic-bezier(.22,1,.36,1),background .2s}
+.audit-evidence .evidence-delete.is-confirming{width:128px;background:#f3f1f6}
+.audit-evidence .evidence-delete button{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;padding:0;border:0;border-radius:14px;background:transparent;color:#e45360;box-shadow:none;cursor:pointer}
+.audit-evidence .evidence-delete button:focus-visible{outline:2px solid #e45360;outline-offset:2px}
+.audit-evidence .evidence-delete svg{display:block;width:22px;height:22px;overflow:visible}
+.evidence-trash-lid{transform-origin:6px 6px;transition:transform .3s cubic-bezier(.22,1,.36,1)}
+.evidence-trash:hover .evidence-trash-lid{transform:translateY(-2px) rotate(-10deg)}
+.is-confirming .evidence-trash-lid{transform:translateY(-3px) rotate(-30deg)}
+.evidence-delete-choices{display:flex;align-items:center;gap:6px;padding:0 6px;animation:evidence-reveal .3s cubic-bezier(.22,1,.36,1) both}
+.evidence-delete-choices[hidden]{display:none!important}
+.audit-evidence .evidence-delete-choices button{width:32px;height:32px;flex-basis:32px;border-radius:50%;background:#fff;box-shadow:0 2px 5px #1e2e3a12}
+.audit-evidence .evidence-delete-choices .evidence-delete-no{color:#8b8f9b}
+.audit-evidence .evidence-delete-choices button:hover{background:#ffe7e9;transform:scale(1.08)}
+.audit-evidence .evidence-delete-choices svg{width:18px;height:18px}
+.evidence-delete.is-deleted .evidence-check-path{stroke-dasharray:24;stroke-dashoffset:24;animation:evidence-check .35s ease forwards}
+.evidence-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important}
+.evidence-delete-warning{position:absolute;z-index:5;right:0;top:50px;width:240px;padding:10px 12px;border:1px solid #efc4c8;border-radius:10px;background:#fff;color:#9d3542;font-size:13px;box-shadow:0 5px 18px #20344020}
+@keyframes evidence-reveal{from{opacity:0;transform:translateX(-8px) scale(.85)}to{opacity:1;transform:translateX(0) scale(1)}}
+@keyframes evidence-check{to{stroke-dashoffset:0}}
+html[data-theme=dark] .evidence-delete{background:#3c2933}html[data-theme=dark] .evidence-delete.is-confirming{background:#303745}html[data-theme=dark] .evidence-delete-choices button{background:#435061;color:#ff8792}html[data-theme=dark] .evidence-delete-choices .evidence-delete-no{color:#d6dce5}html[data-theme=dark] .evidence-delete-warning{background:#263543;color:#ffb9c0}
+@media(max-width:600px){.audit-evidence-file{flex-wrap:wrap}.evidence-file-actions{margin-left:auto}.audit-evidence-file>div:first-child{flex:1 1 160px}}
+@media(prefers-reduced-motion:reduce){.evidence-delete,.evidence-delete *{animation:none!important;transition:none!important}.evidence-delete.is-deleted .evidence-check-path{stroke-dashoffset:0}}

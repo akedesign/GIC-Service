@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const code=fs.readFileSync('dist/audit.js','utf8');const conflicts={find:()=>[]},email={buildBatch:()=>({})};const ctx={window:{GicAuditConflicts:conflicts,GicAuditEmail:email},GicAuditConflicts:conflicts};vm.runInNewContext(code.split('\n(()=>{\nconst $=')[0],ctx);const M=ctx.window.GicAuditModel;
+const request={id:'270001',workflowStatus:'submitted',standards:['A','B'],company:'Company',clientId:'270001'};
+const entries=M.plan(request);assert.equal(request.auditJobs,undefined,'planning must not mutate request');
+const value={team:{'Lead Auditor':'A'},auditTypes:[],mode:'all-day',startDate:'2026-11-25',endDate:'2026-11-25'};
+let draft=M.prepareSave([request],request,entries,[value,value],[0],false,'draft',[]);assert.equal(draft.auditJobs[1].number,undefined);assert.equal(draft.requestStageCompletedAt,undefined);
+assert.equal(M.pending(draft),true);const nextEntries=M.plan(draft);
+const other={id:'270002',auditJobs:{1:{number:'2027-0010',status:'confirmed'}}};
+const confirmed=M.prepareSave([draft,other],draft,nextEntries,[value,value],[0,1],true,'confirm',[]);
+assert.equal(confirmed.auditJobs[1].number,'2027-0011');assert.equal(confirmed.auditJobs[2].number,'2027-0012');assert.equal(confirmed.auditJobs[1].confirmedAt,'confirm');assert.equal(M.pending(confirmed),false);
+const later=M.prepareSave([confirmed,{...request,id:'270003'}],{...request,id:'270003'},entries,[value,value],[0,1],true,'later',[]);assert.equal(later.auditJobs[1].number,'2027-0013');
+assert.throws(()=>M.prepareSave([confirmed],draft,nextEntries,[value,value],[0,1],true,'stale',[]),/แท็บอื่น/);
+const invalid={...value,team:{}};assert.throws(()=>M.prepareSave([request],request,entries,[invalid,value],[0,1],true,'invalid',[]),/Lead Auditor/);assert.equal(request.auditJobs,undefined);
+const open=code.slice(code.indexOf('window.openAuditJob='),code.indexOf('window.prepareAuditMenu='));assert.match(open,/transaction\('requests','readonly'\)/);assert.doesNotMatch(open,/\.put\(|reserveNumbers|readwrite/);
+console.log('Confirmation numbering: read-only open, unnumbered drafts, validation, multi-standard numbering, next transaction and stale guard passed');

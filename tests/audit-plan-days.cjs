@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict');global.window=global;global.document={getElementById:()=>({})};global.addEventListener=()=>{};require('../dist/audit-plan.js');const a=GicAuditPlan;
+assert.deepEqual(a.auditDates({startDate:'2026-11-24',endDate:'2026-11-25'}),['2026-11-24','2026-11-25']);
+assert.deepEqual(a.auditDates({startDate:'2028-02-28',endDate:'2028-03-01'}),['2028-02-28','2028-02-29','2028-03-01']);
+assert.deepEqual(a.auditDates({startDate:'2026-12-31',endDate:'2027-01-01'}),['2026-12-31','2027-01-01']);
+const old=[{time:'09:00'}],next=[{time:'11:00'}];let r={auditJobs:{0:{number:'2027-0001',status:'confirmed',updatedAt:'v1',startDate:'2026-11-24',endDate:'2026-11-25',auditPlan:{objectives:[true],schedule:old}}}};
+assert.deepEqual(a.scheduleFor(r.auditJobs[0],'2026-11-24'),old);
+r=a.saveDayToRecord(r,{slot:'0',number:'2027-0001',updatedAt:'v1'},'2026-11-25',next,'v2');
+assert.deepEqual(a.scheduleFor(r.auditJobs[0],'2026-11-24'),old);assert.deepEqual(a.scheduleFor(r.auditJobs[0],'2026-11-25'),next);assert.deepEqual(r.auditJobs[0].auditPlan.objectives,[true]);
+r=a.saveToRecord(r,'0','2027-0001','v2',{objectives:[false]},'v3');assert.deepEqual(a.scheduleFor(r.auditJobs[0],'2026-11-25'),next);
+assert.throws(()=>a.saveDayToRecord(r,{slot:'0',number:'2027-0001',updatedAt:'v1'},'2026-11-25',[], 'v4'));
+assert.throws(()=>a.saveDayToRecord(r,{slot:'0',number:'2027-0001',updatedAt:'v3'},'2026-11-26',[], 'v4'));
+console.log('Audit Plan dates: inclusive range, leap/year boundaries, legacy preservation, independent saves, concurrent/range guards passed');

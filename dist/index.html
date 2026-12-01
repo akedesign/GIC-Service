@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GIC Service — Login</title><meta name="description" content="Sign in to GIC Service.">
+<style>
+:root{font-family:"Helvetica Neue",Arial,"Noto Sans Thai",Tahoma,sans-serif;color:#242721;background:#f4f3ef;font-synthesis:none}*{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;padding:40px}button,input{font:inherit}button{cursor:pointer}main{width:min(1240px,100%);min-height:740px;display:grid;grid-template-columns:1fr 1fr;background:#fff;border:1px solid #fff;border-radius:36px;padding:20px;box-shadow:0 24px 70px #3b372710}.form-side{display:flex;flex-direction:column;padding:42px 56px 24px}.brand{display:flex;align-items:center;gap:11px;color:#a37832;font-size:26px;font-weight:650;letter-spacing:-1px;white-space:nowrap}.brand svg{width:40px;height:40px}.brand strong{font-weight:800}.form-wrap{width:100%;max-width:372px;margin:auto; padding:55px 0}.eyebrow{font-size:13px;letter-spacing:2.4px;font-weight:600;color:#9a7c48;margin:0 0 18px}h1{font-size:39px;line-height:1.15;letter-spacing:-1.5px;font-weight:650;margin:0 0 14px}.subtitle{font-size:16px;line-height:1.6;color:#85877e;margin:0 0 37px}label{display:block;font-size:15px;font-weight:600;margin:0 0 10px}.field{position:relative;margin-bottom:22px}.field>svg{position:absolute;left:18px;top:19px;width:19px;height:19px;color:#99998e;pointer-events:none}input{width:100%;height:58px;padding:0 48px 0 49px;border:1px solid #ecece5;border-radius:12px;outline:none;background:#f8f8f5;color:#262920;font-size:16px;transition:border-color .15s,box-shadow .15s}input::placeholder{color:#a0a095}input:focus{border-color:#b88d45;box-shadow:0 0 0 3px #b88d4517;background:#fff}input[aria-invalid=true]{border-color:#b04d3f}.eye{position:absolute;right:8px;top:7px;width:44px;height:44px;display:grid;place-items:center;border:0;background:transparent;border-radius:8px;color:#8b8e80}.eye svg{width:19px;height:19px}.eye:hover{background:#eeeee6}.login{display:flex;align-items:center;justify-content:center;gap:14px;width:100%;height:57px;border:none;border-radius:12px;background:#ad8034;color:white;font-size:16px;font-weight:600;box-shadow:0 8px 18px #ad803420;transition:background .15s,transform .15s}.login:hover{background:#98702c;transform:translateY(-1px)}.login svg{width:19px;height:19px}.login:disabled{cursor:wait;opacity:.7;transform:none}button:focus-visible{outline:3px solid #c4a670;outline-offset:3px}.message{min-height:22px;font-size:14px;line-height:1.5;color:#ad4237;margin:0 0 12px}.footer{display:flex;justify-content:space-between;gap:12px;font-size:12px;color:#a2a298;letter-spacing:.3px}.visual{margin:0;overflow:hidden;border-radius:24px;background:#ead5b8;min-height:690px;position:relative}.visual img{display:block;width:100%;height:100%;position:absolute;inset:0;object-fit:cover;object-position:center}.success{padding:20px 0}.success-icon{width:62px;height:62px;background:#f3eedf;border:1px solid #e6d7b5;border-radius:50%;display:grid;place-items:center;color:#a37832;margin-bottom:26px;font-size:28px}.success h1{font-size:33px}.success .subtitle{margin-bottom:30px}[hidden]{display:none!important}@media(min-width:1500px){main{min-height:800px}.visual{min-height:750px}}@media(max-width:1050px){body{padding:24px}.form-side{padding:36px 30px 20px}h1{font-size:34px}.visual{min-height:640px}main{min-height:690px}}@media(max-width:760px){body{padding:20px 14px}main{grid-template-columns:1fr;max-width:480px;min-height:calc(100svh - 40px);padding:12px;border-radius:26px}.form-side{padding:26px 18px 18px}.brand{font-size:24px}.form-wrap{padding:55px 0 38px}h1{font-size:35px}.visual{display:none}.footer{font-size:11px}.subtitle{margin-bottom:32px}}@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Uploaded GIC logo: preserve its full proportions and give it a clear brand area. */
+.form-side{padding-top:28px}
+.brand{justify-content:center;flex-shrink:0}
+.brand img{display:block;width:208px;max-width:100%;height:auto;object-fit:contain}
+.form-wrap{padding-top:24px;padding-bottom:32px}
+@media(max-width:760px){.form-side{padding-top:18px}.brand img{width:180px}.form-wrap{padding-top:26px;padding-bottom:32px}}
+.field>.ui-icon{width:22px;height:22px;top:18px;left:17px;color:#65717a}.eye .ui-icon{width:22px;height:22px;color:#65717a}</style><link rel="stylesheet" href="dropdowns.css?v=21">
+<link rel="manifest" href="manifest.webmanifest?v=207">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/app-icons/gic-service-v207-180.png">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/app-icons/gic-service-v207-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/app-icons/gic-service-v207-192.png">
+<meta name="apple-mobile-web-app-title" content="GIC Service">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#1e2e3a">
+<link rel="stylesheet" href="fonts.css?v=310"><link rel="stylesheet" href="theme.css?v=177"><script src="theme.js?v=152"></script><link rel="stylesheet" href="dark-components.css?v=181"><style>
+/* Primary entry action — navy and gold, with a clear centered label. */
+#login-form .login{height:60px;border:1px solid #c5a052;border-radius:14px;background:linear-gradient(135deg,#294453,#192d39);color:#f5d786;font-size:18px;font-weight:600;letter-spacing:1.8px;line-height:1;box-shadow:0 7px 16px #1c32431a,inset 0 1px 0 #ffffff12;transition:background .18s,box-shadow .18s,transform .18s}
+#login-form .login:hover:not(:disabled){background:linear-gradient(135deg,#345464,#223d4c);box-shadow:0 10px 22px #1c324326;transform:translateY(-1px)}
+#login-form .login:active:not(:disabled){transform:translateY(0);box-shadow:0 3px 8px #1c32431a}
+#login-form .login:focus-visible{outline:3px solid #d8b45d;outline-offset:4px}
+#login-form .login:disabled{opacity:.65;box-shadow:none;transform:none}
+html[data-theme="dark"] main[aria-label="GIC Service login"] #login-form .login{background:linear-gradient(135deg,#294453,#192d39)!important;color:#f5d786!important;border-color:#c5a052!important}
+html[data-theme="dark"] main[aria-label="GIC Service login"] #login-form .login:hover:not(:disabled){background:linear-gradient(135deg,#345464,#223d4c)!important}
+/* Match the illustration's 24px corners on the dark login form. */
+html[data-theme="dark"] main[aria-label="GIC Service login"] > .form-side{border-radius:24px 0 0 24px}
+html[data-theme="dark"] main[aria-label="GIC Service login"] > .visual{border-radius:0 24px 24px 0}
+@media(max-width:760px){html[data-theme="dark"] main[aria-label="GIC Service login"] > .form-side{border-radius:24px}}
+</style><link rel="stylesheet" href="save-button-icons.css?v=326"><link rel="stylesheet" href="back-buttons.css?v=351"></head>
+<body><main aria-label="GIC Service login">
+<section class="form-side">
+<div class="brand"><img src="assets/gic-service-gold-logo.png" alt="GIC Service" width="1448" height="1086"></div>
+<div class="form-wrap">
+<div id="login-view"><p class="eyebrow">WELCOME TO GIC SERVICE</p><h1>Welcome back.</h1><p class="subtitle">Please log in to your account.</p>
+<form id="login-form">
+<label for="username">Username</label><div class="field"><svg class="ui-icon" data-icon="user-round" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><input id="username" name="username" autocomplete="username" placeholder="Enter your username" required autocapitalize="none" spellcheck="false" aria-describedby="message"></div>
+<label for="password">Password</label><div class="field"><svg class="ui-icon" data-icon="lock-keyhole" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0v4M12 14v3"/></svg><input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required aria-describedby="message"><button class="eye" id="toggle-password" type="button" aria-label="Show password" aria-pressed="false"><svg class="ui-icon" data-icon="eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path id="eye-slash" d="m3 3 18 18" hidden/></svg></button></div>
+<p class="message" id="message" role="alert"></p><button type="submit" class="login">LOGIN</button>
+</form></div>
+<div class="success" id="success-view" hidden tabindex="-1"><div class="success-icon" aria-hidden="true">✓</div><p class="eyebrow">GIC SERVICE</p><h1>Welcome, admin.</h1><p class="subtitle" role="status">You have logged in successfully.</p><button class="login" type="button" id="logout">Back to login</button></div>
+</div><footer class="footer"><span>© 2026 GIC Service</span><span>All rights reserved.</span></footer>
+</section>
+<figure class="visual"><img src="assets/login-ceo-team-logo-v352.webp" alt="A male CEO in a navy suit and a female employee in a white polo with gold trim and a GIC logo on her left chest reviewing a tablet, surrounded by certification symbols." fetchpriority="high"></figure>
+</main><script src="accounts.js?v=353"></script><script src="app.js?v=20"></script><script src="dropdowns.js?v=21"></script><script src="save-button-icons.js?v=326"></script><script src="back-buttons.js?v=351"></script></body></html>

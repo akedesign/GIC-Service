@@ -1,0 +1,3 @@
+/* App actions keep the app typeface; document text and page metrics are untouched. */
+html body :is(button,[role="button"],input[type="button"],input[type="submit"],#gic-document-action-font),
+html body :is(button,[role="button"],#gic-document-action-font) *{font-family:Kanit,Arial,sans-serif!important}

@@ -1,0 +1,32 @@
+(()=>{
+function review(job){if(Object.prototype.hasOwnProperty.call(job.documentReviews||{},'audit-plan'))return job.documentReviews['audit-plan'];return job.auditPlanReview||(['approved','rejected'].includes(job.auditPackStatus)?{status:job.auditPackStatus}:null);}
+function approved(job){return review(job)?.status==='approved';}
+const retentionMs=7*24*60*60*1000;
+function started(job){return Number.isFinite(Date.parse(job.inProgressAt));}
+function pendingScheduleCount(jobs){return jobs.filter(job=>!started(job)).length;}
+function scheduleUntil(job){return started(job)?Date.parse(job.inProgressAt)+retentionMs:null;}
+function split(jobs,now=Date.now()){const confirmed=jobs.filter(j=>j.status==='confirmed');return {review:confirmed.filter(j=>!approved(j)&&(j.auditPlanSubmittedAt||review(j)?.status==='rejected')),schedule:confirmed.filter(j=>approved(j)&&(!started(j)||now<scheduleUntil(j))),inProgress:confirmed.filter(j=>started(j))};}
+function begin(record,target,now=new Date().toISOString(),by=''){
+ const job=record.auditJobs?.[target.slot];
+ if(!job||job.number!==target.number||job.status!=='confirmed')throw Error('ไม่พบงานนี้ กรุณาเปิดงานใหม่');
+ if(!approved(job))throw Error('งานนี้ยังไม่ผ่าน Approve');
+ if(started(job))return record;
+ if(!Number.isFinite(Date.parse(now)))throw Error('วันที่ดำเนินการไม่ถูกต้อง');
+ return {...record,auditJobs:{...record.auditJobs,[target.slot]:{...job,inProgressAt:now,inProgressBy:by,updatedAt:now}}};
+}
+function submit(record,target,now=new Date().toISOString(),by=''){
+ const job=record.auditJobs?.[target.slot];
+ if(!job||job.number!==target.number||job.status!=='confirmed')throw Error('ไม่พบงานนี้ กรุณาเปิดงานใหม่');
+ if(approved(job)||started(job))throw Error('งานนี้ผ่านการพิจารณาแล้ว');
+ if(job.auditPlanSubmittedAt&&review(job)?.status!=='rejected')return record;
+ const plan=job.auditPlan;
+ if(!plan?.updatedAt)throw Error('กรุณาบันทึก Audit Plan ก่อนส่งตรวจ');
+ if(!job.auditConfirmation?.updatedAt)throw Error('กรุณาบันทึกยืนยันการตรวจก่อนส่งตรวจ');
+ const start=Date.parse(job.startDate+'T00:00:00Z'),end=Date.parse((job.endDate||job.startDate)+'T00:00:00Z');
+ if(!Number.isFinite(start)||!Number.isFinite(end)||end<start)throw Error('กรุณาตรวจสอบวันที่นัดตรวจประเมิน');
+ for(let t=start;t<=end;t+=86400000){const day=new Date(t).toISOString().slice(0,10);if(!Array.isArray(plan.scheduleByDate?.[day])&&!(t===start&&Array.isArray(plan.schedule)&&plan.schedule.length))throw Error('กรุณาบันทึกตาราง DATE ให้ครบทุกวันก่อนส่งตรวจ');}
+ const previous=review(job),history=[...(job.auditPlanReviewHistory||[])];if(previous?.status==='rejected')history.push({...previous});
+ return {...record,auditJobs:{...record.auditJobs,[target.slot]:{...job,auditPlanSubmittedAt:now,auditPlanSubmittedBy:by,auditPlanReviewHistory:history,auditPlanReview:null,documentReviews:{...job.documentReviews,'audit-plan':{status:'pending',at:now}},auditPackStatus:'pending',updatedAt:now}}};
+}
+const api={review,approved,split,begin,started,scheduleUntil,retentionMs,submit,pendingScheduleCount};if(typeof window!=='undefined')window.GicAuditWorkflow=api;if(typeof module!=='undefined')module.exports=api;
+})();

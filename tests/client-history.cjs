@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),{webcrypto}=require('node:crypto');
+const c={window:{},crypto:webcrypto};vm.createContext(c);vm.runInContext(fs.readFileSync('dist/client-history.js','utf8'),c);const H=c.window.GicClientHistory;
+const user={id:'manager1',username:'akedesign',role:'Manager',passwordHash:'secret'},t='2026-11-30T03:00:00.000Z';
+const row={id:'270001',company:'บริษัท ทดสอบ',address:'Bangkok',status:'active',createdAt:t};
+let r=H.initialize(row,user,t);assert.equal(r.history[0].eventType,'client.created');assert.equal(r.history[0].status,'active');assert.equal(r.history[0].occurredAt,t);assert.equal(r.history[0].actor.username,'akedesign');assert(!JSON.stringify(r).includes('secret'));
+for(const [status,jobCancelled,expected] of [['cancelled',false,'cancelled'],['cancelled',true,'cancel-job'],['active',false,'active']]){const previous=H.status(r),old=JSON.stringify(r);const next=H.update(r,{status,jobCancelled},user,t);assert.equal(JSON.stringify(r),old);assert.equal(next.history.at(-1).previousStatus,previous);assert.equal(next.history.at(-1).status,expected);r=next;}
+assert.equal(r.history.length,4);assert.equal(new Set(r.history.map(e=>e.eventId)).size,4);
+assert.equal(H.update(r,{status:'active',jobCancelled:false},user,t).history.length,4);
+assert.equal(H.update(r,{company:'ชื่อใหม่'},user,t).history.length,4);assert.equal(r.history[0].companyName,row.company);
+let legacy=H.migrate({...row,status:'cancelled',jobCancelled:true},t);assert.equal(legacy.history[0].status,null);assert.equal(legacy.history[0].source,'legacy-created-at');assert.equal(legacy.history[1].eventType,'client.status_snapshot');assert.equal(legacy.history[1].status,'cancel-job');assert.equal(H.migrate(legacy,t),legacy);
+assert.equal(H.migrate({...row,createdAt:null},t).history.length,1);assert.throws(()=>H.migrate({...row,history:{}},t));
+// Exercise the real updateClient persistence path, including failed writes and permission denial.
+let stored=JSON.stringify([r]),deny=false,fail=false;const dashboard=fs.readFileSync('dist/dashboard.js','utf8');
+Object.assign(c,{CLIENT_KEY:'clients',navigator:{locks:{request:async(name,fn)=>fn()}},GicClientHistory:H,GicAccounts:{current:()=>user},readClients:()=>JSON.parse(stored),localStorage:{setItem:(key,value)=>{if(fail)throw Error('QuotaExceeded');stored=value;}}});c.window.GicPermissions={assert:()=>{if(deny)throw Error('denied');}};
+vm.runInContext(dashboard.slice(dashboard.indexOf('async function updateClient('),dashboard.indexOf("document.getElementById('client-rows').addEventListener")),c);
+(async()=>{await c.updateClient(row.id,{status:'cancelled'});assert.equal(JSON.parse(stored)[0].history.length,5);const before=stored;fail=true;await assert.rejects(()=>c.updateClient(row.id,{status:'active'}),/QuotaExceeded/);assert.equal(stored,before);fail=false;deny=true;await assert.rejects(()=>c.updateClient(row.id,{status:'active'}),/denied/);assert.equal(stored,before);assert(dashboard.includes('GicClientHistory.initialize(record,GicAccounts.current(),record.createdAt)'));console.log('Customer history passed: creation, all transitions, immutable prior events, idempotent migration, no guessed dates, no duplicates, permissions and atomic write failure.');})();

@@ -1,0 +1,14 @@
+/* Same red trash silhouette and lid motion as Audit Pack PDF deletion. */
+html body button.gic-trash-action,html body a.gic-trash-action{position:relative;display:inline-grid!important;place-items:center;vertical-align:middle;flex:0 0 44px;width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;border:0!important;border-radius:14px!important;background:#fff4f4!important;color:#e45360!important;box-shadow:0 2px 7px #b7354310!important;cursor:pointer;transition:background .2s,box-shadow .2s}
+html body .gic-trash-action .gic-trash-icon{display:block;width:22px!important;height:22px!important;margin:0!important;overflow:visible;pointer-events:none}
+.gic-trash-label{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important}
+.gic-trash-lid{transform-origin:6px 6px;transition:transform .3s cubic-bezier(.22,1,.36,1)}
+html body .gic-trash-action:hover:not(:disabled){background:#ffe7e9!important;box-shadow:0 3px 9px #b7354320!important}
+.gic-trash-action:is(:hover,:focus-visible):not(:disabled) .gic-trash-lid{transform:translateY(-2px) rotate(-10deg)}
+.gic-trash-action:active:not(:disabled) .gic-trash-lid{transform:translateY(-3px) rotate(-30deg)}
+html body .gic-trash-action:focus-visible{outline:2px solid #e45360;outline-offset:3px}
+html body .gic-trash-action:disabled{opacity:.4;cursor:not-allowed}
+html[data-theme=dark] body button.gic-trash-action,html[data-theme=dark] body a.gic-trash-action{background:#3c2933!important;color:#ff8792!important}
+html[data-theme=dark] body .gic-trash-action:hover:not(:disabled){background:#50323d!important}
+@media(prefers-reduced-motion:reduce){.gic-trash-action,.gic-trash-action *{transition:none!important;animation:none!important}.gic-trash-action .gic-trash-lid{transform:none!important}}
+html[data-theme=dark] body button.gic-trash-action svg.gic-trash-icon,html[data-theme=dark] body button.gic-trash-action svg.gic-trash-icon *{color:#ff8792!important}

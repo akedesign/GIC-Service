@@ -1,0 +1,10 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const source=fs.readFileSync('dist/audit.js','utf8').split('\n(()=>{\nconst $=')[0];
+const context={window:{}};vm.runInNewContext(source,context);const M=context.window.GicAuditModel;
+const value={team:{'Lead Auditor':'นิชาภา บ.','Auditor1':'นางสาวนิชาภา บุตรน้อย'},auditTypes:[],startDate:'2026-11-24',endDate:'2026-11-25',mode:'all-day'};
+assert.equal(M.duplicateTeam(value.team).length,1);
+for(const confirming of [false,true])assert.match(M.validate(value,confirming),/ซ้ำกัน.*Lead Auditor.*Auditor1/);
+value.team.Auditor1='  นางสาวนิชาภา   บุตรน้อย ';assert.equal(M.duplicateTeam(value.team).length,1);
+value.team.Auditor1='นางสาววินิตา เนตรวิจิตร';value.team.Observer='';value.team.Technical='';assert.equal(M.validate(value,true),'');assert.equal(M.duplicateTeam(value.team).length,0);
+value.team.Technical=value.team.Auditor1;assert.match(M.validate(value,false),/Auditor1.*Technical/);
+console.log('Duplicate team: aliases, whitespace, empty slots, all roles, draft/confirmation validation passed.');

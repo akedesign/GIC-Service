@@ -1,0 +1,17 @@
+const assert=require('node:assert/strict');
+const {pageOf,PAGE_SIZE}=require('../dist/audit-pack-list.js');
+const jobs=Array.from({length:23},(_,i)=>({number:`2027-${String(i+1).padStart(4,'0')}`,requestId:String(270001+i),company:i===12?'บริษัท ทดสอบ ไทย จำกัด':`บริษัท Sample ${i+1}`}));
+assert.equal(PAGE_SIZE,10);
+assert.equal(pageOf(jobs).items.length,10);
+assert.deepEqual(pageOf(jobs,'',2).items,jobs.slice(10,20));
+assert.deepEqual(pageOf(jobs,'',3).items,jobs.slice(20));
+assert.equal(pageOf(jobs,'',99).page,3);
+for(const query of ['2027-0013','270013','ทดสอบ ไทย','2027–0013'])assert.deepEqual(pageOf(jobs,query,3).items,[jobs[12]]);
+assert.equal(pageOf(jobs,'SAMPLE').total,22);
+assert.equal(pageOf(jobs,'ไม่มีข้อมูล').total,0);
+assert.equal(pageOf(jobs,'ไม่มีข้อมูล').start,0);
+assert.equal(pageOf(jobs,'ไม่มีข้อมูล').page,1);
+assert.deepEqual(pageOf([]).items,[]);
+assert.equal(pageOf(jobs.slice(0,10),'',2).page,1);
+assert.equal(pageOf(jobs.filter(j=>j!==jobs[12]),'270013').total,0);
+console.log('Audit Pack: 10-row pages, last page, shrinking results, three search fields, Thai/case normalization and scoped input passed');

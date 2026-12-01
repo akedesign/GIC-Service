@@ -1,0 +1,50 @@
+/* TH Sarabun New, bundled unmodified. GICDocumentThai is the shared document/print alias. */
+@font-face{font-family:GICDocumentThai;src:url("assets/fonts/THSarabunNewRegular.ttf") format("truetype");font-weight:400 500;font-style:normal;font-display:block}
+@font-face{font-family:GICDocumentThai;src:url("assets/fonts/THSarabunNewBold.ttf") format("truetype");font-weight:600 900;font-style:normal;font-display:block}
+@font-face{font-family:GICDocumentThai;src:url("assets/fonts/THSarabunNewItalic.ttf") format("truetype");font-weight:400 500;font-style:italic;font-display:block}
+@font-face{font-family:GICDocumentThai;src:url("assets/fonts/THSarabunNewBoldItalic.ttf") format("truetype");font-weight:600 900;font-style:italic;font-display:block}
+/* Shared Thai document metrics, including print popups. */
+html body :is(.paper,.ap-sheet,.ap-print-page,.ac-sheet,.cl-page,.at-sheet,.dc-sheet,.ar-sheet,.mx-sheet,.ci-sheet,.ph-sheet,.nc-sheet),html body :is(.paper,.ap-sheet,.ap-print-page,.ac-sheet,.cl-page,.at-sheet,.dc-sheet,.ar-sheet,.mx-sheet,.ci-sheet,.ph-sheet,.nc-sheet) *{font-family:GICDocumentThai,Arial,sans-serif!important;letter-spacing:normal!important;font-feature-settings:normal!important;font-variant:normal!important;font-kerning:normal;}
+html body :is(.paper,.ap-sheet,.ap-print-page,.ac-sheet,.cl-page,.at-sheet,.dc-sheet,.ar-sheet,.mx-sheet,.ci-sheet,.ph-sheet,.nc-sheet),html body :is(.paper,.ap-sheet,.ap-print-page,.ac-sheet,.cl-page,.at-sheet,.dc-sheet,.ar-sheet,.mx-sheet,.ci-sheet,.ph-sheet,.nc-sheet) :is(p,li,label,th,td,h1,h2,h3,textarea,input[type=text],select,[class$="printed-value"]){line-height:1.3!important;}
+html body :is(.paper,.ap-sheet,.ap-print-page,.ac-sheet,.cl-page,.at-sheet,.dc-sheet,.ar-sheet,.mx-sheet,.ci-sheet,.ph-sheet,.nc-sheet) textarea{padding-top:2px!important;padding-bottom:2px!important;}
+
+/* Compact document-specific typography; A4 layout takes priority over uniform sizing. */
+html body :is(.paper,.ap-sheet,.ap-print-page,.ac-sheet,.cl-page,.at-sheet,.dc-sheet,.ar-sheet,.mx-sheet,.ci-sheet,.ph-sheet,.nc-sheet),html body :is(.paper,.ap-sheet,.ap-print-page,.ac-sheet,.cl-page,.at-sheet,.dc-sheet,.ar-sheet,.mx-sheet,.ci-sheet,.ph-sheet,.nc-sheet) *{font-size:12pt!important;line-height:1.3!important;}
+html body :is(.paper,.cl-page,.mx-sheet,.ar-sheet),html body :is(.paper,.cl-page,.mx-sheet,.ar-sheet) *{font-size:11pt!important;line-height:1.25!important;}
+html body .nc-sheet,html body .nc-sheet *{font-size:10pt!important;line-height:1.25!important;}
+html body :is(.paper,.ap-sheet,.ap-print-page,.ac-sheet,.cl-page,.at-sheet,.dc-sheet,.ar-sheet,.mx-sheet,.ci-sheet,.ph-sheet,.nc-sheet) :is(h1,.ap-title,[class$="heading"] h2){font-size:20pt!important;font-weight:700!important;line-height:1.15!important;white-space:normal!important;}
+html body .nc-heading h2{font-size:18pt!important;margin:0!important}html body .nc-heading{height:auto;min-height:10mm;gap:5mm;margin-bottom:3mm}
+html body :is(.paper,.ap-sheet,.ap-print-page,.ac-sheet,.cl-page,.at-sheet,.dc-sheet,.ar-sheet,.mx-sheet,.ci-sheet,.ph-sheet,.nc-sheet) :is(h3,legend){font-weight:700!important;}
+html body :is(.paper,.ap-sheet,.ap-print-page,.ac-sheet,.cl-page,.at-sheet,.dc-sheet,.ar-sheet,.mx-sheet,.ci-sheet,.ph-sheet,.nc-sheet) :is(footer,.cl-footer,.nc-footer,small,.footnote),html body :is(.paper,.ap-sheet,.ap-print-page,.ac-sheet,.cl-page,.at-sheet,.dc-sheet,.ar-sheet,.mx-sheet,.ci-sheet,.ph-sheet,.nc-sheet) :is(footer,.cl-footer,.nc-footer,small,.footnote) *{font-size:9pt!important;line-height:1.2!important;}
+html body :is(.paper,.ap-sheet,.ap-print-page,.ac-sheet,.cl-page,.at-sheet,.dc-sheet,.ar-sheet,.mx-sheet,.ci-sheet,.ph-sheet,.nc-sheet) textarea{padding-top:0!important;padding-bottom:0!important;}
+html body .ap-print-page{padding-top:14mm}html body .ap-page-number{top:3mm;bottom:auto;left:10mm;right:10mm;text-align:center;font-size:11pt!important;line-height:1.2!important}
+html body .ci-paragraph{margin:2mm 0}html body .ci-criteria p{margin:1mm 0}html body .ci-sheet h3{margin:2mm 0}html body .ci-heading{margin-bottom:4mm}html body .nc-sheet h3{min-height:7mm}html body .nc-sheet .nc-writing{min-height:17mm}html body .nc-sheet .nc-writing textarea{min-height:13mm}html body .nc-sheet .nc-detail{min-height:20mm}html body .nc-sheet .nc-detail textarea{min-height:18mm}
+
+html body .ci-sheet,html body .ci-sheet *{line-height:1.25!important}html body .ci-sheet .ci-paragraph{margin:1.5mm 0}
+html body .nc-sheet .nc-writing{min-height:14mm}html body .nc-sheet .nc-writing textarea{min-height:10mm}html body .nc-sheet .nc-outcome{min-height:11mm}html body .nc-sheet .nc-outcome textarea{min-height:8mm}
+html body .paper th,html body .paper td{padding-top:1px!important;padding-bottom:1px!important}html body .paper h2{margin-top:8px!important;margin-bottom:6px!important}
+
+/* Shared A4 binding margins: top 25, right 20, bottom 20, left 30 mm. */
+html body :is(.paper,.ap-sheet,.ap-print-page,.ac-sheet,.cl-page,.at-sheet,.dc-sheet,.ar-sheet,.mx-sheet,.ci-sheet,.ph-sheet,.nc-sheet){box-sizing:border-box!important;width:210mm!important;padding:25mm 20mm 20mm 30mm!important;min-height:297mm;}
+html body .ap-page-content{width:160mm!important}
+html body .ap-print-page{height:297mm!important;padding-top:32mm!important}
+html body .ap-page-number{top:25mm!important;left:30mm!important;right:20mm!important}
+html body .paper{height:auto!important;overflow:visible!important}
+html body .paper footer{position:static!important;margin-top:6mm}
+@media print{
+html body :is(.paper,.ap-sheet,.ap-print-page,.ac-sheet,.cl-page,.at-sheet,.dc-sheet,.ar-sheet,.mx-sheet,.ci-sheet,.ph-sheet,.nc-sheet){width:160mm!important;padding:0!important;margin:0!important;min-height:0!important;height:auto!important;overflow:visible!important;box-shadow:none!important;}
+html body .ap-print-page{height:252mm!important;padding-top:7mm!important;break-after:page;}
+html body .ap-print-page:last-child{break-after:auto}
+html body .ap-page-number{top:0!important;left:0!important;right:0!important}
+html body .ap-page-content{width:160mm!important}
+}
+/* Physical pages inside each logical form. The source form remains a single saved record. */
+html body .gic-paged-document{display:block!important;width:210mm!important;min-height:0!important;height:auto!important;padding:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important;border:0!important;}
+html body .gic-paged-document>.gic-a4-page{box-sizing:border-box!important;width:210mm!important;height:297mm!important;min-height:297mm!important;padding:25mm 20mm 20mm 30mm!important;margin:0 0 24px!important;background:#fff!important;box-shadow:0 3px 18px #25374718!important;display:block!important;position:relative;}
+html body .gic-a4-content{width:160mm!important;display:flow-root!important;box-sizing:border-box!important;}
+html body .gic-a4-content>.paper-body{min-height:0!important;height:auto!important;}
+@media print{
+html body .gic-paged-document{width:160mm!important;break-after:auto!important;page-break-after:auto!important;}
+html body .gic-paged-document>.gic-a4-page{width:160mm!important;height:252mm!important;min-height:252mm!important;padding:0!important;margin:0!important;box-shadow:none!important;break-after:page!important;page-break-after:always!important;}
+html body .gic-paged-document:last-child>.gic-a4-page:last-child{break-after:auto!important;page-break-after:auto!important;}
+}

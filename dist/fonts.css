@@ -1,0 +1,13 @@
+@font-face{font-family:GICThai;src:url("assets/fonts/Prompt-Regular.ttf") format("truetype");font-style:normal;font-weight:400;font-display:swap;unicode-range:U+0E00-0E7F;}
+@font-face{font-family:GICThai;src:url("assets/fonts/Prompt-Medium.ttf") format("truetype");font-style:normal;font-weight:500;font-display:swap;unicode-range:U+0E00-0E7F;}
+@font-face{font-family:GICThai;src:url("assets/fonts/Prompt-SemiBold.ttf") format("truetype");font-style:normal;font-weight:600;font-display:swap;unicode-range:U+0E00-0E7F;}
+@font-face{font-family:GICThai;src:url("assets/fonts/Prompt-Bold.ttf") format("truetype");font-style:normal;font-weight:700;font-display:swap;unicode-range:U+0E00-0E7F;}
+html,body,button,input,select,textarea,option,.gic-select-popup{font-family:GICThai,"Helvetica Neue",Arial,sans-serif!important;}
+
+/* UI typography only. Document sheets retain their original font rules. */
+@font-face{font-family:Kanit;src:url("assets/fonts/Kanit-Regular.ttf") format("truetype");font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:Kanit;src:url("assets/fonts/Kanit-Medium.ttf") format("truetype");font-style:normal;font-weight:500;font-display:swap}
+@font-face{font-family:Kanit;src:url("assets/fonts/Kanit-SemiBold.ttf") format("truetype");font-style:normal;font-weight:600;font-display:swap}
+@font-face{font-family:Kanit;src:url("assets/fonts/Kanit-Bold.ttf") format("truetype");font-style:normal;font-weight:700;font-display:swap}
+html,body{font-family:Kanit,Arial,sans-serif!important}
+body :where(*:not(:is(.paper,.ap-sheet,.ap-print-page,.ac-sheet,.cl-page,.at-sheet,.dc-sheet,.ar-sheet,.mx-sheet,.ci-sheet,.ph-sheet,.nc-sheet)):not(:is(.paper,.ap-sheet,.ap-print-page,.ac-sheet,.cl-page,.at-sheet,.dc-sheet,.ar-sheet,.mx-sheet,.ci-sheet,.ph-sheet,.nc-sheet) *)){font-family:Kanit,Arial,sans-serif!important}

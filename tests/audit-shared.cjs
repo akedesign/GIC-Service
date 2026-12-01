@@ -1,0 +1,10 @@
+const assert=require('node:assert/strict'),S=require('../dist/audit-shared.js');
+const input=(field,value)=>({dataset:{field},value,type:'text'});const make=(nodes,saved=null)=>({form:{querySelectorAll:()=>nodes},saved});
+const a=input('audit-contact-email','first@example.com'),b=input('audit-contact-email',''),c=input('audit-contact-email','existing@example.com');const entries=[make([a]),make([b]),make([c],{number:'existing'})];
+assert.equal(S.copy(entries,entries[0],a).length,1);assert.equal(b.value,a.value);assert.equal(c.value,'existing@example.com');
+a.value='new@example.com';S.copy(entries,entries[0],a);assert.equal(b.value,a.value);b.value='custom@example.com';S.copy(entries,entries[1],b);a.value='third@example.com';S.copy(entries,entries[0],a);assert.equal(b.value,'custom@example.com');
+assert.equal(S.key(input('audit-number','x')),null);assert.equal(S.key(input('audit-isic','x')),null);
+const m1={dataset:{group:'audit-method'},type:'checkbox',checked:true},m2={dataset:{group:'audit-method'},type:'checkbox',checked:false};const pair=[make([m1]),make([m2])];S.copy(pair,pair[0],m1);assert.equal(m2.checked,true);m1.checked=false;S.copy(pair,pair[0],m1);assert.equal(m2.checked,false);
+for(const field of ['audit-start','audit-end','audit-start-time','audit-end-time','audit-travel'])assert(S.key(input(field,'')));
+for(const attr of ['auditRole','auditStar','auditMulti'])assert(S.key({dataset:{[attr]:'Lead Auditor'}}));
+console.log('Shared Job fields: propagation, repeated updates, explicit overrides, saved-job preservation, unchecked values and excluded fields passed');
