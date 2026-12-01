@@ -49,6 +49,6 @@
  function fileUrl(file){return file?._gicFile?'/api/gic?action=file&id='+encodeURIComponent(file._gicFile):URL.createObjectURL(file);}
  function isFile(file){return file instanceof Blob||!!file?._gicFile;}
  async function fileBlob(file){if(file instanceof Blob)return file;const r=await fetch(fileUrl(file),{credentials:'same-origin'});if(!r.ok)throw Error('เปิดไฟล์ไม่สำเร็จ');return r.blob();}
- async function client(id,changes){const old=data.cache.clients?.find(r=>r.id===id);const {saved}=await api('client',{id:id||null,expected:old?._cloudRevision,data:changes});await refresh();return saved;}
+ async function client(id,changes,expected){const old=data.cache.clients?.find(r=>r.id===id);const {saved}=await api('client',{id:id||null,expected:expected??old?._cloudRevision,data:changes});await refresh();return saved;}
  window.GicCloud={api,ready,refresh,database,cacheGet,setting,encode,fileUrl,isFile,fileBlob,client,get data(){return data;}};
 })();

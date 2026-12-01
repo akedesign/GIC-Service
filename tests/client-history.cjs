@@ -9,8 +9,9 @@ assert.equal(H.update(r,{status:'active',jobCancelled:false},user,t).history.len
 assert.equal(H.update(r,{company:'ชื่อใหม่'},user,t).history.length,4);assert.equal(r.history[0].companyName,row.company);
 let legacy=H.migrate({...row,status:'cancelled',jobCancelled:true},t);assert.equal(legacy.history[0].status,null);assert.equal(legacy.history[0].source,'legacy-created-at');assert.equal(legacy.history[1].eventType,'client.status_snapshot');assert.equal(legacy.history[1].status,'cancel-job');assert.equal(H.migrate(legacy,t),legacy);
 assert.equal(H.migrate({...row,createdAt:null},t).history.length,1);assert.throws(()=>H.migrate({...row,history:{}},t));
-// Exercise the real updateClient persistence path, including failed writes and permission denial.
-let stored=JSON.stringify([r]),deny=false,fail=false;const dashboard=fs.readFileSync('dist/dashboard.js','utf8');
-Object.assign(c,{CLIENT_KEY:'clients',navigator:{locks:{request:async(name,fn)=>fn()}},GicClientHistory:H,GicAccounts:{current:()=>user},readClients:()=>JSON.parse(stored),localStorage:{setItem:(key,value)=>{if(fail)throw Error('QuotaExceeded');stored=value;}}});c.window.GicPermissions={assert:()=>{if(deny)throw Error('denied');}};
+// Customer edits pass the original open-form revision to central storage.
+let saved, fail=false;
+const dashboard=fs.readFileSync('dist/dashboard.js','utf8');
+Object.assign(c,{editingClientId:row.id,editingClientRevision:3,GicCloud:{client:async(id,changes,expected)=>{if(fail)throw Error('conflict');saved={id,changes,expected};return saved;}}});
 vm.runInContext(dashboard.slice(dashboard.indexOf('async function updateClient('),dashboard.indexOf("document.getElementById('client-rows').addEventListener")),c);
-(async()=>{await c.updateClient(row.id,{status:'cancelled'});assert.equal(JSON.parse(stored)[0].history.length,5);const before=stored;fail=true;await assert.rejects(()=>c.updateClient(row.id,{status:'active'}),/QuotaExceeded/);assert.equal(stored,before);fail=false;deny=true;await assert.rejects(()=>c.updateClient(row.id,{status:'active'}),/denied/);assert.equal(stored,before);assert(dashboard.includes('GicClientHistory.initialize(record,GicAccounts.current(),record.createdAt)'));console.log('Customer history passed: creation, all transitions, immutable prior events, idempotent migration, no guessed dates, no duplicates, permissions and atomic write failure.');})();
+(async()=>{await c.updateClient(row.id,{status:'cancelled'});assert.equal(saved.expected,3);assert.equal(saved.changes.status,'cancelled');fail=true;await assert.rejects(()=>c.updateClient(row.id,{status:'active'}),/conflict/);console.log('Customer history and original form revision checks passed.');})();

@@ -1,88 +1,94 @@
-# Shared storage migration — preparation only
+# GIC shared storage (v359)
 
-Status: schema prepared and checked with local SQLite. No Cloudflare resources
-have been created, no Worker is deployed, and the live app still uses browser
-storage. Cloudflare authorization currently lacks `d1.write`,
-`workers-scripts.write`, and `workers-r2.write`.
+Vercel serves the existing static interface plus authenticated Node API functions.
+Neon PostgreSQL stores users, sessions, customers, requests/jobs/documents, read
+receipts, and lifecycle events in the `gic` schema. Private Vercel Blob holds
+uploaded files. Existing `neon_auth` tables are not changed.
 
-## Target
+## Environments
 
-Keep the existing Vercel UI. Route `/api/*` to an authenticated Cloudflare Worker;
-bind D1 for structured records and a private R2 bucket for PDFs, images and
-signatures. No Cloudflare API credential goes in frontend code. A server-side
-session, validated on every operation, replaces the local demo login. Preserve
-the four roles and existing module, assignment and no-self-approval rules.
+- Vercel project: `gicservice` (`prj_dLeRMRc5HplsfabqICFr4VqEyC4U`).
+- Neon project: `empty-surf-50522120`, Singapore, existing Vercel Marketplace plan.
+- Production branch: `br-round-thunder-az6dxx8d`.
+- Isolated test branch: `br-crimson-dawn-azdwz4tj`.
+- Private Blob: `store_AHW15lVCebIjFiGj`, Singapore.
+- `DATABASE_URL` is an encrypted Vercel environment variable, with the test URL
+  scoped to preview branch `work/neon-shared-storage`. `BLOB_READ_WRITE_TOKEN`
+  is injected by the store connection. Neither is bundled into the browser.
 
-Do not enable the remote adapter until authentication, authorization, file access,
-concurrency and migration checks below are implemented and tested.
+## Bootstrap and sessions
 
-## Existing storage inventory
+Apply `backend/postgres/001_shared.sql` with a migration connection. Provision a
+random one-time setup token by inserting only its SHA-256 hash in `gic.setup`,
+with an expiry. The owner sets a password on `/setup.html#token=...`; the fragment
+is immediately removed. There is no seeded public default password. Setup works
+only when there are zero users and the token is unused and unexpired.
 
-| Existing source | Central destination |
-| --- | --- |
-| `gic-service.clients.v1` | client records; history becomes events |
-| IndexedDB `gic-service.applications` / `requests` | request, job, document and meeting records |
-| Nested `File` / `Blob` values, avatars, signatures | private R2 files, referenced by ID |
-| `gic-service.users.v1` | users; credentials stay server-side |
-| `gic-service.permissions.v1` | versioned settings, Manager writes only |
-| Extra personnel names / signing profiles | settings or user profile records |
-| Audit Plan notification read state | per-recipient notifications/read_at |
-| Theme and collapsed sidebar | retain on each device |
+Passwords use PBKDF2-SHA256, 210,000 iterations with random salt. Opaque session
+tokens are stored hashed and sent as Secure, HttpOnly, SameSite=Strict cookies.
+Writes enforce same-origin requests. Login/setup are rate-limited in PostgreSQL.
+All protected APIs validate the server session and current role. User role/password
+changes invalidate affected sessions. Manager creates other accounts in Settings.
 
-Primary integration points: `accounts.js`, `permissions.js`, `dashboard.js`,
-`requests.js`, `audit.js`, `review.js`, `signing.js`, `notifications.js`, and
-`audit-plan-notifications.js`. Other modules call these shared entry points.
-Replace their persistence explicitly; do not monkeypatch native browser storage.
+## Persistence and concurrency
 
-## Required write semantics
+`dist/cloud.js` is an explicit persistence adapter for existing form transactions;
+it does not override IndexedDB or localStorage. The old browser databases remain
+untouched. Forms wait for the central bootstrap before page initialization.
+Themes and sidebar preferences remain device-local.
 
-- Read the current server record, validate session, role, assignment and allowed
-  field changes. Never trust a browser-supplied role, actor or recipient.
-- Use a server-assigned sequence for new client/request/job numbers. Allocate and
-  create atomically; never scan browser records for the next number.
-- Return revisions. Update with the expected revision; conflicts return 409 and
-  retain the unsaved form. Do not silently overwrite or retry a stale full record.
-- Persist a record change, history event, notification and idempotency receipt in
-  the same D1 transaction/batch. A zero-row conditional update must prevent all
-  associated effects; a successful batch alone does not prove the revision matched.
-- Derive new lifecycle timestamps and actor identity on the server. Preserve
-  imported device timestamps as device evidence, with a separate received time.
-- Stage R2 uploads, verify ownership/type/size/hash, then commit the reference.
-  A failed record save must not delete the previously referenced PDF. Authenticate
-  downloads and deletes; do not expose the bucket publicly. Clean abandoned staged
-  uploads separately. A successful local animation is not a server acknowledgement.
-- Fetch only authorized fields/jobs. In particular, do not send password hashes,
-  another user's notification, or unassigned job documents to the browser.
-- Handle expired sessions and offline/network errors explicitly. Do not report
-  "saved" or fall back silently to browser-only writes after remote mode is enabled.
+API writes run inside PostgreSQL transactions with an application advisory lock,
+revision checks, server-allocated numbers, and server-generated lifecycle events.
+A stale revision returns 409. Request commits accept mutation UUIDs for idempotent
+replay. A successful UI save waits for the server acknowledgment. No offline/local
+fallback silently claims success. Account and customer forms call their explicit
+server APIs. Open customer/request forms retain their original revision.
 
-## Import and release gates
+Shared permissions and job-history modules are executed server-side with an
+isolated per-request context. Server checks additionally protect signature owner,
+assigned jobs, hidden job maps, account management, file ownership, notifications,
+and metadata fields. Only the current recipient can mark an Audit Plan notice read.
 
-1. Obtain Cloudflare authorization and inspect account resources/plan. Create
-   isolated trial D1/R2 resources without enabling a paid plan automatically.
-2. Implement and test Worker authentication, authorization, APIs and client adapters.
-   Initialize the owner account through a server-only setup path; do not ship a
-   public bootstrap endpoint or reuse public demo credentials as cloud protection.
-3. Export from the browser/origin that holds the user's actual records. The GitHub
-   source and a newly opened Vercel origin do not contain these records. Keep the
-   original browser data intact. Allow a Manager to preview/import the export.
-4. Preserve UUIDs and history, reconcile duplicate numbers explicitly, remap user
-   IDs/assignments, upload files and verify hashes/counts before committing import.
-   Unknown legacy times remain unknown. Reimport must be idempotent.
-5. With two independent sessions, create/edit/reload a customer and job, upload and
-   download a PDF, reject Audit Plan, and verify recipient-only unread counts. Test
-   simultaneous edits/numbers, retries, unauthorized accesses and failure recovery.
-6. Activate remote mode only after those checks; retain a rollback deployment and
-   local export. Record the resource IDs and operational backup procedure.
+## Files
 
-## Local schema checks
+The server reserves a private pathname for the authenticated uploader. A short-
+lived client upload token permits that path and bounded size only. The browser
+uploads directly to private Blob, avoiding the Vercel Function body limit. The
+completion endpoint checks the stored size before the file reference can be saved.
+Downloads are streamed by `/api/gic?action=file&id=...` after checking that a
+currently visible record references that file. Removing a document reference
+revokes access through the app. Physical orphan cleanup is not automatic in this
+release; this preserves evidence on failed saves and should be scheduled after a
+retention policy is agreed. Private PDF responses are sandboxed and not cached.
 
-Run `python3 backend/tests/test_schema.py`. This verifies schema constraints and
-SQL concurrency assumptions, not Cloudflare integration or live synchronization.
+## Legacy data migration
 
-References:
-- https://developers.cloudflare.com/d1/worker-api/d1-database/
-- https://developers.cloudflare.com/d1/platform/limits/
+Settings contains export of the old browser database and import of the resulting
+`gic-local-export-v1` JSON, including binary attachments. Export excludes password
+hashes and salts. It only sees the current browser AND origin: data on a previous
+ChatGPT Sites hostname must be exported from that hostname, not from Vercel.
 
-Each JSON payload is capped conservatively at 1 MB. Split large audit documents;
-do not serialize an entire request with all files/history into a D1 row.
+Create staff accounts with matching usernames/auditor names before importing.
+The importer remaps known account IDs; unmatched historical ownership remains
+unknown, not assigned to a guessed user. It preserves old history/time evidence
+and adds a separate server import event. It does not invent past dates.
+
+Imports never overwrite an existing number. Reimporting the identical backup is
+idempotent by source SHA-256 and record kind/id. Import is resumable per record;
+a later error does not roll back earlier successfully imported records. Counters
+advance to imported numbers so new jobs/requests do not reuse them. Original local
+data is not deleted. Full database reset is disabled for central storage.
+
+## Checks and operations
+
+- `npm ci && npm run build` bundles the private Blob client SDK.
+- `npm test` runs server permission/history tests.
+- `backend/tests/preview-api.py`, `preview-flow.mjs`, `preview-dom.mjs` are isolated
+  integration harnesses requiring local, uncommitted preview credentials. They
+  are not production load tests. Never commit credential/session files.
+- Git pushes to main trigger production deployment. Preview changes are tested
+  with a separate Neon branch before release. A Vercel rollback changes code,
+  not database records; export data before any schema rollback.
+- Monitor Neon and Blob usage in Vercel; no paid plan change is included.
+- Neon branch history is not a separate long-term backup. Arrange periodic
+  database exports plus private Blob backups for production retention.

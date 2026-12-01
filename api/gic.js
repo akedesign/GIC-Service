@@ -117,6 +117,7 @@ export default async function handler(req,res) {
      let next=structuredClone(op.data);delete next._cloudRevision;
      if(before&&String(next.id)!==String(before.id))fail('ไม่สามารถเปลี่ยนหมายเลขคำขอ');
      validateMutation(shown,next,ctx,u);
+     await validateFiles(c,u,shown,next);
      if(before)next=mergeVisible(before,shown,next);
      const now=new Date().toISOString();
      if(!before) {
@@ -165,12 +166,11 @@ export default async function handler(req,res) {
      next.jobHistory=before?.jobHistory||[];
      next=ctx.GicJobHistory.capture(before||{},next,u,now);
      next.jobHistory=next.jobHistory?.map((e,i)=>i>=(before?.jobHistory||[]).length?{...e,clockSource:'server'}:e);
-     await validateFiles(c,u,shown,next);
      const revision=(before?before._cloudRevision:0)+1;
      await c.query("INSERT INTO gic.records(kind,id,payload,revision) VALUES('request',$1,$2,$3) ON CONFLICT(kind,id) DO UPDATE SET payload=EXCLUDED.payload,revision=EXCLUDED.revision,updated_at=now()",[String(next.id),JSON.stringify(next),revision]);
      await event(c,u,'request',next.id,before?'request.updated':'request.created',{revision,jobHistory:next.jobHistory.slice((before?.jobHistory||[]).length)});
      const result=visible({...next,_cloudRevision:revision},P);saved.push(result);
-     const ix=all.findIndex(r=>r.id===op.id);if(ix>=0)all.splice(ix,1);all.push({...next,_cloudRevision:revision});
+     const ix=all.findIndex(r=>r.id===next.id);if(ix>=0)all.splice(ix,1);all.push({...next,_cloudRevision:revision});
     }
     const result={saved};await c.query('INSERT INTO gic.receipts(user_id,mutation_id,result) VALUES($1,$2,$3)',[u.id,input.mutationId,JSON.stringify(result)]);return result;
    });return res.json(result);
@@ -219,6 +219,10 @@ export default async function handler(req,res) {
     let data=structuredClone(input.data);delete data._cloudRevision;
     if(input.kind==='client'&&!/^27\d{4}$/.test(data.id))fail('Client ID ไม่ถูกต้อง');
     if(input.kind==='request'&&data.kind!=='impartiality-meeting'&&!/^27\d{4}$/.test(data.id))fail('เลขคำขอไม่ถูกต้อง');
+    if(input.kind==='request') {
+     const existingNumbers=new Set((await rows(c)).flatMap(r=>Object.values(r.auditJobs||{}).map(j=>j.number).filter(Boolean)));
+     for(const job of Object.values(data.auditJobs||{}))if(job.number){if(existingNumbers.has(job.number))fail('เลข Job '+job.number+' มีอยู่แล้ว ระบบจะไม่เขียนทับ',409);existingNumbers.add(job.number);}
+    }
     await validateFiles(c,u,null,data);
     const accounts=(await c.query('SELECT id,username FROM gic.users WHERE NOT disabled')).rows;
     const map=Object.fromEntries((Array.isArray(input.users)?input.users:[]).map(x=>[x.id,accounts.find(a=>a.username.toLowerCase()===String(x.username||'').toLowerCase())?.id]).filter(([,id])=>id));

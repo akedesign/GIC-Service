@@ -39,6 +39,12 @@ export function validateMutation(before,after,ctx,actor) {
  for(const slot of new Set([...Object.keys(before.impartialityDocuments||{}),...Object.keys(after.impartialityDocuments||{})]))if(!same(before.impartialityDocuments?.[slot],after.impartialityDocuments?.[slot]))P.assert('impartiality','edit',before,before.auditJobs?.[slot]);
  for(const [slot,job] of Object.entries(after.auditJobs||{})) {
   const old=before.auditJobs?.[slot];
+  if(!old){
+   for(const key of ['auditPlan','auditConfirmation','auditChecklist','auditAttendance','auditDataConfirmation','auditMatrix','auditImpartiality','auditPhotoPermission','auditMajorNC'])if(job[key])P.assert('pack','edit',before,job);
+   if(job.auditReport)P.assert('reports','edit',before,job);
+   if(job.inProgressAt)P.assert('schedule','edit',before,job);
+  }
+  if(!same(old?.auditPlanReview,job.auditPlanReview)&&['approved','rejected'].includes(job.auditPlanReview?.status)||old?.auditPackStatus!==job.auditPackStatus&&['approved','rejected'].includes(job.auditPackStatus))P.assert('plan','approve',before,old||job);
   for(const [key,review] of Object.entries(job.documentReviews||{}))if(!same(old?.documentReviews?.[key],review)&&['approved','rejected'].includes(review?.status))P.assert('plan','approve',before,old);
  }
  const managed=new Set([...jobMaps,'jobHistory','jobHistorySchemaVersion','updatedAt','_cloudRevision','review','removedFromRequestQueueAt','auditBatchStatus','auditBatchUpdatedAt','auditEmailNotification','requestStageCompletedAt','workflowStatus','deletedAuditJobNumbers']);
