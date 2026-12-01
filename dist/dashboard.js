@@ -64,4 +64,3 @@ if(location.hash==='#requests')showPage('ทะเบียนคำขอ');
 document.getElementById('client-search').addEventListener('input',renderClients);
 
 document.getElementById("add-new-client").addEventListener("click",()=>{showPage("การรับรองระบบงาน");document.getElementById("client-form").scrollIntoView({block:"start"});document.getElementById("company-name").focus({preventScroll:true});});
-
