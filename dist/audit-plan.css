@@ -31,7 +31,7 @@
 .ap-footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px;margin:0;padding:16px;background:#fff;border-radius:10px;font:14px/1.5 GICDocumentThai,Arial,sans-serif}.ap-footer p{flex:1 1 100%;margin:0;color:#53616a}.ap-footer button{padding:11px 16px;border:1px solid #c5cfd6;border-radius:8px;background:#fff;color:#1e303e}.ap-footer .continue-btn{background:#1e303e;color:#f2d68a}
 .ap-preview{width:calc(100vw - 32px);height:calc(100vh - 32px);max-width:1200px;max-height:none;padding:0;border:0;border-radius:12px;background:#e8ecef}.ap-preview::backdrop{background:#142431b3}.ap-preview-bar{display:flex;align-items:center;justify-content:flex-end;gap:12px;padding:14px 18px;background:white}.ap-preview-bar span{margin-right:auto;font-size:14px}.ap-preview-bar button{padding:9px 14px;border:1px solid #bbc7cf;border-radius:7px;background:white;color:#1e303e}.ap-preview iframe{display:block;width:100%;height:calc(100% - 70px);border:0}
 .ap-print-document{margin:0!important;padding:20px 0!important;background:#e8ecef;font:13px/1.5 GICDocumentThai,Arial,sans-serif!important}.ap-print-page{position:relative;height:297mm;min-height:297mm;break-after:page;page-break-after:always}.ap-print-page:last-child{break-after:auto;page-break-after:auto}.ap-page-content{width:190mm;display:flow-root}.ap-page-number{position:absolute;bottom:3mm;right:10mm;font-size:9px;color:#777}.ap-cell-text{min-height:27px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5;padding:3px 0}.ap-print-tick{flex:0 0 13px;font:15px/18px Arial,sans-serif;color:#111}.ap-print-page>.ap-page-content>.ap-check{margin:3px 0}.ap-print-page .ap-info{margin:0}.ap-print-page .ap-section-title{margin-top:10px!important}.ap-print-page .ap-note-item{margin:3px 0}
-@page{size:A4 portrait;margin:25mm 20mm 20mm 30mm}
+@page{size:A4 portrait;margin:10mm}
 @media print{.ap-print-document{padding:0!important;background:#fff!important}.ap-print-page{margin:0;box-shadow:none;border:0;print-color-adjust:exact;-webkit-print-color-adjust:exact}.ap-preview-bar{display:none}}
 .ap-print-tick{display:inline-flex;align-items:center;justify-content:center;flex:0 0 11px;width:11px;height:11px;border:1px solid #333;margin:3px 1px 0 0;font:12px/1 Arial,sans-serif;color:#111}
 
@@ -66,3 +66,17 @@ html body :is(.ap-sheet,.ap-print-page) :is(.ap-schedule textarea,.ap-schedule i
 html body .ap-print-page .ap-cell-text{min-height:23px;padding:1px 0}
 html body .audit-plan-form .ap-sheet *,html body.ap-print-document .ap-print-page *{font-size:10pt!important;line-height:1.2!important}
 html body .audit-plan-form .ap-sheet .ap-title,html body.ap-print-document .ap-print-page .ap-title{font-size:18pt!important}
+
+/* Audit Plan uses 10 mm margins on all four sides, including exported pages. */
+html body .ap-sheet.ap-sheet,html body .ap-print-page.ap-print-page{padding:10mm!important}
+html body .ap-print-page .ap-page-content{width:190mm!important;max-width:100%!important}
+html body .ap-print-page .ap-page-number{top:auto!important;left:10mm!important;right:10mm!important;bottom:3mm!important}
+html body .ap-sheet.gic-paged-document{padding:0!important}
+html body .ap-sheet.gic-paged-document>.gic-a4-page{padding:10mm!important}
+html body .ap-sheet.gic-paged-document .gic-a4-content{width:190mm!important;max-width:100%!important}
+@media print{
+ html body .ap-sheet.ap-sheet,html body .ap-print-page.ap-print-page{width:190mm!important;padding:0!important;min-height:0!important}
+ html body .ap-print-page.ap-print-page{height:277mm!important;padding-top:0!important}
+ html body .ap-print-page .ap-page-number{top:auto!important;bottom:-7mm!important;left:0!important;right:0!important}
+ html body .ap-sheet.gic-paged-document>.gic-a4-page{width:190mm!important;height:277mm!important;min-height:277mm!important;padding:0!important}
+}

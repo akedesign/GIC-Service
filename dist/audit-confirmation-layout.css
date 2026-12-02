@@ -1,0 +1,10 @@
+@page{size:A4 portrait;margin:10mm}
+/* Match the 10 mm A4 margins used by Audit Plan and data confirmation. */
+html body .ac-sheet.ac-sheet{padding:10mm!important}
+html body .ac-sheet.gic-paged-document{padding:0!important}
+html body .ac-sheet.gic-paged-document>.gic-a4-page{padding:10mm!important}
+html body .ac-sheet.gic-paged-document .gic-a4-content{width:190mm!important;max-width:100%!important}
+@media print{
+ html body .ac-sheet.ac-sheet{width:190mm!important;padding:0!important;min-height:0!important}
+ html body .ac-sheet.gic-paged-document>.gic-a4-page{width:190mm!important;height:277mm!important;min-height:277mm!important;padding:0!important}
+}

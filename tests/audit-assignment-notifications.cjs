@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const actor={id:'a'},contacts=[{id:'a',name:'Ann'},{id:'b',name:'Bee'}];let reads={};
+const w={GicAccounts:{current:()=>actor,auditContacts:()=>contacts}};
+const context={window:w,GicAccounts:w.GicAccounts,GicCloud:{cacheGet:()=>JSON.stringify(reads)},GicPlanNotifications:{READ_KEY:'reads'}};
+vm.runInNewContext(fs.readFileSync('dist/audit-assignment-notifications.js','utf8'),context);
+const api=w.GicAssignmentNotifications;
+const job=(number,team,status='confirmed')=>({number,team,status,confirmedAt:'2026-12-02',revision:0});
+const record={id:'r',company:'Example',auditJobs:{1:job('1',{'Lead Auditor':'Ann'}),2:job('2',{'Auditor1':'Ann',Observer:'Ann'}),3:job('3',{'Lead Auditor':'Bee'}),4:job('4',{'Lead Auditor':'Ann'},'draft')}};
+let items=api.collect([record]);assert.equal(items.length,1);assert.equal(items[0].jobs.length,2);assert.equal(items[0].role,'Lead Auditor, Auditor1, Observer');assert.equal(items[0].read,false);
+reads={a:{[items[0].id]:true}};assert.equal(api.collect([record])[0].read,true);assert.equal(api.collect([record],{id:'b'})[0].jobs.length,1);assert.equal(api.collect([record],{id:'unknown'}).length,0);
+assert.equal(api.collect([{...record,requestCancellation:{}}]).length,0);
+record.auditJobs[1].team={'Lead Auditor':'Bee'};assert.equal(api.collect([record])[0].jobs.length,1);assert.equal(api.collect([record])[0].read,false);
+contacts.push({id:'other',name:'Ann'});assert.equal(api.collect([record]).length,0);
+console.log('PASS: grouped assignments, roles, draft/cancellation exclusion, recipient isolation, per-user reads, reassignment and ambiguous names');

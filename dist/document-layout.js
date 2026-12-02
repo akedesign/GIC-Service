@@ -25,7 +25,7 @@
    if(heading){heading.querySelectorAll('input,textarea,select').forEach(n=>{const value=doc.createElement('span');value.textContent=n.matches('input[type=checkbox],input[type=radio]')?(n.checked?'☑':'☐'):(n.value||' ');n.replaceWith(value);});heading.querySelectorAll('*').forEach(n=>{for(const a of [...n.attributes])if(a.name==='id'||a.name==='name'||a.name.startsWith('data-'))n.removeAttribute(a.name);});}
    tables.set(table,{cols,heading,copies:0});
   }
-  let page,content,chains;const pages=[],capacity=(root.matches('.nc-sheet,.dc-sheet')?277:252)*96/25.4-2;
+  let page,content,chains;const pages=[],capacity=(root.matches('.nc-sheet,.dc-sheet,.ap-sheet,.ac-sheet')?277:252)*96/25.4-2;
   const footer=items.find(n=>n.nodeType===1&&n.matches('footer,[class$=footer]'));
   // Reserve the last footer's space so it never becomes a page by itself.
   const footerHeight=footer?Math.max(35,footer.getBoundingClientRect().height+25):0;let limit=capacity-footerHeight;

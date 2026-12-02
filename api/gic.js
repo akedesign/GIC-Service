@@ -1,6 +1,7 @@
 import {randomBytes,randomUUID,createHash,pbkdf2Sync,timingSafeEqual} from 'node:crypto';
 import {Readable} from 'node:stream';
 import {head,get} from '@vercel/blob';
+import {assignmentNotificationIds} from '../backend/assignment-notifications.mjs';
 import {db,transaction} from '../backend/db.mjs';
 import {context,visible,mergeVisible,validateMutation,same,refs,fail} from '../backend/policy.mjs';
 export const digest=v=>createHash('sha256').update(String(v)).digest('hex');
@@ -51,7 +52,8 @@ async function validateFiles(c,who,before,after) {
  for(const id of ids){const file=found.find(f=>f.id===id);if(!file?.verified||!previous.has(id)&&file.owner_id!==who.id)fail('ไม่มีสิทธิ์ใช้ไฟล์นี้ หรืออัปโหลดยังไม่สำเร็จ',403);}
 }
 async function notificationIds(records,who) {
- const ids=new Set();
+ const contacts=(await db().query("SELECT id,profile->>'auditName' AS name FROM gic.users WHERE NOT disabled")).rows;
+ const ids=assignmentNotificationIds(records,who,contacts);
  const norm=v=>String(v||'').normalize('NFC').replace(/\s+/g,' ').trim();
  for(const r of records)for(const [slot,j] of Object.entries(r.auditJobs||{})) {
   if(![who.auditName,who.username].filter(Boolean).some(n=>norm(n)===norm(j.team?.['Lead Auditor'])))continue;
