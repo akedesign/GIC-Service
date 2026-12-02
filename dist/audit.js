@@ -46,6 +46,7 @@ function prepareSave(rows,snapshot,entries,values,indices,confirming,now,contact
  const auditJobs={...r.auditJobs},legacyAuditJobSnapshots={...r.legacyAuditJobSnapshots};
  for(const i of indices){
   const entry=entries[i],old=auditJobs[entry.key];
+  if(old?.status==='cancelled')throw Error('งานนี้ถูก Cancel job แล้ว ไม่สามารถยืนยันซ้ำได้');
   if(old?.standards?.length>1&&!legacyAuditJobSnapshots[entry.key])legacyAuditJobSnapshots[entry.key]=old;
   let number=old?.number;if(!number&&confirming){if(max>=9999)throw Error('เลขงานตรวจประเมินปี 2027 ครบ 9999 รายการแล้ว');number='2027-'+String(++max).padStart(4,'0');}
   const data={...values[i],clientId:r.clientId,company:r.company,standards:[entry.standard],standardKey:entry.standard};
@@ -68,6 +69,7 @@ function requestQueueEntry(record,standard,now=Date.now()){
  if(record.requestCancellation||record.removedFromRequestQueueAt)return null;
  const match=plan(record).find(e=>e.standard===standard);
  const job=match?.saved;
+ if(job?.status==='cancelled')return {approved:false,cancelled:true,slot:match.key,until:null};
  if(job?.status==='confirmed'){
   const approvedAt=Date.parse(job.confirmedAt||record.requestStageCompletedAt);
   if(!Number.isFinite(approvedAt)||now>=approvedAt+retentionMs)return null;

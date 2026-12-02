@@ -1,0 +1,11 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const context={window:{},Blob,Uint32Array,Uint8Array,DataView,TextEncoder,Date};vm.createContext(context);vm.runInContext(fs.readFileSync('dist/job-files-model.js','utf8'),context);const M=context.window.GicJobFilesModel;
+const pdf=new Blob(['%PDF-test'],{type:'application/pdf'}),shared=new Blob(['request']);const file={id:'f',name:'รายงาน.pdf',blob:pdf,size:pdf.size};
+const rows=[{id:'r',clientId:'c',company:'Client',attachments:[shared],auditJobs:{1:{number:'2027-0001',standards:['ISO'],status:'confirmed',auditReport:{uploadedPdf:file}},2:{number:'2027-0002',status:'cancelled'}},auditEvidence:{1:{number:'wrong',documents:{nc:[{...file,id:'wrong'}]}}},standardDetails:[{standard:'HACCP',attachments:[new Blob(['other standard'])]}]}];
+const opts={isFile:v=>v instanceof Blob,can:(m,r,j)=>!j||j.number==='2027-0001'};
+let folders=M.collect(rows,opts);assert.equal(folders.length,1);assert.equal(folders[0].files.length,2);assert.equal(folders[0].status,'active');assert.equal(folders[0].files[0].name,'รายงาน.pdf');
+assert.equal(M.collect(rows,{...opts,can:()=>false}).length,0);
+assert.equal(M.collect(rows,{...opts,can:m=>m==='pack'})[0].files.length,0);
+rows[0].auditEvidence[1]={number:'2027-0001',documents:{nc:[file]}};folders=M.collect(rows,opts);assert.equal(folders[0].files.length,2,'same uploaded ID deduplicated');
+rows[0].auditJobs[1].completedAt='2026-12-02';assert.equal(M.collect(rows,opts)[0].status,'completed');
+(async()=>{const blob=await M.zip([{name:'รายงาน.pdf',blob:pdf},{name:'รายงาน.pdf',blob:shared},{name:'../bad.pdf',blob:pdf}]);fs.writeFileSync('/tmp/gic-job-files-test.zip',Buffer.from(await blob.arrayBuffer()));console.log('PASS: job isolation, permissions, correct slot/standard, duplicate removal, actual lifecycle state, ZIP creation');})().catch(e=>{console.error(e);process.exitCode=1});

@@ -10,21 +10,28 @@
  async function cancel(id){return GicSigning.update(id,r=>{
   GicPermissions.assert('requests','edit',r);
   if(r.requestCancellation)return r;
-  if(r.requestStageCompletedAt||Object.values(r.auditJobs||{}).some(j=>j.status==='confirmed'))throw Error('คำขอนี้มี Audit Job ที่ยืนยันแล้ว ไม่สามารถยกเลิกจากทะเบียนคำขอได้');
+  for(const job of Object.values(r.auditJobs||{}))if(job.status!=='cancelled')GicPermissions.assert('jobs','edit',r,job);
   const now=new Date().toISOString(),actor=GicAccounts.current();
-  return {...r,requestCancellation:{at:now,byId:actor.id,by:actor.username},requestStatusHistory:[...(r.requestStatusHistory||[]),{status:'cancelled',previous:derive(r).key,at:now,byId:actor.id,by:actor.username}],updatedAt:now};
+  const auditJobs=Object.fromEntries(Object.entries(r.auditJobs||{}).map(([slot,job])=>[slot,job.status==='cancelled'?job:{...job,status:'cancelled',updatedAt:now,cancellation:{at:now,byId:actor.id,by:actor.username}}]));
+  return {...r,auditJobs,requestCancellation:{at:now,byId:actor.id,by:actor.username},requestStatusHistory:[...(r.requestStatusHistory||[]),{status:'cancelled',previous:derive(r).key,at:now,byId:actor.id,by:actor.username}],updatedAt:now};
  });}
  function control(r,onChange,onError){
   const status=derive(r),select=document.createElement('select');select.setAttribute('data-native-select','');select.className='request-workflow-status status-'+status.key;select.setAttribute('aria-label','สถานะคำขอ '+r.id);
   select.add(new Option(status.label,status.key));if(status.key!=='cancelled')select.add(new Option('Cancel job','cancelled'));
-  select.disabled=status.key==='cancelled'||!GicPermissions.can('requests','edit',r)||!!r.requestStageCompletedAt||Object.values(r.auditJobs||{}).some(j=>j.status==='confirmed');
-  select.onchange=async()=>{if(select.value!=='cancelled')return;if(!confirm('ยืนยัน Cancel job คำขอ '+r.id+' ทุกมาตรฐาน? ข้อมูลและเอกสารจะยังเก็บไว้')){select.value=status.key;return;}select.disabled=true;try{await cancel(r.id);await onChange();}catch(e){select.disabled=false;select.value=status.key;onError(e);}};
+  select.disabled=status.key==='cancelled'||!GicPermissions.can('requests','edit',r)||Object.values(r.auditJobs||{}).some(j=>j.status!=='cancelled'&&!GicPermissions.can('jobs','edit',r,j));
+  select.onchange=async()=>{if(select.value!=='cancelled')return;if(!await confirmCancel('ยืนยัน Cancel job คำขอ '+r.id+' ทุกมาตรฐาน? ข้อมูลและเอกสารจะยังเก็บไว้')){select.value=status.key;return;}select.disabled=true;try{await cancel(r.id);await onChange();}catch(e){select.disabled=false;select.value=status.key;onError(e);}};
   return select;
  }
+ function confirmCancel(text){return new Promise(resolve=>{
+  const dialog=document.createElement('dialog');dialog.className='notification-dialog';dialog.style.cssText='width:min(480px,calc(100vw - 32px));padding:24px;border:1px solid #dce2e7;border-radius:20px';
+  const title=document.createElement('h2'),detail=document.createElement('p'),actions=document.createElement('div'),back=document.createElement('button'),ok=document.createElement('button');
+  title.textContent='ยืนยัน Cancel job';detail.textContent=text;actions.className='edit-buttons';back.type=ok.type='button';back.textContent='กลับ';ok.textContent='ยืนยัน Cancel job';ok.className='continue-btn';let accepted=false;
+  back.onclick=()=>dialog.close();ok.onclick=()=>{accepted=true;dialog.close();};dialog.addEventListener('close',()=>{dialog.remove();resolve(accepted);},{once:true});actions.append(back,ok);dialog.append(title,detail,actions);document.body.append(dialog);dialog.showModal();back.focus();
+ });}
  function compare(a,b){
   const group=r=>['complete','cancelled'].includes(derive(r).key)?1:0;
   const created=r=>{const t=Date.parse(r.createdAt||r.submittedAt||'');return Number.isFinite(t)?t:0;};
   return group(a)-group(b)||created(b)-created(a)||String(b.id||'').localeCompare(String(a.id||''),undefined,{numeric:true});
  }
- window.GicRequestStatus={derive,cancel,control,compare};
+ window.GicRequestStatus={derive,cancel,control,compare,confirmCancel};
 })();

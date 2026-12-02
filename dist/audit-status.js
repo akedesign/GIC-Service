@@ -29,7 +29,7 @@
       for(const r of rows){
         const parts=r.standardDetails?.length?r.standardDetails:(r.standards?.length?r.standards:[r.standard||'—']).map(standard=>({standard,types:r.types,note:r.note}));
         for(const part of parts){
-          const tr=document.createElement('tr');tr.dataset.pendingRequest=String(window.isPendingAuditRequest(r));const queue=GicAuditModel.requestQueueEntry(r,part.standard);if(queue){tr.dataset.auditQueue='true';tr.dataset.auditApproved=String(queue.approved);tr.dataset.auditSlot=queue.slot;}
+          const tr=document.createElement('tr');tr.dataset.pendingRequest=String(window.isPendingAuditRequest(r));const queue=GicAuditModel.requestQueueEntry(r,part.standard);if(queue){tr.dataset.auditQueue='true';tr.dataset.auditApproved=String(queue.approved);tr.dataset.auditCancelled=String(!!queue.cancelled);tr.dataset.auditSlot=queue.slot;}
           {
             const number=cell(tr,'');number.replaceChildren();const open=document.createElement('button');open.type='button';open.className='submitted-request-link';open.textContent=r.id;open.setAttribute('aria-label','เปิดคำขอ '+r.id);open.onclick=()=>window.openSubmittedRequest(r.id);number.append(open);
             cell(tr,r.clientId);
@@ -42,10 +42,10 @@
         }
       }
       if(!rows.length){const tr=document.createElement('tr');const td=cell(tr,'ยังไม่มีคำขอที่ส่งมา');td.colSpan=11;td.className='empty-clients';tbody.append(tr);}
-      renderPendingAuditRequests(rows.filter(r=>GicAuditModel.standards(r).some(standard=>GicAuditModel.requestQueueEntry(r,standard))).length);
+      renderPendingAuditRequests(rows,rows.filter(r=>GicAuditModel.standards(r).some(standard=>GicAuditModel.requestQueueEntry(r,standard))).length);
     }catch(e){if(turn===sequence){message.textContent='โหลดคำขอไม่สำเร็จ: '+e.message;document.getElementById('audit-pack-message').textContent='โหลดงานไม่สำเร็จ: '+e.message;}}
   }
-  function renderPendingAuditRequests(count){
+  function renderPendingAuditRequests(records,count){
     const target=document.getElementById('audit-pending-table');
     if(!target)return;
     const table=document.querySelector('#submitted-requests-panel table').cloneNode(true);
@@ -59,7 +59,10 @@
       const approved=row.dataset.auditApproved==='true';link.setAttribute('aria-label',(approved?'แก้ไข Audit Job สำหรับคำขอ ':'สร้าง Audit Job สำหรับคำขอ ')+requestId);
       link.onclick=()=>window.openAuditJob(requestId,row.dataset.auditSlot||'1',approved);
       const status=row.lastElementChild;status.replaceChildren();
-      const label=document.createElement('span');label.className='audit-badge';label.textContent=approved?'อนุมัติแล้ว':'รอดำเนินการ';if(approved){label.classList.add('confirmed');label.style.cssText='background:#e2f4e8;color:#246640;border:1px solid #9acbad';}status.append(label);
+      const cancelled=row.dataset.auditCancelled==='true',record=records.find(r=>String(r.id)===String(requestId)),slot=row.dataset.auditSlot||'1',job=record?.auditJobs?.[slot];
+      const select=document.createElement('select');select.setAttribute('data-native-select','');select.className='request-workflow-status status-'+(cancelled?'cancelled':approved?'complete':'working');select.setAttribute('aria-label','สถานะ Audit Job '+requestId+' '+(job?.standardKey||''));const initial=cancelled?'cancelled':approved?'confirmed':'draft';select.add(new Option(cancelled?'Cancel job':approved?'อนุมัติแล้ว':'รอดำเนินการ',initial));if(!cancelled)select.add(new Option('Cancel job','cancelled'));select.disabled=cancelled||!GicPermissions.can(approved?'jobs':'requests','edit',record,job);
+      if(cancelled){link.disabled=true;link.title='Cancel job แล้ว • เก็บข้อมูลและเอกสารเดิมไว้';}
+      select.onchange=async()=>{if(select.value!=='cancelled')return;const description=approved?'งาน '+job.number+' ('+(job.standardKey||job.standards?.join(', ')||'')+')':'คำขอ '+requestId+' ทุกมาตรฐาน';if(!await GicRequestStatus.confirmCancel('ยืนยัน Cancel job '+description+'? ข้อมูลและเอกสารเดิมยังเก็บไว้')){select.value=initial;return;}select.disabled=true;try{if(approved)await GicSigning.update(requestId,r=>{const current=r.auditJobs?.[slot];GicPermissions.assert('jobs','edit',r,current);if(!current||current.number!==job.number||current.updatedAt!==job.updatedAt||current.status!=='confirmed')throw Error('งานนี้เปลี่ยนแปลงแล้ว กรุณาเปิดตารางใหม่');const now=new Date().toISOString(),actor=GicAccounts.current();return {...r,updatedAt:now,auditJobs:{...r.auditJobs,[slot]:{...current,status:'cancelled',updatedAt:now,cancellation:{at:now,byId:actor.id,by:actor.username}}}};});else await GicRequestStatus.cancel(requestId);await refreshSubmittedRequests();}catch(error){select.disabled=false;select.value=initial;document.getElementById('submitted-request-message').textContent=error.message;alert(error.message);}};status.append(select);
     }
     if(!table.querySelector('tbody tr')){const row=table.querySelector('tbody').insertRow();const cell=row.insertCell();cell.colSpan=11;cell.className='empty-clients';cell.textContent='ยังไม่มีคำขอรอดำเนินการ';}target.replaceChildren(table);
     document.getElementById('audit-pending-count').textContent=count+' คำขอ';

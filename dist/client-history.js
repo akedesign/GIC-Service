@@ -27,5 +27,6 @@
   if(from!==to)after.history=[...base.history,event(after,'client.status_changed',from,to,now,user)];
   return after;
  }
- window.GicClientHistory={initialize,migrate,update,status,labels:Object.freeze(labels)};
+ function withJobCancellations(clients,records=[]){const ids=new Set(records.filter(r=>r.requestCancellation||Object.values(r.auditJobs||{}).some(j=>j.status==='cancelled')).map(r=>String(r.clientId)));return clients.map(c=>ids.has(String(c.id))?{...c,jobCancelled:true}:c);}
+ window.GicClientHistory={initialize,migrate,update,status,withJobCancellations,labels:Object.freeze(labels)};
 })();
