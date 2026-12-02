@@ -16,3 +16,32 @@ html[data-theme=dark] :is(#submitted-requests-panel,#audit-pending-table) .statu
 :is(#submitted-requests-panel,#audit-pending-table) .submitted-request-table td:last-child{padding:10px 12px;overflow:visible}
 :is(#submitted-requests-panel,#audit-pending-table) .request-workflow-status{min-height:44px;font-size:14px;line-height:1.4}
 :is(#submitted-requests-panel,#audit-pending-table) .request-workflow-status:focus-visible{outline:2px solid #b58d35;outline-offset:2px}
+
+:is(#submitted-requests-panel,#audit-pending-table) .submitted-request-table col:last-child {
+  width: var(--status-column-width, 172px) !important;
+}
+:is(#submitted-requests-panel,#audit-pending-table) .submitted-request-table td:last-child {
+  text-align: center;
+}
+:is(#submitted-requests-panel,#audit-pending-table) select.request-workflow-status {
+  appearance: none;
+  min-width: 0;
+  width: var(--status-control-width, 144px);
+  max-width: 100%;
+  padding-inline: 26px;
+  text-align: center;
+  text-align-last: center;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='m2 2 4 4 4-4' fill='none' stroke='%23505c65' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+}
+html[data-theme=dark] :is(#submitted-requests-panel,#audit-pending-table) select.request-workflow-status {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='m2 2 4 4 4-4' fill='none' stroke='%23e2e8ed' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+}
+
+#submitted-requests-panel {
+  --status-column-width: 188px;
+  --status-control-width: 160px;
+}

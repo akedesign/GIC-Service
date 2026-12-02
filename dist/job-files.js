@@ -5,6 +5,17 @@ const M=GicJobFilesModel,el=(tag,text,cls)=>{const n=document.createElement(tag)
 const paths={folder:'M3 7V4h6l3 3h9v13H3Z',download:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',grid:'M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z',list:'M3 5h18M3 12h18M3 19h18',search:'M20 20l-5-5M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0'};
 function icon(name){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.7');svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');svg.setAttribute('aria-hidden','true');const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',paths[name]);svg.append(path);return svg;}
 function button(text,fn,cls){const n=el('button',text,cls);n.type='button';n.onclick=fn;return n;}
+function fileIcon(file) {
+  const extension = file.name.split('.').at(-1).slice(0,4).toUpperCase();
+  if (!/pdf/i.test(file.type) && extension !== 'PDF') return el('span',extension,'jf-file-icon');
+  const image = el('img');
+  image.src = 'job-files-pdf.svg';
+  image.alt = 'PDF';
+  image.width = 34;
+  image.height = 40;
+  image.style.flexShrink = '0';
+  return image;
+}
 function folderArt(){const n=el('div',undefined,'jf-folder-art');n.setAttribute('aria-hidden','true');n.innerHTML='<div class="jf-folder-back"></div><div class="jf-paper paper-one"><i></i><i></i><i></i></div><div class="jf-paper paper-two"><i></i><i></i><i></i></div><div class="jf-folder-front"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M6 2h8l4 4v16H6Z M14 2v5h4M9 11h6M9 15h6M9 18h4"/></svg></div>';return n;}
 const size=n=>n>=1048576?(n/1048576).toFixed(1)+' MB':n>=1024?Math.ceil(n/1024)+' KB':n+' B';
 const date=s=>s&&Number.isFinite(Date.parse(s))?new Date(s).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Bangkok'}):'—';
@@ -37,7 +48,7 @@ function renderDetail(){
  const chosen=button('ดาวน์โหลดไฟล์ที่เลือก',()=>downloadZip(f,f.files.filter(x=>checked.has(x.id))),'jf-secondary');chosen.prepend(icon('download'));
  function renderFiles(){list.replaceChildren();const shown=f.files.filter(x=>(phase==='all'||x.phase===phase)&&x.name.toLocaleLowerCase().includes(localSearch.value.trim().toLocaleLowerCase()));
   for(const file of shown){const row=el('div',undefined,'jf-file'),check=el('input');check.type='checkbox';check.checked=checked.has(file.id);check.setAttribute('aria-label','เลือก '+file.name);check.onchange=()=>{check.checked?checked.add(file.id):checked.delete(file.id);row.classList.toggle('selected',check.checked);updateSelection();};row.classList.toggle('selected',check.checked);
-   const doc=el('span',/pdf/i.test(file.type)?'PDF':file.name.split('.').at(-1).slice(0,4).toUpperCase(),'jf-file-icon'),text=el('div',undefined,'jf-file-text');text.append(el('strong',file.name),el('small','จาก '+file.source+' · '+size(file.size)));text.title=file.at?'อัปโหลด '+date(file.at)+(file.by?' โดย '+file.by:''):file.name;
+   const doc=fileIcon(file),text=el('div',undefined,'jf-file-text');text.append(el('strong',file.name),el('small','จาก '+file.source+' · '+size(file.size)));text.title=file.at?'อัปโหลด '+date(file.at)+(file.by?' โดย '+file.by:''):file.name;
    const preview=button('',()=>openFile(f,file,true),'jf-icon-button');preview.append(icon('eye'));preview.title='เปิดดู '+file.name;preview.setAttribute('aria-label',preview.title);const dl=button('',()=>openFile(f,file,false),'jf-icon-button');dl.append(icon('download'));dl.title='ดาวน์โหลด '+file.name;dl.setAttribute('aria-label',dl.title);row.append(check,doc,text,preview,dl);list.append(row);
   }if(!shown.length)list.append(el('p',f.files.length?'ไม่พบเอกสารในหมวดนี้':'ยังไม่มีไฟล์อัปโหลดในงานนี้','jf-empty'));updateSelection();
  }

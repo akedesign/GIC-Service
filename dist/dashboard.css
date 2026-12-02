@@ -632,7 +632,7 @@ html[data-theme="dark"] body #audit-counter-card{background:#1c2834!important;bo
 .in-progress-table .audit-finding-count{text-align:center}
 .nc-followup-table{min-width:3070px!important}.nc-followup-table th,.nc-followup-table td{border:1px solid #b7c2cc}.nc-closure-cell{text-align:center}.nc-closure-cell label{display:flex;justify-content:center;align-items:center;gap:8px}.nc-closure-cell input{width:18px;height:18px;accent-color:#42ad70}.nc-closed-stamp{white-space:pre-line;margin:10px auto 0;padding:6px;border:2px double #339b62;border-radius:7px;color:#339b62;font-weight:700;font-size:12px}.nc-closed-stamp[hidden]{display:none}html[data-theme="dark"] .nc-followup-table th,html[data-theme="dark"] .nc-followup-table td{border-color:#52677a}html[data-theme="dark"] .nc-closed-stamp{color:#73d79b;border-color:#73d79b}
 
-#impartiality-register-panel .table-scroll{overflow-x:auto;margin-top:18px}.impartiality-register-table{border-collapse:collapse;table-layout:fixed;width:1880px;min-width:100%}.impartiality-register-table th,.impartiality-register-table td{border:1px solid #b7c2cc;padding:12px 10px;overflow-wrap:break-word}.impartiality-register-table th{background:#f3ebd6;color:#70551e;text-align:center;font-size:14px;line-height:1.5}.impartiality-register-table td{height:52px;background:transparent}html[data-theme="dark"] .impartiality-register-table th{background:#243746!important;color:#f1ce79!important}html[data-theme="dark"] .impartiality-register-table th,html[data-theme="dark"] .impartiality-register-table td{border-color:#52677a!important}
+#impartiality-register-panel .table-scroll{overflow-x:auto;margin-top:18px}.impartiality-register-table{border-collapse:collapse;table-layout:fixed;width:1920px;min-width:100%}.impartiality-register-table th,.impartiality-register-table td{border:1px solid #b7c2cc;padding:12px 10px;overflow-wrap:break-word}.impartiality-register-table th{background:#f3ebd6;color:#70551e;text-align:center;font-size:14px;line-height:1.5}.impartiality-register-table td{height:52px;background:transparent}html[data-theme="dark"] .impartiality-register-table th{background:#243746!important;color:#f1ce79!important}html[data-theme="dark"] .impartiality-register-table th,html[data-theme="dark"] .impartiality-register-table td{border-color:#52677a!important}
 
 .registry .client-register-table td.client-phone-cell{white-space:normal;overflow-wrap:anywhere;line-height:1.6}.client-phone-cell>div{display:block}
 
@@ -705,3 +705,46 @@ html[data-theme="dark"] #audit-pack-collapse[aria-expanded="false"]:hover{backgr
 /* A single customer document collection serves every standard in this request. */
 .request-shared-documents{margin-top:24px;padding-top:8px;border-top:1px solid var(--border-color,#dce3e8)}
 .request-shared-documents .upload-panel{margin-top:12px}
+
+@media (hover: hover) {
+  #dashboard-content .service-card:hover {
+    outline: 2px solid #d6b567;
+    outline-offset: -3px;
+  }
+}
+
+#impartiality-register-panel .register-serial {
+  --ink: #445267;
+  --tint: #edf1f5;
+  --line: #b4bfcc;
+  display: inline-block;
+  padding: 6px 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--tint);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+  white-space: nowrap;
+}
+#impartiality-register-panel [data-activity="audit"] { --ink: #235d83; --tint: #e9f4fb; --line: #9dc8e0; }
+#impartiality-register-panel [data-activity="meeting"] { --ink: #654180; --tint: #f4ecfa; --line: #ccb1db; }
+#impartiality-register-panel [data-activity="decision"] { --ink: #795411; --tint: #fff3d7; --line: #dbc38b; }
+#impartiality-register-panel button.register-serial { cursor: pointer; }
+#impartiality-register-panel button.register-serial:is(:hover,:focus-visible) { outline: 2px solid var(--ink); outline-offset: 1px; }
+
+.impartiality-register-table tbody td:first-child:not([colspan]) { text-align: center; }
+
+@media screen {
+  html[data-theme="dark"] #impartiality-register-panel .register-serial {
+    --ink: #e2ebf5;
+    --tint: #324255;
+    --line: #8097b1;
+    color: var(--ink) !important;
+    background: var(--tint) !important;
+    border-color: var(--line) !important;
+  }
+  html[data-theme="dark"] #impartiality-register-panel [data-activity="audit"] { --ink: #c5e9ff; --tint: #213f54; --line: #659ec1; }
+  html[data-theme="dark"] #impartiality-register-panel [data-activity="meeting"] { --ink: #ead6ff; --tint: #423053; --line: #a480c2; }
+  html[data-theme="dark"] #impartiality-register-panel [data-activity="decision"] { --ink: #ffe3a2; --tint: #493b26; --line: #b59a61; }
+}

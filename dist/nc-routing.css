@@ -1,3 +1,5 @@
-.nc-routing .audit-evidence-heading{flex-wrap:wrap;justify-content:flex-end}.nc-routing .audit-evidence-heading>strong{margin-right:auto}.nc-routing button:disabled{cursor:default}.nc-routing .audit-evidence-file>span{overflow-wrap:anywhere;min-width:0}#certificate-job-panel label{display:block;margin-bottom:12px}#certificate-job-panel .audit-request-picker-field{width:50%;min-width:0}@media(max-width:650px){#certificate-job-panel .audit-request-picker-field{width:100%}}
+.nc-attachments .audit-evidence-heading{flex-wrap:wrap;justify-content:flex-end}.nc-attachments .audit-evidence-heading>strong{margin-right:auto}.nc-attachments button:disabled{cursor:default}.nc-attachments .audit-evidence-file>span{overflow-wrap:anywhere;min-width:0}#certificate-job-panel label{display:block;margin-bottom:12px}#certificate-job-panel .audit-request-picker-field{width:50%;min-width:0}@media(max-width:650px){#certificate-job-panel .audit-request-picker-field{width:100%}}
 
-.nc-file-actions{display:flex;gap:8px;flex-shrink:0}.nc-routing .nc-file-delete{color:#b73333;background:transparent;border-color:#cf7777}html[data-theme="dark"] .nc-routing .nc-file-delete{color:#ffa3a3;border-color:#b96868}
+.nc-file-actions{display:flex;gap:8px;flex-shrink:0}.nc-attachments .nc-file-delete{color:#b73333;background:transparent;border-color:#cf7777}html[data-theme="dark"] .nc-attachments .nc-file-delete{color:#ffa3a3;border-color:#b96868}
+
+.nc-attachments .nc-routing:not([hidden]) { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
