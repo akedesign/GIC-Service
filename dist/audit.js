@@ -99,9 +99,40 @@ function values(e){const read=id=>field(e,'audit-'+id).value.trim(),timed=group(
 let conflictSequence=0,conflictTimer;
 function lockConfirmation(locked){container.querySelectorAll('[data-confirm-all],'+(detailMode?'[data-field="audit-save"]':'[data-unused-confirm]')).forEach(button=>{button.disabled=busy||locked;button.title=locked?'กรุณาตรวจจำนวนงานต่อวันและช่องมากกว่า 1 Job หรือรอการตรวจสอบให้เสร็จ':'';});$('audit-confirm-all').disabled=busy||locked;}
 function showConflicts(conflicts){lockConfirmation(conflicts.some(c=>c.length));entries.forEach((e,i)=>{const box=e.form.querySelector('.audit-conflicts');box.replaceChildren();box.hidden=!conflicts[i]?.length;if(box.hidden)return;const title=document.createElement('strong');title.textContent='ตรวจจำนวนงานของผู้ตรวจต่อวัน';const list=document.createElement('ul');for(const conflict of conflicts[i]){const item=document.createElement('li');item.textContent=GicAuditConflicts.describe(conflict);list.append(item);}box.append(title,list);});}
-async function checkConflicts(){const turn=++conflictSequence;if(!snapshot||!entries.length)return;try{const rows=await all();if(turn!==conflictSequence||!snapshot)return;showConflicts(GicAuditConflicts.find(rows,snapshot.id,entries,entries.map(values)));}catch(error){if(turn===conflictSequence)entries.forEach(e=>{const box=e.form.querySelector('.audit-conflicts');box.hidden=false;box.textContent='ตรวจตารางงานไม่สำเร็จ กรุณาลองใหม่: '+error.message;});}}
+function leaveMessage(match){
+ const date=value=>value.split('-').reverse().join('/');
+ const period=date(match.start)+(match.end!==match.start?' – '+date(match.end):'');
+ return match.person+' ไม่ว่าง · '+GicLeave.types[match.type]+' · '+period;
+}
+async function loadConflicts(record,jobs,data){
+ const checkLeave=window.GicLeave?.internal()&&data.some(job=>job.startDate&&Object.values(job.team).some(Boolean));
+ const [rows,leaves]=await Promise.all([all(),checkLeave?GicLeave.list('team'):[]]);
+ const contacts=leaves.length?GicAccounts.auditContacts():[];
+ return {work:GicAuditConflicts.find(rows,record.id,jobs,data),leave:data.map(job=>GicAuditConflicts.findLeave(job,leaves,contacts))};
+}
+function displayChecks(result){
+ showConflicts(result.work);
+ entries.forEach((entry,index)=>{
+  for(const warning of entry.form.querySelectorAll('[data-leave-role]')){
+   const messages=result.leave[index].filter(match=>match.role===warning.dataset.leaveRole).map(leaveMessage);
+   warning.textContent=messages.join('\n');warning.hidden=!messages.length;
+  }
+ });
+}
+async function checkConflicts(){
+ const turn=++conflictSequence;
+ if(!snapshot||!entries.length)return;
+ try{
+  const result=await loadConflicts(snapshot,entries,entries.map(values));
+  if(turn===conflictSequence&&snapshot)displayChecks(result);
+ }catch(error){
+  if(turn!==conflictSequence)return;
+  entries.forEach(e=>{const box=e.form.querySelector('.audit-conflicts');box.hidden=false;box.textContent='ตรวจตารางงานและวันลาไม่สำเร็จ กรุณาลองใหม่: '+error.message;});
+ }
+}
 function scheduleConflictCheck(){lockConfirmation(true);++conflictSequence;clearTimeout(conflictTimer);conflictTimer=setTimeout(checkConflicts,150);}
 window.addEventListener('gic-sign-change',scheduleConflictCheck);
+window.addEventListener('gic-leave-change',scheduleConflictCheck);
 window.addEventListener('focus',scheduleConflictCheck);
 function showTeamDuplicates(e){
  const selects=[...e.form.querySelectorAll('[data-audit-role]')],team=Object.fromEntries(selects.map(s=>[s.dataset.auditRole,s.value])),duplicates=M.duplicateTeam(team),box=e.form.querySelector('.audit-team-duplicates');
@@ -120,7 +151,10 @@ function makeForm(e,i,total,client){
  for(const [key,prop] of [['start','startDate'],['end','endDate'],['start-time','startTime'],['end-time','endTime'],['visit','surveillanceVisit'],['other','otherAuditType']])fill(key,job[prop]);
  for(const [name,prop] of [['audit-kind','auditTypes'],['audit-method','auditMethods']])group(e,name).forEach(n=>n.checked=(job[prop]||[]).includes(n.value));
  group(e,'audit-mode').forEach(n=>n.checked=n.value===(job.mode||'all-day'));
- form.querySelectorAll('[data-audit-role]').forEach(select=>{const role=select.dataset.auditRole,label=document.createElement('label'),input=document.createElement('input');label.className='audit-multi-job';input.type='checkbox';input.dataset.auditMulti=role;input.checked=!!job.team?.[role]&&job.teamMultiJob?.[role]===true;input.disabled=!job.team?.[role];input.setAttribute('aria-label','มากกว่า 1 Job สำหรับ '+role);label.append(input,document.createTextNode('มากกว่า 1 Job'));const choice=select.closest('.audit-person-choice'),row=document.createElement('div'),star=choice.querySelector('.audit-person-mark'),symbol=document.createElement('span');row.className='audit-person-options';symbol.className='audit-red-star';symbol.textContent='*';star.append(symbol);row.append(label,star);choice.after(row);select.addEventListener('change',()=>{input.checked=false;input.disabled=!select.value;});});
+ form.querySelectorAll('[data-audit-role]').forEach(select=>{const role=select.dataset.auditRole,label=document.createElement('label'),input=document.createElement('input');label.className='audit-multi-job';input.type='checkbox';input.dataset.auditMulti=role;input.checked=!!job.team?.[role]&&job.teamMultiJob?.[role]===true;input.disabled=!job.team?.[role];input.setAttribute('aria-label','มากกว่า 1 Job สำหรับ '+role);label.append(input,document.createTextNode('มากกว่า 1 Job'));const choice=select.closest('.audit-person-choice'),row=document.createElement('div'),star=choice.querySelector('.audit-person-mark'),symbol=document.createElement('span');row.className='audit-person-options';symbol.className='audit-red-star';symbol.textContent='*';star.append(symbol);row.append(label,star);const leave=document.createElement('p');
+ leave.className='audit-leave-warning';leave.dataset.leaveRole=role;leave.hidden=true;
+ leave.id=select.id+'-leave';leave.setAttribute('role','status');select.setAttribute('aria-describedby',leave.id);
+ choice.after(leave,row);select.addEventListener('change',()=>{input.checked=false;input.disabled=!select.value;});});
  options(e);form.querySelectorAll('[data-audit-role]').forEach(s=>{s.value=GicAuditPeople.fullName(job.team?.[s.dataset.auditRole]);mark(e,s.dataset.auditRole).checked=!!s.value&&!!job.teamStars?.[s.dataset.auditRole];s.addEventListener('change',()=>{mark(e,s.dataset.auditRole).checked=false;});});
  const warning=document.createElement('div');warning.className='audit-conflicts';warning.hidden=true;warning.setAttribute('role','status');warning.setAttribute('aria-live','polite');form.querySelector('.audit-actions').before(warning);
  const duplicateWarning=document.createElement('div');duplicateWarning.className='audit-conflicts audit-team-duplicates';duplicateWarning.setAttribute('role','alert');form.querySelector('.audit-actions').before(duplicateWarning);showTeamDuplicates(e);
@@ -147,7 +181,14 @@ async function persist(confirming,index){
  if(busy||opening||!snapshot)return;const data=entries.map(values),indices=confirming?entries.map((_,i)=>i):[index];message.textContent='';
  for(const i of indices){const error=M.validate(data[i],confirming);field(entries[i],'audit-message').textContent=error;if(error){message.textContent='Job '+(i+1)+' • '+entries[i].standard+': '+error;field(entries[i],'audit-message').scrollIntoView({block:'center'});return;}}
  const checkingSnapshot=snapshot;
- try{const conflicts=GicAuditConflicts.find(await all(),snapshot.id,entries,data);if(snapshot!==checkingSnapshot||JSON.stringify(entries.map(values))!==JSON.stringify(data)){scheduleConflictCheck();return;}showConflicts(conflicts);if(confirming&&conflicts.some(c=>c.length)){message.textContent='ไม่สามารถยืนยันได้: ทีมผู้ตรวจมีตารางงานซ้ำ กรุณาแก้วันเวลา หรือเปลี่ยนผู้ตรวจก่อนยืนยัน';return;}}catch(error){message.textContent='ตรวจตารางงานไม่สำเร็จ: '+error.message;return;}
+ try{
+  const checks=await loadConflicts(checkingSnapshot,entries,data);
+  if(snapshot!==checkingSnapshot||JSON.stringify(entries.map(values))!==JSON.stringify(data)){scheduleConflictCheck();return;}
+  displayChecks(checks);
+  if(confirming&&checks.work.some(c=>c.length)){message.textContent='ไม่สามารถยืนยันได้: ทีมผู้ตรวจมีตารางงานซ้ำ กรุณาแก้วันเวลา หรือเปลี่ยนผู้ตรวจก่อนยืนยัน';return;}
+  const warnings=[...new Set(checks.leave.flat().map(leaveMessage))];
+  if(confirming&&warnings.length&&!window.confirm(warnings.join('\n')+'\n\nยังต้องการยืนยันทีมผู้ตรวจชุดนี้หรือไม่?'))return;
+ }catch(error){message.textContent='ตรวจตารางงานและวันลาไม่สำเร็จ: '+error.message;return;}
  if(busy||opening||!snapshot)return;
  busy=true;container.querySelectorAll('button,input,select,textarea').forEach(n=>n.disabled=true);picker.disabled=true;
  try{const contacts=GicAccounts.auditContacts(),d=await db();const saved=await new Promise((resolve,reject)=>{const tx=d.transaction('requests','readwrite'),store=tx.objectStore('requests'),q=store.getAll();let result,failure;q.onsuccess=()=>{try{result=detailMode?M.updateConfirmed(q.result,snapshot,entries[0],data[0],new Date().toISOString(),contacts):M.prepareSave(q.result,snapshot,entries,data,indices,confirming,new Date().toISOString(),contacts);window.GicPermissions?.assert('jobs',detailMode?'edit':'create',snapshot,detailMode?snapshot.auditJobs?.[entries[0].key]:null);for(const i of indices){const job=result.auditJobs[entries[i].key];job.createdById=job.createdById||GicAccounts.current()?.id;}result=GicJobHistory.capture(q.result.find(r=>r.id===result.id),result,GicAccounts.current());store.put(result);}catch(error){failure=error;tx.abort();}};tx.oncomplete=()=>resolve(result);tx.onabort=()=>reject(failure||tx.error||Error('บันทึกไม่สำเร็จ'));tx.onerror=()=>reject(failure||tx.error);});snapshot=saved;for(const i of indices){const e=entries[i];e.saved=saved.auditJobs[e.key];e.dirty=false;updateMeta(e);field(e,'audit-message').textContent=e.saved.number?'บันทึก '+e.saved.number+' เรียบร้อยแล้ว':'บันทึกฉบับร่างแล้ว • จะออกเลขงานเมื่อกดยืนยัน';}badge();renderEmail();window.GicSigning?.signal();await window.refreshSubmittedRequests?.();if(confirming){$('audit-success-number').textContent=entries.map(e=>e.saved.number).join(', ');$('audit-success-dialog').showModal();window.resetAuditJob();await window.prepareAuditMenu();}if(!confirming)message.textContent=(entries[index].saved.number?'บันทึก '+entries[index].saved.number+' แล้ว':'บันทึกฉบับร่างแล้ว • จะออกเลขงานเมื่อกดยืนยัน')+' • ฟอร์มมาตรฐานอื่นยังคงข้อมูลที่กรอกไว้';

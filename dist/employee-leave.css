@@ -25,3 +25,6 @@ html[data-theme=dark] #leave-page{--leave-surface:#203240;--leave-line:#496071;-
 #team-presence .tp-monthly tr>:not(:first-child):not(:last-child){width:10.8%}
 @media(max-width:760px){.leave-layout{grid-template-columns:1fr}}
 @media(max-width:380px){.leave-dates{grid-template-columns:1fr}}
+
+.audit-team-fields .audit-leave-warning{margin:6px 0 0;padding:6px 10px;border-radius:8px;background:#fff1dc;color:#794509;font-weight:500;font-size:14px;line-height:1.5;white-space:pre-line}
+html[data-theme=dark] .audit-team-fields .audit-leave-warning{background:#433323;color:#ffd399}

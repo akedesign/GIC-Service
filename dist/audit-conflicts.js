@@ -34,5 +34,23 @@
  }
  function describe(c){return c.person+' • '+c.date.split('-').reverse().join('/')+' • รวม '+c.count+' Jobs ต่อวัน'+(c.limit?' เกินสูงสุด 4 Jobs ไม่สามารถยืนยันได้':' กรุณาติ๊ก “มากกว่า 1 Job” สำหรับผู้ตรวจคนนี้ก่อนยืนยัน')+' • '+c.numbers.join(', ');}
 
- window.GicAuditConflicts={find,describe,range};
+ function findLeave(job,leaves,contacts=[]){
+  const start=job.startDate,end=job.endDate||start;
+  if(!start||end<start)return [];
+  const key=value=>name(value).toLowerCase();
+  const currentNames=new Map(contacts.map(contact=>[contact.id,contact.name]));
+  const matches=[];
+  for(const [role,selected] of Object.entries(job.team||{})){
+   if(!selected)continue;
+   const person=key(selected);
+   for(const leave of leaves){
+    if(leave.start>end||leave.end<start)continue;
+    const fullName=currentNames.get(leave.userId)||leave.auditName;
+    if(person!==key(fullName)&&person!==key(leave.username))continue;
+    matches.push({role,person:selected,type:leave.type,start:leave.start>start?leave.start:start,end:leave.end<end?leave.end:end});
+   }
+  }
+  return matches.sort((a,b)=>a.start.localeCompare(b.start));
+ }
+ window.GicAuditConflicts={find,describe,range,findLeave};
 })();
