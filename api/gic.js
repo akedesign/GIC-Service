@@ -1,3 +1,4 @@
+import {teamPresence} from '../backend/team-presence.mjs';
 import {changeLeave} from '../dist/leave-rules.mjs';
 import {randomBytes,randomUUID,createHash,pbkdf2Sync,timingSafeEqual} from 'node:crypto';
 import {Readable} from 'node:stream';
@@ -32,7 +33,7 @@ async function rate(req,key) {
  if(rows[0].count>30)fail('ลองเข้าสู่ระบบหลายครั้ง กรุณารอ 15 นาที',429);
 }
 export async function state(c,who) {
- const settings=(await c.query("SELECT key,payload,revision FROM gic.settings WHERE key NOT LIKE 'leave:%'")).rows;
+ const settings=(await c.query("SELECT key,payload,revision FROM gic.settings WHERE key NOT LIKE 'leave:%' AND key NOT LIKE 'team-presence:%'")).rows;
  const config=settings.find(x=>x.key==='permissions')?.payload;
  const ctx=context(who,config); return {settings,ctx,P:ctx.GicPermissions};
 }
@@ -90,7 +91,14 @@ export default async function handler(req,res) {
     await event(c,{id},'user',id,'owner.setup');return {id,username:'akedesign',role:'Manager'};
    });await session(db(),res,result);return res.json({user:result});
   }
-  const who=await actor(req); const {settings,ctx,P}=await state(db(),who);
+  const who=await actor(req);
+  if(action==='team-presence'){
+   if(who.role!=='Manager')fail('เฉพาะ Manager เท่านั้น',403);
+   const result=input.operation==='list'?await teamPresence(db(),who,input):
+    await transaction(async c=>teamPresence(c,await actor(req,c),input));
+   return res.json(result);
+  }
+  const {settings,ctx,P}=await state(db(),who);
   if(action==='leave') {
    const internal=user=>['Manager','Admin','Staff'].includes(user.role);
    if(!internal(who))fail('สำหรับพนักงานภายในเท่านั้น',403);
