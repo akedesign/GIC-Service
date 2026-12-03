@@ -48,5 +48,6 @@ function assertMutation(before,after){
  if(!same(before.review,after.review))assert('requests','edit',before);
  if(before.removedFromRequestQueueAt!==after.removedFromRequestQueueAt)manager();
 }
-window.GicPermissions=Object.freeze({KEY,roles,modules,pages,settings,save,currentPage:()=>currentPage,can,assert,assigned,canPage,beforePage,moduleForPage,filterRecords,assertMutation,manager});
+function canViewDataOverview(){return ['Manager','Admin','Staff'].includes(window.GicAccounts.current()?.role);}
+window.GicPermissions=Object.freeze({canViewDataOverview,KEY,roles,modules,pages,settings,save,currentPage:()=>currentPage,can,assert,assigned,canPage,beforePage,moduleForPage,filterRecords,assertMutation,manager});
 })();

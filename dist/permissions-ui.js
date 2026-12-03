@@ -32,6 +32,7 @@ dialog.querySelector('[data-permission-save]').onclick=async()=>{if(busy)return;
 function sync(){
  const u=GicAccounts.current();card.hidden=u?.role!=='Manager';if(dialog.open&&u?.role!=='Manager'){dirty=false;dialog.close();}
  for(const node of document.querySelectorAll('[data-page]')){const denied=!P.canPage(node.dataset.page);node.classList.toggle('permission-hidden',denied);}
+ $('dashboard-data-overview').hidden=!P.canViewDataOverview();
  $('overview-customers')?.classList.toggle('permission-hidden',!P.can('clients'));window.refreshUserList?.();if(u&&!P.canPage(P.currentPage())){document.querySelectorAll('dialog[open]').forEach(d=>d.close());window.showPage?.('Dashboard');}
 }
 GicAccounts.ready.then(sync);window.addEventListener('gic-permissions-change',sync);window.addEventListener('storage',e=>{if([P.KEY,'gic-service.users.v1'].includes(e.key))sync();});

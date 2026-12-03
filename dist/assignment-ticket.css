@@ -1,0 +1,29 @@
+dialog.assignment-ticket{
+ --paper:#fff;--ink:#192f40;--muted:#596978;--gold:#9a6811;--cream:#faf4e8;--line:#dae2e8;
+ width:min(450px,calc(100vw - 28px));max-width:none;max-height:90dvh;box-sizing:border-box;
+ border:0;padding:0;border-radius:18px;background:transparent;color:var(--ink);overflow:auto;overscroll-behavior:contain;
+}
+.assignment-ticket::backdrop{background:#12273bb3}
+.assignment-ticket-card{background:var(--paper);border-radius:18px;overflow:hidden;overflow-wrap:anywhere;mask:radial-gradient(circle 10px at left 179px,transparent 98%,black) left/51% 100% no-repeat,radial-gradient(circle 10px at right 179px,transparent 98%,black) right/51% 100% no-repeat}
+.assignment-ticket-card+.assignment-ticket-card{margin-top:14px}
+.assignment-ticket-head{display:block;padding:22px 24px 14px}
+.assignment-ticket-title{display:flex;align-items:center;gap:10px;margin:0 25px 12px 0;font-size:19px;line-height:1.4}
+.assignment-ticket-title .assignment-ticket-icon{color:var(--gold);width:26px;height:26px}
+.assignment-ticket-icon{display:inline-flex;width:19px;height:19px;flex:none}.assignment-ticket-icon svg{width:100%;height:100%}
+.assignment-ticket-number{display:block;font-size:clamp(26px,6vw,34px);line-height:1.25}
+.assignment-ticket-role{display:inline-block;padding:2px 11px;background:var(--cream);color:var(--gold);border-radius:20px;font-weight:600;margin-top:5px}
+.assignment-ticket-company{margin:5px 0 12px;font-size:18px}
+.assignment-ticket-when,.assignment-ticket-when>span{display:flex;align-items:center;gap:7px}.assignment-ticket-when{flex-wrap:wrap;gap:6px 18px;font-size:15px}
+.assignment-ticket-body{margin:0 18px;padding:0 5px 17px;border-top:1px dashed var(--line)}
+.assignment-ticket-body h3{font-size:17px;line-height:1.4;margin:16px 0 7px;border-inline-start:3px solid var(--gold);padding-inline-start:9px}
+.assignment-ticket-fields{display:grid;grid-template-columns:minmax(85px,.72fr) minmax(0,1.4fr);margin:0}
+.assignment-ticket-fields>*{margin:0;border-bottom:1px solid var(--line);padding:5px 0;font-size:15px;line-height:1.5}
+.assignment-ticket-fields dt,.assignment-ticket-person small,.assignment-ticket-sent{color:var(--muted)}
+.assignment-ticket-fields dd{font-weight:500}
+.assignment-ticket-person{display:flex;align-items:center;gap:9px;border-bottom:1px solid var(--line);padding:7px 0}
+.assignment-ticket-person .assignment-ticket-icon{color:var(--gold)}.assignment-ticket-person small{margin-inline-start:auto}
+.assignment-ticket-contact{background:var(--cream);border-radius:12px;margin-top:14px;padding:12px}
+.assignment-ticket-contact h3{margin-top:0}.assignment-ticket-contact .assignment-ticket-fields>:nth-last-child(-n+2){border-bottom:0}
+.assignment-ticket-sent{display:block;margin-top:12px}
+.assignment-ticket .assignment-ticket-close{position:absolute;right:8px;top:8px;z-index:1;border:0;border-radius:50%;width:34px;height:34px;background:var(--paper);color:var(--ink);font:24px/1 sans-serif;cursor:pointer}
+html[data-theme=dark] .assignment-ticket{--paper:#203240;--ink:#f1f5fa;--muted:#c1ceda;--cream:#393629;--gold:#f4cd79;--line:#526271}

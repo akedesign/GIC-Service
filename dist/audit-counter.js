@@ -21,6 +21,6 @@
   if(matchMedia('(prefers-reduced-motion: reduce)').matches){played=true;paint(value);return;}
   if(!observer){if(typeof IntersectionObserver==='undefined'){spin();return;}observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting))spin();},{threshold:.35});observer.observe(host);}
  }
- async function render(){const token=++turn;try{const value=latest(await GicSigning.all());if(token!==turn)return;display(value);document.getElementById('audit-counter-note').textContent='เลขงานตรวจล่าสุด';}catch(e){if(token!==turn)return;host.textContent='—';host.setAttribute('aria-label','โหลดเลขงานตรวจไม่สำเร็จ');document.getElementById('audit-counter-note').textContent='โหลดข้อมูลไม่สำเร็จ';}}
+ async function render(){if(!window.GicPermissions.canViewDataOverview())return;const token=++turn;try{const value=latest(await GicSigning.all());if(token!==turn)return;display(value);document.getElementById('audit-counter-note').textContent='เลขงานตรวจล่าสุด';}catch(e){if(token!==turn)return;host.textContent='—';host.setAttribute('aria-label','โหลดเลขงานตรวจไม่สำเร็จ');document.getElementById('audit-counter-note').textContent='โหลดข้อมูลไม่สำเร็จ';}}
  window.GicAuditCounter={render,latest};window.addEventListener('gic-sign-change',render);window.addEventListener('focus',render);render();
 })();

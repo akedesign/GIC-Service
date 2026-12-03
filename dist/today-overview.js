@@ -14,7 +14,7 @@ window.GicTodayOverview={jobsToday,dateKey,timeLabel};
 const host=document.getElementById('today-overview');if(!host)return;
 const $=id=>document.getElementById(id),el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 let seq=0;const expandedTeams=new Set();
-async function refresh(){
+async function refresh(){if(!window.GicPermissions.canViewDataOverview())return;
  const turn=++seq,day=dateKey();
  $('today-date').textContent=new Intl.DateTimeFormat('th-TH',{timeZone:'Asia/Bangkok',day:'numeric',month:'long',year:'numeric'}).format(new Date(day+'T12:00:00+07:00'));
  try{
