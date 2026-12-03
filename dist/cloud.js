@@ -3,12 +3,20 @@
  'use strict';
  let data={user:null,users:[],cache:{},settingsRevisions:{}};
  const KEY={'gic-service.clients.v1':'clients','gic-service.permissions.v1':'permissions','gic-service.audit-people.v1':'people','gic-service.sign-profiles.v1':'profiles','gic-service.audit-plan-notification-reads.v1':'reads'};
+ let pageGeneration;
  async function api(action,body) {
+  if(action==='commit'||action==='reset-jobs'||(action==='import'&&body.kind==='request')){
+   body={...body,generation:pageGeneration};
+  }
   let response;try{response=await fetch('/api/gic?action='+encodeURIComponent(action),{method:body===undefined?'GET':'POST',credentials:'same-origin',cache:'no-store',headers:body===undefined?{}:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});}catch{throw Error('ติดต่อเซิร์ฟเวอร์ไม่ได้ ข้อมูลยังไม่ได้บันทึก กรุณาตรวจอินเทอร์เน็ตแล้วลองใหม่');}
   const result=await response.json().catch(()=>({error:'เซิร์ฟเวอร์ตอบกลับไม่ถูกต้อง'}));
   if(!response.ok){const e=Error(result.error||'ไม่สามารถบันทึกข้อมูลได้');e.status=response.status;throw e;}return result;
  }
- async function refresh(){data=await api('bootstrap');return data;}
+ async function refresh(){
+  data=await api('bootstrap');
+  pageGeneration??=data.jobGeneration??0;
+  return data;
+ }
  const ready=refresh().catch(e=>{if(e.status===401)return data;throw e;});
  function cacheGet(key){const k=KEY[key];if(!k)throw Error('Unknown central storage key: '+key);const value=data.cache[k];return value===undefined?null:JSON.stringify(value);}
  async function setting(key,value){const result=await api('settings',{key,data:value,expected:data.settingsRevisions[key]||0});data.settingsRevisions[key]=result.revision;await refresh();return result;}

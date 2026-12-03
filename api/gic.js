@@ -39,6 +39,11 @@ export async function state(c,who) {
 }
 async function rows(c) {return (await c.query("SELECT id,payload,revision FROM gic.records WHERE kind='request' ORDER BY id")).rows.map(r=>({...r.payload,_cloudRevision:r.revision}));}
 async function event(c,who,kind,id,type,payload={}) {await c.query('INSERT INTO gic.events(id,entity_kind,entity_id,event_type,actor_id,payload) VALUES($1,$2,$3,$4,$5,$6)',[randomUUID(),kind,String(id),type,who.id,JSON.stringify(payload)]);}
+// A reset reuses human-readable job numbers. Old forms must never write into the new register.
+const jobGeneration=settings=>settings.find(s=>s.key==='job-reset')?.revision||0;
+function checkJobGeneration(expected,current) {
+ if((expected??0)!==current)fail('มีการรีเซ็ตงานจากอีกหน้าต่าง กรุณาโหลดหน้าใหม่ก่อนดำเนินการ',409);
+}
 async function sequence(c,name,prefix,max=9999) {
  const {rows}=await c.query('INSERT INTO gic.sequences(name,value) VALUES($1,1) ON CONFLICT(name) DO UPDATE SET value=gic.sequences.value+1 RETURNING value',[name]);
  if(rows[0].value>max)fail('เลขทะเบียนเต็มแล้ว');return prefix+String(rows[0].value).padStart(4,'0');
@@ -92,6 +97,25 @@ export default async function handler(req,res) {
    });await session(db(),res,result);return res.json({user:result});
   }
   const who=await actor(req);
+  if(action==='reset-jobs') {
+   const result=await transaction(async c=>{
+    const manager=await actor(req,c);
+    if(manager.role!=='Manager')fail('เฉพาะ Manager เท่านั้นที่ Reset ข้อมูลได้',403);
+    if(input.confirmed!==true||!Number.isSafeInteger(input.generation))fail('กรุณายืนยันการล้างงาน');
+    const current=(await c.query("SELECT revision FROM gic.settings WHERE key='job-reset'")).rows[0]?.revision||0;
+    checkJobGeneration(input.generation,current);
+    const removed=await c.query("DELETE FROM gic.records WHERE kind='request'");
+    await c.query("DELETE FROM gic.events WHERE entity_kind='request'");
+    // These two tables hold only job notification reads and request commit results.
+    await c.query('DELETE FROM gic.reads');
+    await c.query('DELETE FROM gic.receipts');
+    await c.query("DELETE FROM gic.sequences WHERE name IN ('request','job')");
+    await c.query(`INSERT INTO gic.settings(key,payload,revision) VALUES('job-reset','{}',1)
+     ON CONFLICT(key) DO UPDATE SET revision=gic.settings.revision+1`);
+    await event(c,manager,'system',String(current+1),'jobs.reset',{removed:removed.rowCount});
+    return {ok:true,generation:current+1};
+   });return res.json(result);
+  }
   if(action==='team-presence'){
    if(who.role!=='Manager')fail('เฉพาะ Manager เท่านั้น',403);
    const result=input.operation==='list'?await teamPresence(db(),who,input):
@@ -134,13 +158,14 @@ export default async function handler(req,res) {
    const clients=P.can('clients','view')||P.can('requests','view')?(await db().query("SELECT payload,revision FROM gic.records WHERE kind='client' ORDER BY id")).rows.map(r=>({...r.payload,_cloudRevision:r.revision})):[];
    const cache={clients,permissions:settings.find(s=>s.key==='permissions')?.payload||null,people:settings.find(s=>s.key==='people')?.payload||[],profiles:{},reads:{[who.id]:Object.fromEntries((await db().query('SELECT notification_id FROM gic.reads WHERE user_id=$1',[who.id])).rows.map(r=>[r.notification_id,true]))}};
    const own=settings.find(s=>s.key==='profile:'+who.id);if(own)cache.profiles[ctx.GicSigningIdentity.name(who)]=own.payload;
-   return res.json({user:who,users:users.map(u=>P.can('users','view')?u:{id:u.id,username:u.username,role:u.role,auditName:u.auditName,avatar:u.avatar,email:u.email}),cache,settingsRevisions:Object.fromEntries(settings.filter(s=>['permissions','people','profile:'+who.id].includes(s.key)).map(s=>[s.key,s.revision]))});
+   return res.json({user:who,jobGeneration:jobGeneration(settings),users:users.map(u=>P.can('users','view')?u:{id:u.id,username:u.username,role:u.role,auditName:u.auditName,avatar:u.avatar,email:u.email}),cache,settingsRevisions:Object.fromEntries(settings.filter(s=>['permissions','people','profile:'+who.id].includes(s.key)).map(s=>[s.key,s.revision]))});
   }
   if(action==='records')return res.json({records:(await rows(db())).map(r=>visible(r,P)).filter(Boolean)});
   if(action==='commit') {
    if(!Array.isArray(input.operations)||input.operations.length>100||!/^[0-9a-f-]{36}$/.test(input.mutationId||''))fail('คำขอบันทึกไม่ถูกต้อง');
    const result=await transaction(async c=>{
-    const u=await actor(req,c),{ctx,P}=await state(c,u);
+    const u=await actor(req,c),{ctx,P,settings}=await state(c,u);
+    checkJobGeneration(input.generation,jobGeneration(settings));
     const receipt=(await c.query('SELECT result FROM gic.receipts WHERE user_id=$1 AND mutation_id=$2',[u.id,input.mutationId])).rows[0];if(receipt)return receipt.result;
     const all=await rows(c),saved=[];
     for(const op of input.operations) {
@@ -254,6 +279,7 @@ export default async function handler(req,res) {
    if(!['client','request'].includes(input.kind)||!input.data?.id||!/^[a-f0-9]{64}$/.test(input.sourceHash||''))fail('ไฟล์นำเข้าไม่ถูกต้อง');
    const result=await transaction(async c=>{
     const u=await actor(req,c);if(u.role!=='Manager')fail('เฉพาะ Manager',403);
+    if(input.kind==='request')checkJobGeneration(input.generation,jobGeneration((await state(c,u)).settings));
     const old=(await c.query('SELECT payload FROM gic.records WHERE kind=$1 AND id=$2',[input.kind,String(input.data.id)])).rows[0];
     if(old){if(old.payload._importSourceHash===input.sourceHash)return {skipped:true};fail('หมายเลข '+input.data.id+' มีอยู่แล้ว ระบบจะไม่เขียนทับข้อมูลเดิม',409);}
     let data=structuredClone(input.data);delete data._cloudRevision;
