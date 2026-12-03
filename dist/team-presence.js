@@ -2,7 +2,7 @@
  const $=id=>document.getElementById(id);
  const panel=$('team-presence');
  const access=()=>window.GicAccounts.current()?.role==='Manager';
- const labels={office:'อยู่สำนักงาน',field:'ออกปฏิบัติงาน',unknown:'ยังไม่บันทึก'};
+ const labels={leave:'ลางาน',office:'อยู่สำนักงาน',field:'ออกปฏิบัติงาน',unknown:'ยังไม่บันทึก'};
  const dayNow=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
  let connection,revision=0;
  function database(){
@@ -23,30 +23,18 @@
   });
  }
  function displayName(person){
-  return String(person.auditName||'').trim()||String(person.username||'').trim();
+  return String(person.username||'').trim();
  }
  function officeTeam(){
   return GicAccounts.list().filter(person=>{
    const name=displayName(person);
    return ['Staff','Admin'].includes(person.role)&&name&&name.toLowerCase()!=='admin'&&
-    String(person.username||'').trim().toLowerCase()!=='admin';
+    String(person.auditName||'').trim().toLowerCase()!=='admin';
   });
  }
  function groupCaption(status){
-  const caption=el('h4',null,'tp-caption');
   const text={office:'อยู่สำนักงาน (สำนักงานใหญ่)',field:'ออกปฏิบัติงาน (ภายนอก)'};
-  const paths={
-   office:'M3 21h18 M5 21V3h10v18 M15 9h4v12 M8 7h1m2 0h1M8 11h1m2 0h1M8 15h1m2 0h1M9 21v-3h2v3',
-   field:'M3 8h18v12H3z M8 8V5h8v3 M3 12q9 5 18 0 M12 13v3'
-  };
-  if(paths[status]){
-   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
-   const path=document.createElementNS(svg.namespaceURI,'path');
-   svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
-   path.setAttribute('d',paths[status]);svg.append(path);caption.append(svg);
-  }
-  caption.append(el('span',text[status]||labels[status]));
-  return caption;
+  return el('h4',text[status]||labels[status],'tp-caption');
  }
  function scheduledDays(records,people,month,today){
   const key=value=>String(window.GicAuditPeople?.fullName(value)||value||'').normalize('NFC').trim().replace(/\s+/g,' ');
@@ -82,7 +70,7 @@
  async function save(id,day,status){
   const db=await database();
   if(!access()||!officeTeam().some(person=>person.id===id))throw Error('สิทธิ์หรือบัญชีพนักงานเปลี่ยนแล้ว');
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||day>dayNow()||!Object.hasOwn(labels,status))throw Error('กรุณาตรวจสอบวันที่และสถานะ');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||day>dayNow()||!['office','field','unknown'].includes(status))throw Error('กรุณาตรวจสอบวันที่และสถานะ');
   await new Promise((resolve,reject)=>{
    const tx=db.transaction('days','readwrite'),store=tx.objectStore('days');
    if(status==='unknown')store.delete([day,id]);
@@ -96,7 +84,7 @@
  }
  function clear(){
   $('tp-roster').replaceChildren();$('tp-rows').replaceChildren();
-  $('tp-office').textContent=$('tp-field').textContent='0';$('tp-message').textContent='';
+  $('tp-leave').textContent=$('tp-office').textContent=$('tp-field').textContent='0';$('tp-message').textContent='';
  }
  async function refresh(){
   const turn=++revision;
@@ -108,17 +96,25 @@
   const day=date.value,period=month.value;
   try{
    const people=officeTeam();
-   const [daily,manualMonth,jobs]=await Promise.all([records(day,day),records(period+'-01',period+'-31'),GicSigning.all()]);
+   const [daily,manualMonth,jobs,leaves]=await Promise.all([records(day,day),records(period+'-01',period+'-31'),GicSigning.all(),GicLeave.list('team')]);
    if(turn!==revision||!access())return;
    clear();
    $('tp-total').textContent='พนักงานสำนักงาน '+people.length+' คน';
    const today=dayNow(),dayMonth=day.slice(0,7);
    const schedule=scheduledDays(jobs,people,period,today);
    const assigned=(period===dayMonth?schedule:scheduledDays(jobs,people,dayMonth,today)).get(day)||new Set();
-   const monthly=monthTotals(schedule,manualMonth);
+   const leaveToday=new Map(leaves.filter(row=>row.start<=day&&row.end>=day).map(row=>[row.userId,row.type]));
+   const absentDays=[];
+   const last=new Date(Date.UTC(Number(period.slice(0,4)),Number(period.slice(5)),0)).getUTCDate();
+   for(let n=1;n<=last;n++){
+    const date=period+'-'+String(n).padStart(2,'0');
+    if(date>today)break;
+    for(const row of leaves)if(row.start<=date&&row.end>=date)absentDays.push({id:row.userId,day:date,status:row.type});
+   }
+   const monthly=monthTotals(schedule,[...manualMonth,...absentDays]);
    const overrides=new Map(daily.map(row=>[row.id,row.status]));
-   const states=new Map(people.map(p=>[p.id,overrides.get(p.id)||(assigned.has(p.id)?'field':'unknown')]));
-   for(const status of ['office','field','unknown']){
+   const states=new Map(people.map(p=>[p.id,leaveToday.has(p.id)?'leave':overrides.get(p.id)||(assigned.has(p.id)?'field':'unknown')]));
+   for(const status of ['office','field','leave','unknown']){
     const group=people.filter(p=>(states.get(p.id)||'unknown')===status);
     if(status!=='unknown')$('tp-'+status).textContent=group.length;
     if(!group.length)continue;
@@ -135,25 +131,28 @@
       try{await save(person.id,day,select.value);await refresh();}
       catch(error){select.value=overrides.get(person.id)||'unknown';select.disabled=false;$('tp-message').textContent=error.message;}
      };
-     card.append(portrait(person),el('strong',name),select);if(assigned.has(person.id)&&!overrides.has(person.id))card.append(el('small','อัตโนมัติจาก Job Calendar'));list.append(card);
+     card.append(portrait(person),el('span',name,'tp-username'));
+     if(status==='leave')card.append(el('span',GicLeave.types[leaveToday.get(person.id)],'leave-badge '+leaveToday.get(person.id)));
+     else card.append(select);
+     if(status!=='leave'&&assigned.has(person.id)&&!overrides.has(person.id))card.append(el('small','อัตโนมัติจาก Job Calendar'));list.append(card);
     }
     $('tp-roster').append(section);
    }
    for(const person of people){
-    const days=monthly.filter(r=>r.id===person.id),office=days.filter(r=>r.status==='office').length,field=days.length-office;
+    const days=monthly.filter(r=>r.id===person.id),office=days.filter(r=>r.status==='office').length,field=days.filter(r=>r.status==='field').length;
+    const sick=days.filter(r=>r.status==='sick').length,personal=days.filter(r=>r.status==='personal').length,worked=office+field;
     const row=el('tr'),who=el('td'),name=el('div',null,'tp-name');
-    const identity=el('div',null,'tp-identity');identity.append(el('strong',displayName(person)));
-    name.append(portrait(person),identity);who.append(name);
+    name.append(portrait(person),el('span',displayName(person),'tp-username'));who.append(name);
     const graph=el('td'),bar=el('div',null,'tp-bar'),fill=el('span');
-    if(days.length){bar.classList.add('recorded');fill.style.width=(100*office/days.length)+'%';}
-    bar.setAttribute('aria-hidden','true');bar.append(fill);if(days.length)graph.append(bar);else graph.append(el('small','ยังไม่มีข้อมูล','tp-no-data'));
-    row.append(who,el('td',office+' วัน'),el('td',field+' วัน'),el('td',days.length+' วัน'),graph);$('tp-rows').append(row);
+    if(worked){bar.classList.add('recorded');fill.style.width=(100*office/worked)+'%';}
+    bar.setAttribute('aria-hidden','true');bar.append(fill);if(worked)graph.append(bar);else graph.append(el('small',days.length?'ไม่มีวันทำงานที่บันทึก':'ยังไม่มีข้อมูล','tp-no-data'));
+    row.append(who,el('td',office+' วัน'),el('td',field+' วัน'),el('td',sick+' วัน'),el('td',personal+' วัน'),el('td',days.length+' วัน'),graph);$('tp-rows').append(row);
    }
    if(!people.length)$('tp-message').textContent='ยังไม่มีบัญชี Staff หรือ Admin ในระบบ';
   }catch(error){if(turn===revision){clear();$('tp-message').textContent='โหลดข้อมูลไม่ได้ · '+error.message;}}
  }
  $('tp-date').onchange=refresh;$('tp-month').onchange=refresh;
- window.addEventListener('gic-sign-change',refresh);
+ window.addEventListener('gic-leave-change',refresh);window.addEventListener('gic-sign-change',refresh);
  window.addEventListener('focus',refresh);window.addEventListener('storage',refresh);
  new MutationObserver(()=>{if(!$('dashboard-content').hidden)refresh();}).observe($('dashboard-content'),{attributes:true,attributeFilter:['hidden']});
  let lastToday=dayNow();

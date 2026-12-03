@@ -1,0 +1,27 @@
+#leave-page{--leave-surface:#fff;--leave-line:#d7e0e8;--leave-muted:#526574;color:inherit}
+html[data-theme=dark] #leave-page{--leave-surface:#203240;--leave-line:#496071;--leave-muted:#c3d0db}
+.leave-layout{display:grid;grid-template-columns:minmax(300px,0.85fr) minmax(300px,1.15fr);gap:20px;align-items:start}
+.leave-layout>section{min-width:0;padding:clamp(16px,2vw,28px);border:1px solid var(--leave-line);border-radius:20px;background:var(--leave-surface)}
+.leave-layout h2{font-size:22px;margin:0 0 18px}
+#leave-form,.leave-dates{display:grid;gap:14px}.leave-dates{grid-template-columns:1fr 1fr}
+#leave-form label{display:grid;gap:6px;min-width:0}
+#leave-form :is(input,select,textarea){width:100%;box-sizing:border-box;min-width:0;padding:10px 12px;border:1px solid var(--leave-line);border-radius:10px;font:inherit;color:inherit;background:var(--leave-surface)}
+#leave-form textarea{resize:vertical}
+#leave-save{justify-self:start;padding:10px 20px;border:0;border-radius:10px;background:#233c4d;color:#ffda85;font:inherit;cursor:pointer}
+#leave-message{margin:0;color:var(--leave-muted)}
+#leave-history{list-style:none;margin:0;padding:0}
+#leave-history li{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 0;border-bottom:1px solid var(--leave-line)}
+#leave-history li:first-child{padding-top:0}#leave-history li:last-child{border-bottom:0}
+#leave-history li>div{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
+#leave-history small{width:100%;color:var(--leave-muted);overflow-wrap:anywhere}
+#leave-history button{background:transparent;color:var(--leave-muted);border:1px solid var(--leave-line);border-radius:9px;padding:6px 10px;font:inherit;cursor:pointer}
+.leave-badge{display:inline-block;border-radius:8px;padding:3px 9px;font-size:14px;color:#573665;background:#eee2f6}
+.leave-badge.personal{color:#305574;background:#deecf8}
+#team-presence .tp-counts>.tp-leave-count{background:#eee2f6;color:#573665}
+#team-presence .leave .tp-person img{border-color:#956bab}
+#team-presence .tp-monthly table{min-width:830px}
+#team-presence .tp-monthly tr>:first-child{width:27%}
+#team-presence .tp-monthly tr>:last-child{width:19%}
+#team-presence .tp-monthly tr>:not(:first-child):not(:last-child){width:10.8%}
+@media(max-width:760px){.leave-layout{grid-template-columns:1fr}}
+@media(max-width:380px){.leave-dates{grid-template-columns:1fr}}

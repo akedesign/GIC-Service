@@ -15,7 +15,7 @@ function model(records,month,roster=[],query=''){
 }
 window.GicJobCalendar={model};
 const root=document.getElementById('job-calendar-content');if(!root)return;
-const $=id=>document.getElementById(id),month=$('jc-month'),search=$('jc-search'),scroll=$('jc-scroll');let data=[],sequence=0;
+const $=id=>document.getElementById(id),month=$('jc-month'),search=$('jc-search'),scroll=$('jc-scroll');let data=[],leaveRows=[],sequence=0;
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());month.value=today().slice(0,7);
 function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
 function star(){const n=el("span","*","jc-name-only-star");n.title="มีชื่อในทีม แต่ไม่ได้ออกไซต์งานจริง";n.setAttribute("aria-label",n.title);return n;}
@@ -66,10 +66,26 @@ function openDetails(j,opener){
 }
 function goDay(day){const cell=root.querySelector('[data-calendar-day="'+day+'"]');if(cell)scroll.scrollTo({left:Math.max(0,cell.offsetLeft-(root.querySelector('.jc-person')?.offsetWidth||240)),behavior:'smooth'});}
 function render(){if(!/^\d{4}-\d{2}$/.test(month.value))return;const contacts=window.GicAccounts?.auditContacts?.()||[],roster=[...(window.GicAuditPeople?.names||[]),...contacts.map(p=>p.name)];const view=model(data,month.value,roster,search.value),[y,m]=month.value.split('-').map(Number);$('jc-month-title').textContent=new Intl.DateTimeFormat('th-TH',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(Date.UTC(y,m-1,1)));$('jc-count').textContent=view.count+' งานที่ยืนยันแล้ว';$('jc-message').textContent=view.invalid?'มี '+view.invalid+' งานที่วันที่ตรวจไม่ครบหรือไม่ถูกต้อง กรุณาตรวจสอบ Audit Job':view.count?'':'ยังไม่มี Audit Job ที่ยืนยันแล้วตรงกับเดือนหรือการค้นหานี้';
+ const monthEnd=month.value+'-'+view.days;
+ const leaveByPerson=new Map();
+ const query=search.value.trim().toLocaleLowerCase();
+ for(const entry of leaveRows){
+  if(entry.start>monthEnd||entry.end<month.value+'-01')continue;
+  const name=canonical(entry.auditName||entry.username);
+  if(query&&![name,entry.username,GicLeave.types[entry.type]].join(' ').toLocaleLowerCase().includes(query))continue;
+  if(!leaveByPerson.has(name))leaveByPerson.set(name,[]);
+  leaveByPerson.get(name).push(entry);
+  if(!view.people.some(person=>person.name===name))view.people.push({name,jobs:[]});
+ }
+ if(leaveByPerson.size&&!view.count&&!view.invalid)$('jc-message').textContent='';
  const table=$('jc-table'),thead=el('thead'),hr=el('tr'),head=el('th','ผู้ตรวจประเมิน','jc-person');head.scope='col';hr.append(head);const ruler=$('jc-ruler');ruler.replaceChildren();
  for(let day=1;day<=view.days;day++){const date=new Date(Date.UTC(y,m-1,day)),iso=month.value+'-'+String(day).padStart(2,'0'),weekend=[0,6].includes(date.getUTCDay());const th=el('th',undefined,(weekend?'jc-weekend ':'')+(iso===today()?'jc-today':''));th.scope='col';th.dataset.calendarDay=String(day);th.append(el('strong',String(day)),el('span',new Intl.DateTimeFormat('th-TH',{weekday:'long',timeZone:'UTC'}).format(date)));hr.append(th);const button=el('button',String(day),iso===today()?'jc-date-today':'');button.type='button';button.setAttribute('aria-label','ดูวันที่ '+day);button.onclick=()=>goDay(day);ruler.append(button);}
- thead.append(hr);const body=el('tbody');for(const person of view.people){const tr=el('tr'),label=el('th',undefined,'jc-person');label.scope='row';label.append(personLabel(person.name,contacts));tr.append(label);for(let day=1;day<=view.days;day++){const date=new Date(Date.UTC(y,m-1,day)),td=el('td',undefined,[0,6].includes(date.getUTCDay())?'jc-weekend':'');for(const j of person.jobs.filter(j=>day>=j.firstDay&&day<=j.lastDay)){const color=j.roles.includes('LA')?'lead':j.roles.includes('PA')?'trainee':'auditor';const card=el('button',undefined,'jc-job jc-'+color);card.type='button';card.setAttribute('aria-haspopup','dialog');card.setAttribute('aria-controls','jc-details');card.setAttribute('aria-label','ดูรายละเอียดงาน '+j.number+' '+j.company);card.onclick=()=>openDetails(j,card);card.append(el('strong',j.number),el('span',(j.standards||[]).join(' / '),'jc-standard'));const badges=el('div',undefined,'jc-badges');badges.append(el('span',(j.auditTypes||[]).map(t=>t==='surveillance'?'Sur.'+(j.surveillanceVisit||''):t==='other'?(j.otherAuditType||'Other'):(types[t]||t)).join(' / ')||'—'),el('b',j.roles.join(' / ')));card.append(badges);if(j.mode==='timed'&&j.startTime)card.append(el('small',j.startTime+(j.endTime?'–'+j.endTime:'')));card.title=[j.company,j.number,(j.standards||[]).join(' / '),j.startDate+' – '+j.endDate,j.roles.join(' / ')].join('\n');td.append(card);}tr.append(td);}body.append(tr);}if(!view.people.length){const tr=el('tr'),td=el('td','ไม่พบผู้ตรวจประเมิน');td.colSpan=view.days+1;tr.append(td);body.append(tr);}table.replaceChildren(thead,body);}
-async function refresh(){const turn=++sequence;try{const rows=await GicSigning.all();if(turn!==sequence)return;data=rows;render();}catch(e){if(turn===sequence){data=[];$('jc-table').replaceChildren();$('jc-count').textContent='';$('jc-message').textContent='โหลดปฏิทินไม่สำเร็จ: '+e.message;}}}
+ thead.append(hr);const body=el('tbody');for(const person of view.people){const tr=el('tr'),label=el('th',undefined,'jc-person');label.scope='row';label.append(personLabel(person.name,contacts));tr.append(label);for(let day=1;day<=view.days;day++){const date=new Date(Date.UTC(y,m-1,day)),td=el('td',undefined,[0,6].includes(date.getUTCDay())?'jc-weekend':'');const iso=month.value+'-'+String(day).padStart(2,'0');
+ for(const entry of leaveByPerson.get(person.name)||[]){
+  if(iso>=entry.start&&iso<=entry.end)td.append(el('span',GicLeave.types[entry.type],'leave-badge '+entry.type));
+ }
+ for(const j of person.jobs.filter(j=>day>=j.firstDay&&day<=j.lastDay)){const color=j.roles.includes('LA')?'lead':j.roles.includes('PA')?'trainee':'auditor';const card=el('button',undefined,'jc-job jc-'+color);card.type='button';card.setAttribute('aria-haspopup','dialog');card.setAttribute('aria-controls','jc-details');card.setAttribute('aria-label','ดูรายละเอียดงาน '+j.number+' '+j.company);card.onclick=()=>openDetails(j,card);card.append(el('strong',j.number),el('span',(j.standards||[]).join(' / '),'jc-standard'));const badges=el('div',undefined,'jc-badges');badges.append(el('span',(j.auditTypes||[]).map(t=>t==='surveillance'?'Sur.'+(j.surveillanceVisit||''):t==='other'?(j.otherAuditType||'Other'):(types[t]||t)).join(' / ')||'—'),el('b',j.roles.join(' / ')));card.append(badges);if(j.mode==='timed'&&j.startTime)card.append(el('small',j.startTime+(j.endTime?'–'+j.endTime:'')));card.title=[j.company,j.number,(j.standards||[]).join(' / '),j.startDate+' – '+j.endDate,j.roles.join(' / ')].join('\n');td.append(card);}tr.append(td);}body.append(tr);}if(!view.people.length){const tr=el('tr'),td=el('td','ไม่พบผู้ตรวจประเมิน');td.colSpan=view.days+1;tr.append(td);body.append(tr);}table.replaceChildren(thead,body);}
+async function refresh(){const turn=++sequence;try{const [rows,absences]=await Promise.all([GicSigning.all(),window.GicLeave?.internal()?GicLeave.list('team'):[]]);if(turn!==sequence)return;data=rows;leaveRows=absences;render();}catch(e){if(turn===sequence){data=[];leaveRows=[];$('jc-table').replaceChildren();$('jc-count').textContent='';$('jc-message').textContent='โหลดปฏิทินไม่สำเร็จ: '+e.message;}}}
 function shift(delta){const [y,m]=month.value.split('-').map(Number),d=new Date(Date.UTC(y,m-1+delta,1));month.value=d.toISOString().slice(0,7);render();scroll.scrollLeft=0;}
 $('jc-prev').onclick=()=>shift(-1);$('jc-next').onclick=()=>shift(1);$('jc-today').onclick=()=>{month.value=today().slice(0,7);render();goDay(Number(today().slice(-2)));};month.onchange=()=>{if(!month.value)month.value=today().slice(0,7);render();scroll.scrollLeft=0;};search.oninput=render;
 const picker=$('jc-month-picker'),trigger=$('jc-month-trigger'),grid=$('jc-month-grid');let pickerMonth=month.value,selectedDate=today();
@@ -95,5 +111,5 @@ $('jc-month-select').addEventListener('keydown',e=>{if(e.key==='Escape'&&!picker
 $('jc-month-select').addEventListener('focusout',e=>{if(e.relatedTarget&&!$('jc-month-select').contains(e.relatedTarget))closePicker();});
 
 window.addEventListener('storage',e=>{if(e.key==='gic-service.users.v1'&&!root.hidden)render();});
-window.refreshJobCalendar=refresh;window.addEventListener('gic-sign-change',()=>{if(!root.hidden)refresh();});window.addEventListener('focus',()=>{if(!root.hidden)refresh();});
+window.addEventListener('gic-leave-change',()=>{if(!root.hidden)refresh();});window.refreshJobCalendar=refresh;window.addEventListener('gic-sign-change',()=>{if(!root.hidden)refresh();});window.addEventListener('focus',()=>{if(!root.hidden)refresh();});
 })();

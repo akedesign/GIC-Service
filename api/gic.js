@@ -1,3 +1,4 @@
+import {changeLeave} from '../dist/leave-rules.mjs';
 import {randomBytes,randomUUID,createHash,pbkdf2Sync,timingSafeEqual} from 'node:crypto';
 import {Readable} from 'node:stream';
 import {head,get} from '@vercel/blob';
@@ -31,7 +32,7 @@ async function rate(req,key) {
  if(rows[0].count>30)fail('ลองเข้าสู่ระบบหลายครั้ง กรุณารอ 15 นาที',429);
 }
 export async function state(c,who) {
- const settings=(await c.query('SELECT key,payload,revision FROM gic.settings')).rows;
+ const settings=(await c.query("SELECT key,payload,revision FROM gic.settings WHERE key NOT LIKE 'leave:%'")).rows;
  const config=settings.find(x=>x.key==='permissions')?.payload;
  const ctx=context(who,config); return {settings,ctx,P:ctx.GicPermissions};
 }
@@ -90,6 +91,32 @@ export default async function handler(req,res) {
    });await session(db(),res,result);return res.json({user:result});
   }
   const who=await actor(req); const {settings,ctx,P}=await state(db(),who);
+  if(action==='leave') {
+   const internal=user=>['Manager','Admin','Staff'].includes(user.role);
+   if(!internal(who))fail('สำหรับพนักงานภายในเท่านั้น',403);
+   if(input.operation==='list'){
+    const team=input.scope==='team';
+    if(team&&who.role!=='Manager'&&!P.can('jobs'))fail('ไม่มีสิทธิ์ดูปฏิทินทีม',403);
+    const result=await db().query(`SELECT u.id,u.username,u.profile,s.payload FROM gic.users u
+      JOIN gic.settings s ON s.key='leave:'||u.id::text
+      WHERE ($1::boolean OR u.id=$2) AND u.role IN ('Manager','Admin','Staff')`,[team,who.id]);
+    return res.json({rows:result.rows.flatMap(u=>u.payload.map(({note,...row})=>({
+     ...row,userId:u.id,username:u.username,auditName:u.profile?.auditName||'',...(team?{}:{note})
+    })))});
+   }
+   await transaction(async c=>{
+    const user=await actor(req,c);
+    if(!internal(user))fail('สำหรับพนักงานภายในเท่านั้น',403);
+    const key='leave:'+user.id;
+    const old=(await c.query('SELECT payload FROM gic.settings WHERE key=$1',[key])).rows[0]?.payload||[];
+    let next;
+    try{next=changeLeave(old,input);}catch(e){fail(e.message,400);}
+    await c.query(`INSERT INTO gic.settings(key,payload,revision) VALUES($1,$2,1)
+     ON CONFLICT(key) DO UPDATE SET payload=EXCLUDED.payload,revision=gic.settings.revision+1`,[key,JSON.stringify(next)]);
+    await event(c,user,'leave',input.operation==='cancel'?input.id:next.at(-1).id,'leave.'+input.operation);
+   });
+   return res.json({ok:true});
+  }
   if(action==='logout') {
    const token=(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('gic_session='))?.slice(12);
    await db().query('DELETE FROM gic.sessions WHERE token_hash=$1',[digest(token)]);res.setHeader('Set-Cookie','gic_session=; Path=/; HttpOnly; SameSite=Strict; Secure; Max-Age=0');return res.json({ok:true});
