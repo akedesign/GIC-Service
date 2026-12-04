@@ -23,9 +23,11 @@ test('registry and overview count six mutually exclusive states across all pages
  const dom=new JSDOM(readFileSync('dist/dashboard.html','utf8'),{runScripts:'outside-only',url:'https://example.test/dashboard.html'}),w=dom.window;
  const rows=['pending','active','suspended','cancelled','revoked','cancel-job','active','active','active','active','active','active'].map((key,i)=>({id:'27'+String(i+1).padStart(4,'0'),company:'Client '+i,address:'Bangkok',status:key==='cancel-job'?'cancelled':key,jobCancelled:key==='cancel-job'}));
  w.GicCloud={cacheGet:()=>JSON.stringify(rows)};
+ w.GicPermissions={canViewDataOverview:()=>true};
+ w.GicSigning={all:async()=>[]};
  w.eval(readFileSync('dist/client-history.js','utf8'));
  const source=readFileSync('dist/dashboard.js','utf8');w.eval(source.slice(0,source.indexOf('function showPage(')));
- w.eval(readFileSync('dist/data-overview.js','utf8'));await w.renderClients();
+ w.eval(readFileSync('dist/data-overview.js','utf8'));await w.renderClients();await w.GicDataOverview.render();
  assert.equal(w.document.querySelectorAll('.client-stats .client-stat').length,6);
  for(const key of Object.keys(w.GicClientHistory.labels)){
   const expected=key==='active'?7:1;
@@ -34,7 +36,7 @@ test('registry and overview count six mutually exclusive states across all pages
  }
  const menus=w.document.querySelectorAll('.client-status-menu');assert.equal(menus.length,10);
  for(const menu of menus){assert.equal(menu.querySelectorAll('button').length,6);assert.equal(menu.querySelectorAll('[aria-pressed="true"]').length,1);}
- rows[0].status='suspended';await w.renderClients();
+ rows[0].status='suspended';await w.renderClients();await w.GicDataOverview.render();
  assert.equal(w.document.getElementById('pending-client-count').textContent,'0');
  assert.equal(w.document.getElementById('suspended-client-count').textContent,'2');
  assert.equal(w.document.getElementById('overview-total').textContent,'12');

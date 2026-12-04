@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs';
 import {randomUUID,randomBytes} from 'node:crypto';
 import assert from 'node:assert/strict';
-import {upload} from '@vercel/blob/client';
+import {upload} from '../../frontend/blob-client.mjs';
 const root='/workspace/scratch/f67eb98594d1/',s=JSON.parse(readFileSync(root+'gic-test-session.json')),creds=JSON.parse(readFileSync(root+'gic-test-credentials.json'));
 const base=s.url,originalFetch=globalThis.fetch;
 const cookie=Object.entries(s.cookies).map(([k,v])=>k+'='+v).join('; '),bypass=Object.entries(s.cookies).filter(([k])=>k!=='gic_session').map(([k,v])=>k+'='+v).join('; ');

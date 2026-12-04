@@ -2,7 +2,7 @@
 
 Vercel serves the existing static interface plus authenticated Node API functions.
 Neon PostgreSQL stores users, sessions, customers, requests/jobs/documents, read
-receipts, and lifecycle events in the `gic` schema. Private Vercel Blob holds
+receipts, and lifecycle events in the `gic` schema. Private Cloudflare R2 holds
 uploaded files. Existing `neon_auth` tables are not changed.
 
 ## Environments
@@ -11,10 +11,14 @@ uploaded files. Existing `neon_auth` tables are not changed.
 - Neon project: `empty-surf-50522120`, Singapore, existing Vercel Marketplace plan.
 - Production branch: `br-round-thunder-az6dxx8d`.
 - Isolated test branch: `br-crimson-dawn-azdwz4tj`.
-- Private Blob: `store_AHW15lVCebIjFiGj`, Singapore.
+- Private file storage: Cloudflare R2 (private bucket, S3 API via SigV4).
 - `DATABASE_URL` is an encrypted Vercel environment variable, with the test URL
-  scoped to preview branch `work/neon-shared-storage`. `BLOB_READ_WRITE_TOKEN`
-  is injected by the store connection. Neither is bundled into the browser.
+  scoped to preview branch `work/neon-shared-storage`.
+- Required R2 environment variables in Vercel: `R2_ACCOUNT_ID` (or `R2_ENDPOINT`),
+  `R2_BUCKET`, `R2_ACCESS_KEY_ID`, and `R2_SECRET_ACCESS_KEY`. None are bundled
+  into the browser.
+- Configure R2 Bucket CORS to allow `PUT` and header `content-type` from the
+  production origin (e.g. `https://gic-service.vercel.app`).
 
 ## Bootstrap and sessions
 
@@ -51,11 +55,13 @@ and metadata fields. Only the current recipient can mark an Audit Plan notice re
 
 ## Files
 
-The server reserves a private pathname for the authenticated uploader. A short-
-lived client upload token permits that path and bounded size only. The browser
-uploads directly to private Blob, avoiding the Vercel Function body limit. The
-completion endpoint checks the stored size before the file reference can be saved.
-Downloads are streamed by `/api/gic?action=file&id=...` after checking that a
+The server reserves a private object key for the authenticated uploader in
+`gic.files`. `/api/upload` issues a short-lived (15 min) AWS SigV4 presigned
+`PUT` URL locked to that exact key, `Content-Type`, and `Content-Length`. The
+browser uploads directly to private Cloudflare R2, avoiding the Vercel Function
+body limit. The completion endpoint issues a signed `HEAD` to R2 and checks the
+stored size before the file reference can be saved. Downloads are streamed by
+`/api/gic?action=file&id=...` using a signed `GET` after checking that a
 currently visible record references that file. Removing a document reference
 revokes access through the app. Physical orphan cleanup is not automatic in this
 release; this preserves evidence on failed saves and should be scheduled after a

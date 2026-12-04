@@ -8,6 +8,7 @@
 /dist/.openai/
 next-env.d.ts
 /.env*
+/.vercel/
 /dist/blob-client.js
 
 # PDF viewer assets are reproduced from the pinned npm dependency.

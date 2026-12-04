@@ -2,12 +2,15 @@ import {teamPresence} from '../backend/team-presence.mjs';
 import {changeLeave} from '../dist/leave-rules.mjs';
 import {randomBytes,randomUUID,createHash,pbkdf2Sync,timingSafeEqual} from 'node:crypto';
 import {Readable} from 'node:stream';
-import {head,get} from '@vercel/blob';
+import {pipeline} from 'node:stream/promises';
+import {headObject,getObject} from '../backend/r2.mjs';
 import {assignmentNotificationIds} from '../backend/assignment-notifications.mjs';
 import {db,transaction} from '../backend/db.mjs';
 import {context,visible,mergeVisible,validateMutation,same,refs,fail} from '../backend/policy.mjs';
 export const digest=v=>createHash('sha256').update(String(v)).digest('hex');
+export const isUuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 const hash=(password,salt)=>pbkdf2Sync(password,salt,210000,32,'sha256').toString('hex');
+const validHash=(password,salt,expected)=>{const actual=Buffer.from(hash(password,salt),'hex'),target=Buffer.from(String(expected||''),'hex');return actual.length===target.length&&timingSafeEqual(actual,target);};
 const validPassword=p=>{if(typeof p!=='string'||p.length<10||p.length>128)fail('รหัสผ่านต้องมี 10–128 ตัวอักษร');};
 const publicUser=u=>({id:u.id,username:u.username,role:u.role,createdAt:u.created_at,...u.profile});
 export function checkOrigin(req) {
@@ -28,7 +31,7 @@ async function session(c,res,user) {
  res.setHeader('Set-Cookie',`gic_session=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=43200${process.env.GIC_LOCAL_TEST==='1'?'':'; Secure'}`);
 }
 async function rate(req,key) {
- const ip=String(req.headers['x-forwarded-for']||'local').split(',')[0];
+ const ip=String(req.headers['x-forwarded-for']||'local').split(',')[0].trim();
  const {rows}=await db().query("INSERT INTO gic.rate_limits(key,count,expires_at) VALUES($1,1,now()+interval '15 minutes') ON CONFLICT(key) DO UPDATE SET count=CASE WHEN gic.rate_limits.expires_at<now() THEN 1 ELSE gic.rate_limits.count+1 END,expires_at=CASE WHEN gic.rate_limits.expires_at<now() THEN now()+interval '15 minutes' ELSE gic.rate_limits.expires_at END RETURNING count",[digest(ip+':'+key)]);
  if(rows[0].count>30)fail('ลองเข้าสู่ระบบหลายครั้ง กรุณารอ 15 นาที',429);
 }
@@ -55,6 +58,7 @@ function replaceExact(value,from,to) {
 async function validateFiles(c,who,before,after) {
  const previous=refs(before),ids=[...refs(after)];
  if(!ids.length)return;
+ if(ids.some(id=>!isUuid(id)))fail('ไม่มีสิทธิ์ใช้ไฟล์นี้ หรืออัปโหลดยังไม่สำเร็จ',403);
  const found=(await c.query('SELECT id,owner_id,verified FROM gic.files WHERE id=ANY($1::uuid[])',[ids])).rows;
  for(const id of ids){const file=found.find(f=>f.id===id);if(!file?.verified||!previous.has(id)&&file.owner_id!==who.id)fail('ไม่มีสิทธิ์ใช้ไฟล์นี้ หรืออัปโหลดยังไม่สำเร็จ',403);}
 }
@@ -81,8 +85,8 @@ export default async function handler(req,res) {
    await rate(req,'login');const username=String(input.username||'').trim().toLowerCase();const password=String(input.password||'');
    if(password.length>128)fail('Username หรือ Password ไม่ถูกต้อง',401);
    const u=(await db().query('SELECT * FROM gic.users WHERE lower(username)=$1 AND NOT disabled',[username])).rows[0];
-   const check=hash(password,u?.salt||'invalid-salt');
-   if(!u||!timingSafeEqual(Buffer.from(check,'hex'),Buffer.from(u.password_hash,'hex')))fail('Username หรือ Password ไม่ถูกต้อง',401);
+   const ok=validHash(password,u?.salt||'invalid-salt',u?.password_hash);
+   if(!u||!ok)fail('Username หรือ Password ไม่ถูกต้อง',401);
    await session(db(),res,u);return res.json({user:publicUser(u)});
   }
   if(action==='setup') {
@@ -151,7 +155,7 @@ export default async function handler(req,res) {
   }
   if(action==='logout') {
    const token=(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('gic_session='))?.slice(12);
-   await db().query('DELETE FROM gic.sessions WHERE token_hash=$1',[digest(token)]);res.setHeader('Set-Cookie','gic_session=; Path=/; HttpOnly; SameSite=Strict; Secure; Max-Age=0');return res.json({ok:true});
+   await db().query('DELETE FROM gic.sessions WHERE token_hash=$1',[digest(token)]);res.setHeader('Set-Cookie',`gic_session=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0${process.env.GIC_LOCAL_TEST==='1'?'':'; Secure'}`);return res.json({ok:true});
   }
   if(action==='bootstrap') {
    const users=(await db().query('SELECT * FROM gic.users WHERE NOT disabled ORDER BY created_at')).rows.map(publicUser);
@@ -183,7 +187,11 @@ export default async function handler(req,res) {
      if(before)next=mergeVisible(before,shown,next);
      const now=new Date().toISOString();
      if(!before) {
-      if(next.kind==='impartiality-meeting'){next.id=next.id||randomUUID();}
+      if(next.kind==='impartiality-meeting'){
+       if(next.id!==undefined&&!/^impartiality-meeting:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(next.id)))fail('รหัสเอกสารประชุมไม่ถูกต้อง');
+       next.id=next.id||'impartiality-meeting:'+randomUUID();
+       if(all.some(r=>String(r.id)===String(next.id)))fail('หมายเลขรายการนี้มีอยู่แล้ว',409);
+      }
       else {const old=next.id;next.id=await sequence(c,'request','27');next=replaceExact(next,old,next.id);}
       next.createdAt=now;next.createdById=u.id;
      }else {next.createdAt=before.createdAt;next.createdById=before.createdById;}
@@ -229,7 +237,8 @@ export default async function handler(req,res) {
      next=ctx.GicJobHistory.capture(before||{},next,u,now);
      next.jobHistory=next.jobHistory?.map((e,i)=>i>=(before?.jobHistory||[]).length?{...e,clockSource:'server'}:e);
      const revision=(before?before._cloudRevision:0)+1;
-     await c.query("INSERT INTO gic.records(kind,id,payload,revision) VALUES('request',$1,$2,$3) ON CONFLICT(kind,id) DO UPDATE SET payload=EXCLUDED.payload,revision=EXCLUDED.revision,updated_at=now()",[String(next.id),JSON.stringify(next),revision]);
+     if(!before)await c.query("INSERT INTO gic.records(kind,id,payload,revision) VALUES('request',$1,$2,$3)",[String(next.id),JSON.stringify(next),revision]);
+     else await c.query("UPDATE gic.records SET payload=$2,revision=$3,updated_at=now() WHERE kind='request' AND id=$1",[String(next.id),JSON.stringify(next),revision]);
      await event(c,u,'request',next.id,before?'request.updated':'request.created',{revision,jobHistory:next.jobHistory.slice((before?.jobHistory||[]).length)});
      const result=visible({...next,_cloudRevision:revision},P);saved.push(result);
      const ix=all.findIndex(r=>r.id===next.id);if(ix>=0)all.splice(ix,1);all.push({...next,_cloudRevision:revision});
@@ -302,13 +311,15 @@ export default async function handler(req,res) {
    });return res.json(result);
   }
   if(action==='user') {
+   if(input.operation==='password')await rate(req,'password');
    await transaction(async c=>{
     const u=await actor(req,c),{P}=await state(c,u);const list=(await c.query('SELECT * FROM gic.users WHERE NOT disabled')).rows;
     const old=input.id?list.find(x=>x.id===input.id):null;if(input.id&&!old)fail('ไม่พบผู้ใช้',404);
     const self=old?.id===u.id;
     if(!['password','avatar'].includes(input.operation)||!self)P.assert('users',old?'edit':'create');
     if(input.operation==='password') {
-     if(!self||hash(String(input.oldPassword||''),old.salt)!==old.password_hash)fail('รหัสผ่านปัจจุบันไม่ถูกต้อง',403);
+     const oldPassword=String(input.oldPassword||'');
+     if(!self||oldPassword.length>128||!validHash(oldPassword,old.salt,old.password_hash))fail('รหัสผ่านปัจจุบันไม่ถูกต้อง',403);
      validPassword(input.password);const salt=randomBytes(16).toString('hex');await c.query('UPDATE gic.users SET password_hash=$1,salt=$2 WHERE id=$3',[hash(input.password,salt),salt,u.id]);
      await c.query('DELETE FROM gic.sessions WHERE user_id=$1',[u.id]);return;
     }
@@ -336,27 +347,32 @@ export default async function handler(req,res) {
   }
   if(action==='file-init') {
    if(!['requests','pack','impartiality','nc'].some(m=>P.can(m,'edit')||P.can(m,'create')))fail('ไม่มีสิทธิ์อัปโหลด',403);
-   const name=String(input.name||'file').slice(0,180),size=Number(input.size),mime=String(input.type||'application/octet-stream');
+   const name=String(input.name||'file').slice(0,180),size=Number(input.size);
+   const rawMime=String(input.type||'').trim();
+   const mime=/^[a-z0-9.+-]+\/[a-z0-9.+-]+$/i.test(rawMime)?rawMime.toLowerCase():'application/octet-stream';
    if(!Number.isInteger(size)||size<1||size>20971520||!/\.(pdf|png|jpe?g|webp|docx?|xlsx?|pptx?|txt|csv)$/i.test(name))fail('รองรับไฟล์เอกสารหรือรูปภาพ ไม่เกิน 20 MB');
    const id=randomUUID(),pathname=`gic/${who.id}/${id}/${name.replace(/[^a-zA-Z0-9._-]/g,'_')}`;
    await db().query('INSERT INTO gic.files(id,owner_id,pathname,name,mime,size) VALUES($1,$2,$3,$4,$5,$6)',[id,who.id,pathname,name,mime,size]);return res.json({id,pathname});
   }
   if(action==='file-complete') {
+   if(!isUuid(input.id))fail('ไม่พบไฟล์',404);
    const f=(await db().query('SELECT * FROM gic.files WHERE id=$1 AND owner_id=$2',[input.id,who.id])).rows[0];if(!f)fail('ไม่พบไฟล์',404);
-   const info=await head(f.pathname);if(info.size!==Number(f.size))fail('ขนาดไฟล์ไม่ตรงกับที่อัปโหลด');
+   const info=await headObject(f.pathname);if(!info||info.size!==Number(f.size))fail('ขนาดไฟล์ไม่ตรงกับที่อัปโหลด');
    await db().query('UPDATE gic.files SET verified=true WHERE id=$1',[f.id]);return res.json({_gicFile:f.id,name:f.name,type:f.mime,size:Number(f.size),lastModified:Date.now()});
   }
   if(action==='file') {
-   const id=new URL(req.url,'https://local').searchParams.get('id');const f=(await db().query('SELECT * FROM gic.files WHERE id=$1 AND verified',[id])).rows[0];if(!f)fail('ไม่พบไฟล์',404);
+   const id=new URL(req.url,'https://local').searchParams.get('id');if(!isUuid(id))fail('ไม่พบไฟล์',404);
+   const f=(await db().query('SELECT * FROM gic.files WHERE id=$1 AND verified',[id])).rows[0];if(!f)fail('ไม่พบไฟล์',404);
    const records=(await rows(db())).map(r=>visible(r,P)).filter(Boolean);
    if(!records.some(r=>refs(r).has(id)))fail('ไม่มีสิทธิ์เปิดไฟล์นี้',403);
-   const file=await get(f.pathname,{access:'private'});if(!file||file.statusCode!==200)fail('ไม่พบไฟล์',404);
+   const file=await getObject(f.pathname);if(!file||file.statusCode!==200||!file.stream)fail('ไม่พบไฟล์',404);
    const inline=['application/pdf','image/png','image/jpeg','image/webp'].includes(f.mime);
    res.setHeader('Content-Type',inline?f.mime:'application/octet-stream');res.setHeader('Content-Disposition',`${inline?'inline':'attachment'}; filename*=UTF-8''${encodeURIComponent(f.name)}`);
-   res.setHeader('Content-Security-Policy',"sandbox");Readable.fromWeb(file.stream).pipe(res);return;
+   res.setHeader('Content-Security-Policy',"sandbox");await pipeline(Readable.fromWeb(file.stream),res);return;
   }
   fail('ไม่พบคำสั่ง',404);
  } catch(e) {
+  if(res.headersSent){res.end();return;}
   const status=e.status|| (e.code==='23505'?409:500);
   if(status===500)console.error('GIC API error',e.code||e.name,e.message);
   res.status(status).json({error:status===500?'บันทึกหรือโหลดจากเซิร์ฟเวอร์ไม่สำเร็จ กรุณาลองใหม่':e.code==='23505'?'ข้อมูลนี้มีอยู่แล้ว':e.message});
