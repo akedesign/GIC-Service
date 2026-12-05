@@ -11,17 +11,20 @@ const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefine
 let rows=[],version=0,currentPage=1;
 const root=document.getElementById('job-progress-content');
 root.innerHTML='<div class="jp-heading"><div><p class="overline">JOB PROGRESS</p><h2>ติดตามความคืบหน้างาน</h2><p>ขั้นตอนปัจจุบัน • หัวหน้าทีมตรวจ • อัปเดตจากข้อมูลที่บันทึกจริง</p></div></div><div class="jp-summary" id="jp-summary"></div><div class="jp-filters"><label>ค้นหางาน<input id="jp-search" type="search" placeholder="เลข Job / บริษัท / เลขคำขอ"></label><label>ขั้นตอน<select id="jp-stage" aria-label="ขั้นตอน"><option value="">ทุกขั้นตอน</option></select></label><label>หัวหน้าทีมตรวจ<select id="jp-owner" aria-label="หัวหน้าทีมตรวจ"><option value="">ทุกคน</option></select></label><label class="jp-check"><input id="jp-attention" type="checkbox">เฉพาะงานที่ต้องติดตาม</label></div><div id="jp-stages" class="jp-stages"></div><p id="jp-message" role="status" aria-live="polite"></p><div class="jp-scroll"><table class="jp-table"><thead><tr><th>เลข Job / บริษัท</th><th>ความคืบหน้า</th><th>สถานะปัจจุบัน</th><th><span class="jp-owner-label">หัวหน้าทีมตรวจ</span></th><th>อัปเดตล่าสุด</th><th>รายละเอียด</th></tr></thead><tbody id="jp-rows"></tbody></table></div><div id="jp-pagination" class="jp-pagination"><p id="jp-page-summary" role="status" aria-live="polite"></p><nav id="jp-page-buttons" aria-label="หน้าตารางติดตามความคืบหน้างาน"></nav></div><div class="jp-legend">● ผ่านขั้นตอนแล้ว　 <span>● ขั้นตอนปัจจุบัน</span>　 <b>● ต้องแก้ไข</b>　 ○ ยังไม่ถึงขั้นตอน</div><p class="jp-note">สถานะอ้างอิงการบันทึกและส่งงาน ไม่ใช้วันนัดตรวจแทนการเสร็จงาน • ขั้นออกใบรับรองและจัดส่งจะแสดงเมื่อมีข้อมูลยืนยันในระบบ</p>';
-const stageIcons=[
- '<rect class="jp-icon-paper" x="4" y="2.5" width="14" height="19" rx="3.5"/><path d="M8 7h6M8 11h4M8 15h2"/><path class="jp-icon-accent" d="m13 16 6.7-6.7a1.6 1.6 0 0 1 2.3 2.3L15.3 18.3 12 19Z"/><path d="m18.5 10.5 2.3 2.3"/>',
- '<rect class="jp-icon-paper" x="3.5" y="4" width="16" height="17.5" rx="3.5"/><rect class="jp-icon-accent" x="8" y="2" width="7" height="5" rx="2"/><path d="m7 11 1.3 1.3L11 9.7M7 16h3"/><circle class="jp-icon-accent" cx="17" cy="14" r="2.5"/><path class="jp-icon-accent" d="M12.5 21v-1a4.5 4.5 0 0 1 9 0v1Z"/>',
- '<rect class="jp-icon-paper" x="2.5" y="4" width="19" height="17.5" rx="4"/><path class="jp-icon-accent" d="M6.5 4h11a4 4 0 0 1 4 4v2h-19V8a4 4 0 0 1 4-4Z"/><path d="M7 2v4M17 2v4"/><rect class="jp-icon-accent" x="6" y="13" width="4" height="4" rx="1.3"/><path d="m13 15 1.5 1.5L18 13M7 19h2"/>',
- '<rect class="jp-icon-paper" x="2.5" y="2.5" width="15" height="19" rx="3.5"/><path d="m6 7 1.3 1.3L10 5.7M6 12h3M6 16h2"/><path d="m18.2 17.8 3.3 3.3" stroke-width="3"/><circle class="jp-icon-accent" cx="15" cy="14.5" r="5"/><path d="M13 12.5a2.8 2.8 0 0 1 3-0.2"/>',
- '<path class="jp-icon-paper" d="M10.5 2.8a4 4 0 0 1 3 0l6 2.5a2 2 0 0 1 1.2 1.9v4.5c0 4.8-4 8-7.5 9.7a2.7 2.7 0 0 1-2.4 0c-3.5-1.7-7.5-4.9-7.5-9.7V7.2a2 2 0 0 1 1.2-1.9Z"/><rect class="jp-icon-accent" x="8.5" y="6.5" width="7" height="11" rx="3.5"/><path d="M12 9v3.5"/><circle cx="12" cy="15" r=".8" fill="currentColor" stroke="none"/>',
- '<rect class="jp-icon-paper" x="3.5" y="2.5" width="17" height="19" rx="3.5"/><path d="M8 7h8"/><rect class="jp-icon-accent" x="7" y="14" width="2.5" height="4" rx="1.2"/><rect class="jp-icon-accent" x="11" y="11" width="2.5" height="7" rx="1.2"/><rect class="jp-icon-accent" x="15" y="9" width="2.5" height="9" rx="1.2"/>',
- '<rect class="jp-icon-paper" x="2.5" y="3" width="19" height="15" rx="3.5"/><path d="M7 7h10M7 11h4"/><path class="jp-icon-paper" d="m13 17-1 5 4-1.5 4 1.5-1-5"/><circle class="jp-icon-accent" cx="16" cy="15.5" r="4.5"/><path d="m14 15.5 1.3 1.3 2.4-2.6"/>',
- '<rect class="jp-icon-paper" x="1.8" y="5" width="12" height="13" rx="3"/><path class="jp-icon-accent" d="M13.8 9h3.3a2.5 2.5 0 0 1 2 1l2.6 3.5a2.5 2.5 0 0 1 .5 1.5v3h-8.4Z"/><path d="M16 11v3h4.5M5 9h5"/><circle class="jp-icon-accent" cx="6" cy="18" r="3"/><circle class="jp-icon-accent" cx="18" cy="18" r="3"/><circle cx="6" cy="18" r=".7" fill="currentColor" stroke="none"/><circle cx="18" cy="18" r=".7" fill="currentColor" stroke="none"/>'
+const stageIcons = [
+ 'edit_note', 'assignment_ind', 'event_available', 'manage_search',
+ 'gpp_maybe', 'insert_chart', 'workspace_premium', 'local_shipping'
 ];
-function stageIcon(index){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.innerHTML=stageIcons[index];return svg;}
+function stageIcon(index) {
+ const ns = 'http://www.w3.org/2000/svg';
+ const svg = document.createElementNS(ns, 'svg');
+ svg.setAttribute('viewBox', '0 0 24 24');
+ svg.setAttribute('aria-hidden', 'true');
+ const use = document.createElementNS(ns, 'use');
+ use.setAttribute('href', 'vendor/job-stage-symbols.svg#' + stageIcons[index]);
+ svg.append(use);
+ return svg;
+}
 const $=id=>document.getElementById(id);stages.forEach((s,i)=>{$('jp-stage').add(new Option(s,String(i)));const key=el('span');key.append(stageIcon(i),document.createTextNode(s));$('jp-stages').append(key);});
 const stamp=v=>v&&Number.isFinite(Date.parse(v))?new Intl.DateTimeFormat('th-TH',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Bangkok'}).format(new Date(v)):'—';
 function bindJobLink(button,row){
