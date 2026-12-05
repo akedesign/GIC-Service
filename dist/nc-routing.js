@@ -28,6 +28,7 @@ function element(tag,text){const n=document.createElement(tag);if(text!==undefin
 function mount(record,job,slot){
  const host=document.getElementById('pack-panel-4');host.querySelector('.nc-attachments')?.remove();const target={slot:String(slot),number:job.number,document:JSON.stringify(job.auditMajorNC||{})};
  const box=element('section');box.className='audit-evidence nc-attachments';const bar=element('div');bar.className='audit-evidence-heading';const initial=element('button','ส่งข้อบกพร่อง'),upload=element('button','Upload PDF'),final=element('button','ส่งรายงานข้อบกพร่อง'),input=element('input'),list=element('div'),message=element('p');
+ initial.className='nc-send-findings';
  for(const b of [initial,upload,final])b.type='button';input.type='file';input.accept='.pdf,application/pdf';input.hidden=true;input.setAttribute('aria-label','Upload เอกสารรายงานข้อบกพร่อง');message.setAttribute('role','status');list.className='audit-evidence-list';const routing=element('div');routing.className='nc-routing';routing.append(initial,final);routing.hidden=!['none','opportunity','findings'].includes(host.dataset.ncMode);
  bar.append(element('strong','เอกสารแนบรายงานข้อบกพร่อง'),upload);box.append(bar,element('small','PDF ไม่เกิน 20 MB ต่อไฟล์'),input,list,message,routing);host.querySelector('.nc-form').before(box);let busy=false;
  const state=read(record,target),files=window.GicAuditEvidence.files(record,target,'nc');

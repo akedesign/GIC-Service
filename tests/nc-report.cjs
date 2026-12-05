@@ -1,4 +1,4 @@
-const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');
+const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('/workspace/scratch/f67eb98594d1/gic-github/.sites-checkout/node_modules/jsdom');
 const dom=new JSDOM('<div id="pack-panel-4"></div>',{runScripts:'outside-only',url:'https://preview.test'}),w=dom.window,d=w.document;
 w.requestAnimationFrame=()=>{};w.confirm=()=>true;w.HTMLElement.prototype.scrollIntoView=()=>{};w.GicAuditPlan={automatic:()=>({auditTypes:[],auditMethods:[],company:'Test'})};
 w.eval(fs.readFileSync('dist/audit-major-nc.js','utf8'));

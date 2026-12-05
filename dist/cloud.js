@@ -1,62 +1,19 @@
-/* Central storage adapter. Local browser databases are left untouched for migration. */
+/* Isolated Site preview: browser-only records; no production API calls. */
 (()=>{
- 'use strict';
- let data={user:null,users:[],cache:{},settingsRevisions:{}};
- const KEY={'gic-service.clients.v1':'clients','gic-service.permissions.v1':'permissions','gic-service.audit-people.v1':'people','gic-service.sign-profiles.v1':'profiles','gic-service.audit-plan-notification-reads.v1':'reads'};
- let pageGeneration;
- async function api(action,body) {
-  if(action==='commit'||action==='reset-jobs'||(action==='import'&&body.kind==='request')){
-   body={...body,generation:pageGeneration};
-  }
-  let response;try{response=await fetch('/api/gic?action='+encodeURIComponent(action),{method:body===undefined?'GET':'POST',credentials:'same-origin',cache:'no-store',headers:body===undefined?{}:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});}catch{throw Error('ติดต่อเซิร์ฟเวอร์ไม่ได้ ข้อมูลยังไม่ได้บันทึก กรุณาตรวจอินเทอร์เน็ตแล้วลองใหม่');}
-  const result=await response.json().catch(()=>({error:'เซิร์ฟเวอร์ตอบกลับไม่ถูกต้อง'}));
-  if(!response.ok){const e=Error(result.error||'ไม่สามารถบันทึกข้อมูลได้');e.status=response.status;throw e;}return result;
- }
- async function refresh(){
-  data=await api('bootstrap');
-  pageGeneration??=data.jobGeneration??0;
-  return data;
- }
- const ready=refresh().catch(e=>{if(e.status===401)return data;throw e;});
- function cacheGet(key){const k=KEY[key];if(!k)throw Error('Unknown central storage key: '+key);const value=data.cache[k];return value===undefined?null:JSON.stringify(value);}
- async function setting(key,value){const result=await api('settings',{key,data:value,expected:data.settingsRevisions[key]||0});data.settingsRevisions[key]=result.revision;await refresh();return result;}
- const uploads=new WeakMap();
- async function encode(value) {
-  if(value instanceof Blob) {
-   if(!uploads.has(value))uploads.set(value,(async()=>{const start=await api('file-init',{name:value.name||'document.pdf',size:value.size,type:value.type});await window.GicBlobUpload(start.pathname,value,{access:'private',handleUploadUrl:'/api/upload',multipart:value.size>4*1024*1024,contentType:value.type||'application/octet-stream'});return api('file-complete',{id:start.id});})().catch(e=>{uploads.delete(value);throw e;}));
-   return uploads.get(value);
-  }
-  if(Array.isArray(value))return Promise.all(value.map(encode));
-  if(value&&typeof value==='object'){const result={};for(const [k,v] of Object.entries(value))result[k]=await encode(v);return result;}
-  return value;
- }
- // Explicit IDB-shaped adapter for existing form transactions; no native APIs are patched.
- async function database() {
-  await ready;if(!data.user)throw Error('กรุณาเข้าสู่ระบบ');
-  return {transaction(_store,mode='readonly'){
-   let aborted=false,started=false,operations=[],requests=[],snapshot=[],running=false;
-   const tx={error:null,abort(){aborted=true;tx.error||=Error('ยกเลิกการบันทึก');queueMicrotask(()=>tx.onabort?.());},objectStore(){return store;}};
-   function read(id,all){const q={};requests.push({q,id,all});if(!started){started=true;setTimeout(run,0);}return q;}
-   const store={get:id=>read(id,false),getAll:()=>read(null,true),put(value){if(mode!=='readwrite')throw Error('Read-only transaction');operations.push({type:'put',value,id:value.id});return {};},delete(id){operations.push({type:'delete',id});return {};},clear(){operations.push({type:'clear'});if(!started){started=true;setTimeout(run,0);}return {};}};
-   async function run(){
-    if(running||aborted)return;running=true;
-    try {
-     snapshot=(await api('records')).records;
-     for(const {q,id,all} of requests){q.result=structuredClone(all?snapshot:snapshot.find(r=>String(r.id)===String(id)));q.onsuccess?.({target:q});if(aborted)return;}
-     if(operations.length){
-      const ops=[];for(const op of operations){const old=snapshot.find(r=>String(r.id)===String(op.id));ops.push({type:op.type,id:op.id,expected:old?old._cloudRevision:null,...(op.type==='put'?{data:await encode(op.value)}:{})});}
-      const result=await api('commit',{mutationId:crypto.randomUUID(),operations:ops});
-      operations.forEach((op,i)=>{if(op.value&&result.saved[i]&&!result.saved[i].deleted){for(const k of Object.keys(op.value))delete op.value[k];Object.assign(op.value,result.saved[i]);}});
-     }
-     tx.oncomplete?.();
-    }catch(e){tx.error=e;for(const {q} of requests){q.error=e;q.onerror?.({target:q});}tx.onabort?.();tx.onerror?.();}
-   }
-   return tx;
-  }};
- }
- function fileUrl(file){return file?._gicFile?'/api/gic?action=file&id='+encodeURIComponent(file._gicFile):URL.createObjectURL(file);}
- function isFile(file){return file instanceof Blob||!!file?._gicFile;}
- async function fileBlob(file){if(file instanceof Blob)return file;const r=await fetch(fileUrl(file),{credentials:'same-origin'});if(!r.ok)throw Error('เปิดไฟล์ไม่สำเร็จ');return r.blob();}
- async function client(id,changes,expected){const old=data.cache.clients?.find(r=>r.id===id);const {saved}=await api('client',{id:id||null,expected:expected??old?._cloudRevision,data:changes});await refresh();return saved;}
- window.GicCloud={api,ready,refresh,database,cacheGet,setting,encode,fileUrl,isFile,fileBlob,client,get data(){return data;}};
+ const keys={permissions:'gic-service.permissions.v1',people:'gic-service.audit-people.v1'};
+ const read=k=>JSON.parse(localStorage.getItem(k)||'null');
+ const write=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+ let dbPromise;
+ function database(){return dbPromise||=new Promise((resolve,reject)=>{const q=indexedDB.open('gic-preview.requests',1);q.onupgradeneeded=()=>q.result.createObjectStore('requests',{keyPath:'id'});q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);});}
+ async function client(id,changes,expected){const rows=read('gic-service.clients.v1')||[],before=rows.find(x=>x.id===id);if(id&&!before)throw Error('ไม่พบลูกค้า');if(before&&expected!==undefined&&before._cloudRevision!==expected)throw Error('ข้อมูลถูกแก้จากหน้าอื่น กรุณาเปิดใหม่');const who=GicAccounts.current(),now=new Date().toISOString();GicPermissions.assert('clients',before?'edit':'create');let next;if(before){next=GicClientHistory.update(before,changes,who,now);}else{const n=rows.reduce((n,r)=>Math.max(n,Number(r.id.slice(2))),0)+1;next=GicClientHistory.initialize({...changes,id:'27'+String(n).padStart(4,'0'),status:'pending',jobCancelled:false,createdAt:now,createdById:who.id},who,now);}next._cloudRevision=(before?._cloudRevision||0)+1;write('gic-service.clients.v1',before?rows.map(r=>r.id===id?next:r):[...rows,next]);return next;}
+ async function setting(key,value){if(key.startsWith('profile:')){
+  const actor=GicAccounts.current(),targetId=key.slice('profile:'.length);
+  if(!actor||(!targetId)||(actor.id!==targetId&&actor.role!=='Manager'))throw Error('ไม่มีสิทธิ์แก้ไขลายเซ็นของบัญชีนี้');
+  if(actor.id!==targetId&&!GicAccounts.list().some(u=>u.id===targetId))throw Error('ไม่พบบัญชีผู้ใช้งานที่เลือก');
+  const profiles=read('gic-service.sign-profiles.v1')||{};
+  profiles['account:'+targetId]=value;
+  write('gic-service.sign-profiles.v1',profiles);
+ }else if(keys[key])write(keys[key],value);else throw Error('ไม่รองรับการตั้งค่านี้ในพรีวิว');return {revision:1};}
+ async function api(action,body){if(action==='leave'){await import('./leave-preview.js?v=470');return window.gicPreviewLeave(body);}if(action==='records'){const db=await database();return new Promise((resolve,reject)=>{const q=db.transaction('requests').objectStore('requests').getAll();q.onsuccess=()=>resolve({records:q.result});q.onerror=()=>reject(q.error);});}if(action==='read'){const key='gic-service.audit-plan-notification-reads.v1',reads=read(key)||{},id=GicAccounts.current().id;reads[id]||={};reads[id][body.id]=true;write(key,reads);return {ok:true};}throw Error('การนำเข้าข้อมูลจริงไม่เปิดใน Site พรีวิว');}
+ window.GicCloud={ready:Promise.resolve(),refresh:async()=>{},database,client,setting,api,cacheGet:key=>localStorage.getItem(key),encode:async v=>v,fileUrl:f=>URL.createObjectURL(f),isFile:f=>f instanceof Blob,fileBlob:async f=>f,get data(){return {user:GicAccounts.current(),cache:{clients:read('gic-service.clients.v1')||[]}};}};
 })();

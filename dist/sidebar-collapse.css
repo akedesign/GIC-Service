@@ -19,7 +19,6 @@
 .sidebar-collapsed aside .nav-item>span:not(.notification-count),.sidebar-collapsed .submenu-chevron,.sidebar-collapsed .sidebar-footer{display:none}
 .sidebar-collapsed aside .nav-item>svg{width:24px;height:24px;flex-shrink:0}
 .sidebar-collapsed #certification-submenu{display:none}
-.sidebar-collapsed #notification-count:not([hidden]){position:absolute;top:0;right:0;min-width:18px;height:18px;padding:0 4px;font-size:10px}
 }
 @media(max-width:650px){#sidebar-toggle{display:none}.sidebar-heading{margin-bottom:15px}.app-shell>aside .sidebar-heading .dashboard-brand{flex:none;margin:auto}}
 @media(prefers-reduced-motion:reduce){.app-shell{transition:none}}
@@ -28,8 +27,10 @@
 .app-shell>aside .sidebar-short-brand{width:60px;height:60px;flex-shrink:0}
 .app-shell>aside .dashboard-brand .sidebar-short-brand img{display:block;width:60px;height:60px;object-fit:contain}
 
-/* Confirmed jobs received by Audit Plan, in expanded and compact navigation. */
+/* Sidebar counts share a shape in expanded and compact navigation. */
 aside .nav-item[data-page="audit-plan"]{position:relative}
-html body #audit-plan-count{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;min-width:26px;height:26px;padding:0 6px;margin-left:auto;background:#ffd044!important;color:#1e2e3a!important;border:2px solid #1e2e3a;border-radius:9px;font-size:13px;font-weight:700;line-height:1;box-sizing:border-box}
-html body #audit-plan-count[hidden]{display:none!important}
-@media(min-width:651px){html body .sidebar-collapsed #audit-plan-count{position:absolute;top:-3px;right:-4px;min-width:22px;height:22px;padding:0 4px;font-size:11px;margin:0}}
+#audit-plan-count { --badge-bg: #ffd044; --badge-ink: #1e2e3a; }
+#notification-count { --badge-bg: #d83243; --badge-ink: #fff; }
+html body :is(#audit-plan-count, #notification-count){display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;min-width:26px;height:26px;padding:0 6px;margin-left:auto;background:var(--badge-bg)!important;color:var(--badge-ink)!important;border:2px solid #1e2e3a;border-radius:9px;font-size:13px;font-weight:700;line-height:1;box-sizing:border-box}
+html body :is(#audit-plan-count, #notification-count)[hidden]{display:none!important}
+@media(min-width:651px){html body .sidebar-collapsed :is(#audit-plan-count, #notification-count){position:absolute;top:-3px;right:-4px;min-width:22px;height:22px;padding:0 4px;font-size:11px;margin:0}}

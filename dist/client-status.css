@@ -39,7 +39,7 @@
 /* Layered status cards: slim colored tab behind a rounded foreground. */
 .client-stats.client-stats{grid-template-columns:repeat(6,minmax(180px,1fr));gap:12px;min-width:0;max-width:100%;overflow-x:auto;padding:3px 2px 10px;margin-bottom:20px;overscroll-behavior-x:contain}
 .client-stats.client-stats .client-stat{--card-surface:#fff;position:relative;isolation:isolate;min-height:152px;padding:0;border:2px solid var(--status-accent)!important;border-radius:22px;background:var(--status-accent)!important;box-shadow:0 3px 8px #1e2e3a12;overflow:hidden}
-.client-stats.client-stats .client-stat::before{content:"";position:absolute;z-index:0;inset:41px 6px 9px;border-radius:18px;background:var(--card-surface);box-shadow:0 3px 4px rgb(21 31 39 / 28%),0 1px 2px rgb(21 31 39 / 12%);pointer-events:none}
+.client-stats.client-stats .client-stat::before{content:"";position:absolute;z-index:0;inset:41px 6px 9px;border-radius:18px;background:var(--card-surface);pointer-events:none}
 .client-stats.client-stats .client-stat>span{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;height:41px;padding:0 8px;font-size:17px;font-weight:600;line-height:1.2;white-space:nowrap;color:#fff!important}
 .client-stats.client-stats .client-stat>div{position:relative;z-index:1;display:flex;align-items:baseline;gap:6px;margin:18px 12px 0 clamp(18px, 1.6vw, 28px);max-width:calc(100% - 94px)}
 .client-stats.client-stats .client-stat strong{font-size:52px;line-height:1.15;letter-spacing:-1px;font-variant-numeric:tabular-nums}

@@ -134,41 +134,10 @@ window.openSubmittedRequest=async requestId=>{if(busy)return;if(dirty&&!confirm(
 window.refreshRequestWorkflowCounts=refreshWorkflowCounts;
 setTimeout(()=>refreshWorkflowCounts().catch(()=>{}),0);
 const resetDialog=el('reset-dialog');
-const canReset=()=>GicAccounts.current()?.role==='Manager';
-el('reset-data').onclick=()=>{
- if(!canReset())return;
- if(busy||saving){el('reset-message').textContent='กรุณารอให้บันทึกข้อมูลเสร็จก่อน';return;}
- resetDialog.showModal();
-};
+el('reset-data').onclick=()=>{if(busy||saving){el('reset-message').textContent='กรุณารอให้บันทึกข้อมูลเสร็จก่อน';return;}resetDialog.showModal();};
 el('dismiss-reset').onclick=()=>resetDialog.close();
-el('confirm-reset').onclick=async()=>{
- const button=el('confirm-reset'),cancel=el('dismiss-reset'),status=el('reset-message');
- if(!canReset()||!resetDialog.open||button.disabled||busy||saving)return;
- button.disabled=cancel.disabled=true;
- try {
-  await GicCloud.api('reset-jobs',{confirmed:true});
- }catch(e){
-  resetDialog.close();status.textContent=e.message;button.disabled=cancel.disabled=false;return;
- }
- dirty=false;
- window.resetAuditJob?.();
- resetDialog.close();
- status.textContent='ล้างคำขอและงานจากฐานข้อมูลกลางแล้ว';
- if(typeof BroadcastChannel!=='undefined'){
-  const channel=new BroadcastChannel('gic-data-reset');channel.postMessage('reset');channel.close();
- }
- try{sessionStorage.setItem('gic-jobs-reset-notice','1');}catch{}
- location.reload();
-};
-window.addEventListener('gic-account-ready',()=>{
- if(!canReset())return;
- try{
-  if(sessionStorage.getItem('gic-jobs-reset-notice')!=='1')return;
-  sessionStorage.removeItem('gic-jobs-reset-notice');
- }catch{return;}
- showPage('Setting');
- el('reset-message').textContent='ล้างคำขอและงานจากฐานข้อมูลกลางแล้ว • คำขอเริ่ม 270001 • Audit Job เริ่ม 2027-0001';
-},{once:true});
+async function clearJobData(){if(GicAccounts.current()?.role!=='Manager')throw Error('เฉพาะ Manager เท่านั้นที่ Reset ข้อมูลได้');const d=await db();await new Promise((resolve,reject)=>{const tx=d.transaction('requests','readwrite');tx.objectStore('requests').clear();tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error||Error('ล้างคำขอไม่สำเร็จ'));tx.onerror=()=>reject(tx.error);});if(window.GicSigning)GicSigning.signal();if(window.resetAuditJob)window.resetAuditJob();}
+el('confirm-reset').onclick=async()=>{if(busy||saving)return;const button=el('confirm-reset');button.disabled=true;el('dismiss-reset').disabled=true;try{if(navigator.locks)await navigator.locks.request('gic-client-register',clearJobData);else await clearJobData();dirty=false;recordId=null;attachments=[];ready=false;urls.forEach(u=>URL.revokeObjectURL(u));urls=[];await reset();renderClients();await window.refreshSubmittedRequests?.();await window.prepareAuditMenu?.();resetDialog.close();showPage('Setting');el('reset-message').textContent='ล้างงานเรียบร้อยแล้ว • คำขอและงาน 0 รายการ • เก็บทะเบียนลูกค้าและการตั้งค่าทั้งหมดไว้ • คำขอเริ่ม 270001 • Audit Job เริ่ม 2027-0001';if(typeof BroadcastChannel!=='undefined'){const channel=new BroadcastChannel('gic-data-reset');channel.postMessage('reset');channel.close();}}catch(e){resetDialog.close();el('reset-message').textContent='ล้างข้อมูลไม่สำเร็จ: '+e.message;}finally{button.disabled=false;el('dismiss-reset').disabled=false;}};
 if(typeof BroadcastChannel!=='undefined'){const channel=new BroadcastChannel('gic-data-reset');channel.onmessage=event=>{if(event.data==='reset'){dirty=false;window.location.reload();}};}
 if(location.hash==='#requests')window.prepareRequest();
 window.addEventListener('beforeunload' ,event=>{if(dirty){event.preventDefault();event.returnValue='';}});

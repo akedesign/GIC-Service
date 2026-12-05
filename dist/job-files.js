@@ -6,11 +6,15 @@ const paths={folder:'M3 7V4h6l3 3h9v13H3Z',download:'M12 3v12m-5-5 5 5 5-5M4 16v
 function icon(name){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.7');svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');svg.setAttribute('aria-hidden','true');const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',paths[name]);svg.append(path);return svg;}
 function button(text,fn,cls){const n=el('button',text,cls);n.type='button';n.onclick=fn;return n;}
 function fileIcon(file) {
-  const extension = file.name.split('.').at(-1).slice(0,4).toUpperCase();
-  if (!/pdf/i.test(file.type) && extension !== 'PDF') return el('span',extension,'jf-file-icon');
+  const extension = file.name.split('.').at(-1).trim().toUpperCase();
+  const mediaType = (file.type || '').split(';')[0].trim().toLowerCase();
+  const formats = {PDF:'PDF', JPG:'JPG', JPEG:'JPG', PNG:'PNG'};
+  const mediaFormats = {'application/pdf':'PDF', 'image/jpeg':'JPG', 'image/jpg':'JPG', 'image/png':'PNG'};
+  const format = mediaFormats[mediaType] || formats[extension];
+  if (!format) return el('span',extension.slice(0,4),'jf-file-icon');
   const image = el('img');
-  image.src = 'job-files-pdf.svg';
-  image.alt = 'PDF';
+  image.src = 'job-files-' + format.toLowerCase() + '.svg';
+  image.alt = format;
   image.width = 34;
   image.height = 40;
   image.style.flexShrink = '0';
@@ -24,7 +28,7 @@ let folders=[],selected=null,page=1,status='all',phase='all',view='grid',checked
 const layout=el('div',undefined,'jf-layout'),left=el('div',undefined,'jf-browser'),right=el('aside',undefined,'jf-detail');
 const heading=el('h2','เอกสารครบ จบในแฟ้มเดียว'),intro=el('p','รวมเอกสารอัปโหลดตามเลข Job ค้นหาและดาวน์โหลดได้ทันที','jf-intro');
 const searchBox=el('label',undefined,'jf-search'),search=el('input');search.type='search';search.placeholder='ค้นหาเลข Job, บริษัท หรือชื่อเอกสาร';search.setAttribute('aria-label',search.placeholder);searchBox.append(icon('search'),search);
-const toolbar=el('div',undefined,'jf-toolbar'),filters=el('div',undefined,'jf-filters'),year=el('select'),toggle=el('div',undefined,'jf-view-toggle');year.setAttribute('data-native-select','');year.setAttribute('aria-label','ปีของ Job');
+const toolbar=el('div',undefined,'jf-toolbar'),filters=el('div',undefined,'jf-filters'),year=el('select'),toggle=el('div',undefined,'jf-view-toggle');year.id='jf-year';year.setAttribute('aria-label','ปีของ Job');
 for(const [key,text] of Object.entries({all:'ทั้งหมด',completed:'ปิดงานแล้ว',active:'กำลังดำเนินการ',cancelled:'Cancel job'})){const b=button(text,()=>{status=key;page=1;render();},'jf-chip');b.dataset.filter=key;filters.append(b);}
 for(const [key,title] of [['grid','มุมมองโฟลเดอร์'],['list','มุมมองรายการ']]){const b=button('',()=>{view=key;render();});b.append(icon(key));b.title=title;b.setAttribute('aria-label',title);b.dataset.view=key;toggle.append(b);}
 const grid=el('div',undefined,'jf-grid'),foot=el('div',undefined,'jf-pagination'),message=el('p',undefined,'jf-message');message.setAttribute('role','status');

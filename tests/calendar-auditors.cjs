@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('node:fs');
-const {JSDOM}=require('jsdom');
+const {JSDOM}=require('/workspace/scratch/f67eb98594d1/gic-github/.sites-checkout/node_modules/jsdom');
 const dom=new JSDOM(fs.readFileSync('dist/dashboard.html','utf8'),{runScripts:'outside-only',url:'https://example.test'}),w=dom.window;
 w.eval(fs.readFileSync('dist/audit.js','utf8').split('})();')[0]+'})();');
 assert(!w.GicAuditPeople.names.includes('นางอิสรีย์ เยียระติกานต์'));

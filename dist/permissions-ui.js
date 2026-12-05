@@ -18,10 +18,20 @@ function renderRole(){
  const body=dialog.querySelector('tbody');body.replaceChildren();
  for(const m of P.modules){const rule=draft.roles[role][m.id],tr=document.createElement('tr');const title=document.createElement('th');title.scope='row';title.textContent=m.label;tr.append(title);
  const scope=document.createElement('td');if(m.id==='finance'&&role==='Admin'){const select=document.createElement('select');select.dataset.nativeSelect='';select.setAttribute('aria-label','การเงินบริษัท Admin');select.add(new Option('ไม่อนุญาต','deny'));select.add(new Option('อนุญาต','allow'));select.value=rule.view?'allow':'deny';select.onchange=()=>{rule.view=rule.create=rule.edit=select.value==='allow';mark();renderRole();};scope.append(select);}else if(m.scoped){const select=document.createElement('select');select.dataset.nativeSelect='';select.setAttribute('aria-label','ขอบเขต '+m.label);select.add(new Option('ทุกงาน','all'));select.add(new Option('งานที่ได้รับมอบหมาย','assigned'));select.value=rule.scope;select.disabled=role==='Manager'||!rule.view;select.onchange=()=>{rule.scope=select.value;mark();};scope.append(select);}else scope.textContent=m.id==='users'&&role==='Admin'?'เพิ่มได้ทุกบทบาท / แก้ไข Staff, Freelance':m.id==='finance'&&role!=='Manager'?'ไม่อนุญาต':'ทั้งหมด';tr.append(scope);
- for(const action of ['view','create','edit','approve']){const cell=document.createElement('td');if(m.actions.includes(action)){const input=document.createElement('input');input.type='checkbox';input.checked=rule[action];input.disabled=role==='Manager'||m.id==='finance'||m.id==='users'&&!['Admin','Manager'].includes(role)||action!=='view'&&!rule.view;input.setAttribute('aria-label',m.label+' '+({view:'ดู',create:'เพิ่ม',edit:'แก้ไข',approve:'อนุมัติ'}[action]));input.onchange=()=>{rule[action]=input.checked;if(action==='view'&&!input.checked)rule.create=rule.edit=rule.approve=false;mark();renderRole();};cell.append(input);}else cell.textContent='—';tr.append(cell);}body.append(tr);}
+ for(const action of ['view','create','edit','approve']){const cell=document.createElement('td');if(m.actions.includes(action)){const input=document.createElement('input');input.type='checkbox';input.checked=rule[action];input.disabled=role==='Manager'||m.id==='finance'||['users','teamPresence'].includes(m.id)&&!['Admin','Manager'].includes(role)||action!=='view'&&!rule.view;input.setAttribute('aria-label',m.label+' '+({view:'ดู',create:'เพิ่ม',edit:'แก้ไข',approve:'อนุมัติ'}[action]));input.onchange=()=>{rule[action]=input.checked;if(action==='view'&&!input.checked)rule.create=rule.edit=rule.approve=false;mark();renderRole();};cell.append(input);}else cell.textContent='—';tr.append(cell);}body.append(tr);}
  $('permission-self-review').checked=draft.noSelfApproval;
 }
-for(const r of P.roles){const b=document.createElement('button');b.type='button';b.dataset.role=r;const strong=document.createElement('strong'),small=document.createElement('small');strong.textContent=r;small.textContent=labels[r];b.append(strong,small);b.onclick=()=>{try{P.manager();role=r;renderRole();}catch(e){alert(e.message);dialog.close();}};dialog.querySelector('nav').append(b);}
+for(const r of P.roles){
+ const b=document.createElement('button');b.type='button';b.dataset.role=r;
+ const portrait=document.createElement('img');portrait.className='permission-portrait';
+ portrait.src='assets/roles/'+r.toLowerCase()+'.webp';portrait.alt='';
+ const copy=document.createElement('span'),strong=document.createElement('strong'),small=document.createElement('small');
+ strong.textContent=r;small.textContent=labels[r];copy.append(strong,small);
+ const check=document.createElement('span');check.className='permission-role-check';check.setAttribute('aria-hidden','true');
+ b.append(portrait,copy,check);
+ b.onclick=()=>{try{P.manager();role=r;renderRole();}catch(e){alert(e.message);dialog.close();}};
+ dialog.querySelector('nav').append(b);
+}
 function open(){try{draft=P.settings();dirty=false;role='Admin';$('permission-message').textContent='';$('permission-updated').textContent=draft.updatedAt?'แก้ไขล่าสุด '+new Intl.DateTimeFormat('th-TH',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Bangkok'}).format(new Date(draft.updatedAt))+' โดย '+draft.by:'ยังใช้สิทธิ์เริ่มต้น';renderRole();dialog.showModal();}catch(e){alert(e.message);}}
 function close(){if(busy)return;if(dirty&&!confirm('มีสิทธิ์ที่ยังไม่บันทึก ต้องการยกเลิกการแก้ไขหรือไม่?'))return;dialog.close();}
 card.querySelector('button').onclick=open;
@@ -41,7 +51,7 @@ window.applyPermissionDocumentAccess=(record,job)=>{
  for(const panel of document.querySelectorAll('#audit-pack-detail [role="tabpanel"]')){
   const module=panel.id==='pack-panel-6'?'reports':'pack';
   const editable=P.can(module,'edit',record,job)&&(entry==='plan'||P.can(entry,'edit',record,job));
-  if(!editable){panel.querySelectorAll('input,textarea,select').forEach(n=>n.disabled=true);panel.querySelectorAll('button').forEach(b=>{if(/^(บันทึก(?! PDF)|ส่ง|เพิ่ม|ลบ|Upload|ดำเนินการ)/i.test(b.textContent.trim()))b.disabled=true;});}
+  if(!editable){panel.querySelectorAll('input,textarea,select').forEach(n=>n.disabled=true);panel.querySelectorAll('button:not(.ac-proceed)').forEach(b=>{if(/^(บันทึก(?! PDF)|ส่ง|เพิ่ม|ลบ|Upload|ดำเนินการ)/i.test(b.textContent.trim()))b.disabled=true;});}
  }
 };
 // Enforce configured actions before existing delegated handlers run.
@@ -50,6 +60,8 @@ function actionFor(node){
  const exact={'create-user':['users','create'],'save-user-edit':['users','edit'],'confirm-delete-user':['users','edit'],'open-user-list':['users','view'],'profile-add-user':['users','create'],'send-request':['requests','edit'],'save-request':['requests','edit'],'review-request':['requests','edit'],'confirm-delete-audit':['manager'],'confirm-delete-status-request':['manager'],'reset-data':['manager'],'confirm-reset':['manager']};
  if(exact[id])return exact[id];
  if(node.closest('#pack-panel-0')&&node.closest('.ap-decision-actions'))return ['plan','approve'];
+ // The schedule transition has its own scoped permission in the control and write path.
+ if(node.matches('#pack-panel-1 .ac-proceed'))return null;
  if(node.closest('#audit-pack-detail')){const label=node.textContent.trim();if(/^(กลับ|View|Download|พิมพ์|บันทึก PDF)/.test(label)||node.getAttribute('role')==='tab')return null;if(node.matches('input,textarea,select')||/^(บันทึก|ส่ง|เพิ่ม|ลบ|Upload|ดำเนินการ|ปิด NC)/i.test(label))return [window.auditPackEntry==='status:schedule'?'schedule':node.closest('#pack-panel-6')?'reports':'pack','edit'];}
  if(node.closest('#client-rows')&&node.closest('[data-client-id]'))return ['clients','edit'];
  return null;

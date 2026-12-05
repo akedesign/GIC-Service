@@ -7,45 +7,136 @@ const WITNESS_NAMES=Object.freeze(['นางสาวนิชาภา บุ�
 const ROLES=[['Lead Auditor','หัวหน้าผู้ตรวจประเมิน'],['Auditor1','ผู้ตรวจประเมิน'],['Auditor2','ผู้ตรวจประเมิน'],['Auditor3','ผู้ตรวจประเมิน'],['Trainee Auditor','ผู้ตรวจประเมินฝึกหัด'],['Technical','ผู้เชี่ยวชาญ'],['Observer','ผู้สังเกตการณ์']];
 function participants(job){const team=job.team||{};const people=ROLES.filter(([key])=>team[key]).map(([key,role])=>({key,name:team[key],role}));return people.length?people:[{key:'declarant',name:'',role:''}];}
 function issueDate(job){const value=job.confirmedAt;if(!value||!Number.isFinite(Date.parse(value)))return '';return new Intl.DateTimeFormat('th-TH',{timeZone:'Asia/Bangkok',day:'2-digit',month:'2-digit',year:'numeric'}).format(new Date(value));}
-function defaults(record,job,client={}){const a=GicAuditPlan.automatic(record,job,client),v={};for(const p of participants(job)){v[p.key+'_name']=p.name;v[p.key+'_role']=p.role;v[p.key+'_affiliation']='บริษัท โกลเด้น อินเตอร์เนชั่นแนล เซอร์ติฟิเคชั่น (ไทยแลนด์) จำกัด';v[p.key+'_relationship']=p.role;v[p.key+'_company']=a.company;v[p.key+'_signedDate']=issueDate(job);v[p.key+'_witness1Date']=issueDate(job);v[p.key+'_witness2Date']=issueDate(job);}return v;}
+function defaults(record,job,client={}){const a=GicAuditPlan.automatic(record,job,client),v={};for(const p of participants(job)){v[p.key+'_name']=p.name;v[p.key+'_role']=p.role;v[p.key+'_affiliation']='บริษัท โกลเด้น อินเตอร์เนชั่นแนล เซอร์ติฟิเคชั่น (ไทยแลนด์) จำกัด';v[p.key+'_relationship']=p.role;v[p.key+'_company']=a.company;}return v;}
 function fingerprint(job){const {auditPlan,auditConfirmation,auditChecklist,auditAttendance,auditDataConfirmation,auditImpartiality,auditReport,auditMatrix,auditPhotoPermission,auditMajorNC,updatedAt,auditPackStatus,...data}=job;return JSON.stringify(data);}
 function saveToRecord(record,slot,number,expected,data,now){const job=record.auditJobs?.[slot];if(!job||job.number!==number||job.status!=='confirmed')throw Error('ไม่พบงานนี้ กรุณาเปิด Audit Job ใหม่');if(fingerprint(job)!==expected.job||JSON.stringify(job.auditImpartiality||{})!==expected.document)throw Error('ข้อมูลเปลี่ยนจากหน้าอื่น กรุณาเปิดงานใหม่ก่อนบันทึก');return {...record,auditJobs:{...record.auditJobs,[slot]:{...job,auditImpartiality:{...data,updatedAt:now}}}};}
 function canLeave(){if(busy)return false;if(dirty&&!confirm('ส่วนได้ส่วนเสียมีข้อมูลที่ยังไม่บันทึก ต้องการออกจากงานนี้หรือไม่?'))return false;dirty=false;return true;}
-function grow(el){if(!el.offsetWidth)return;el.style.height='auto';el.style.height=Math.max(20,el.scrollHeight)+'px';}
-function resize(){host.querySelectorAll('textarea').forEach(grow);}
-function syncName(root,input){const key=input.dataset?.ciField;if(!key?.endsWith('_name'))return;root.querySelectorAll('[data-ci-field]').forEach(n=>{if(n!==input&&n.dataset.ciField===key){n.value=input.value;grow(n);}});}
+// Coordinates are PDF points from the top left of the original FM-24-04 page.
+const formWidth=595.32,formHeight=842.04;
+const slots={
+ documentNumber:[489,63.7,64],name:[79,318.1,255],role:[367,318.1,185],
+ affiliation:[134,333.8,417],relationship:[400,349.7,152],
+ company:[85,411.9,464],conflictCompany:[270,446.4,273],details:[219,478.1,331],
+ signature:[198,688.1,172],printedName:[197,703.9,166],signedDate:[219,719.7,144],
+ witness1:[90,747.6,171],witness1Name:[89,763.4,166],witness1Date:[114,779.3,142],
+ witness2:[341,747.6,172],witness2Name:[340,763.4,167],witness2Date:[365,779.3,143],
+ none:[50.2,396.1,10.3],conflict:[50.2,446.4,10.3]
+};
+function fieldPosition(slot){
+ const [x,y,width]=slots[slot],checkbox=slot==='none'||slot==='conflict';
+ return 'left:'+100*x/formWidth+'%;top:'+100*(y-(checkbox?10.5:15.5))/formHeight+
+  '%;width:'+100*width/formWidth+'%;height:'+100*(checkbox?10.5:16)/formHeight+'%';
+}
+function syncName(root,input){
+ const key=input.dataset?.ciField;if(!key?.endsWith('_name'))return;
+ root.querySelectorAll('[data-ci-field]').forEach(n=>{if(n!==input&&n.dataset.ciField===key)n.value=input.value;});
+}
+function adjustFields(){
+ for(const box of host.querySelectorAll('[data-slot]')){
+  const node=box.firstElementChild;if(!node||node.type==='radio'||!box.clientWidth)continue;
+  const value=('value' in node?node.value:node.textContent)||node.placeholder||'';
+  const ctx=measure||(measure=document.createElement('canvas').getContext('2d'));
+  const size=18;ctx.font=size+'px GICDocumentThai';
+  const room=box.clientWidth-4;
+  box.style.setProperty('--ci-text-size',Math.min(size,size*room/Math.max(ctx.measureText(value.replace(/\s+/g,' ')).width,1))+'px');
+ }
+}
+let measure;
+function resize(){adjustFields();}
 function allowedWitness(name){return !/อิสรีย์/.test(String(name||''))&&!['admin','akedesign'].includes(String(name||'').trim().toLowerCase());}
 function syncWitness(root,select){
  const suffix=select.dataset.ciWitness.match(/_witness[12]Name$/)?.[0];if(!suffix)return;
  const value=allowedWitness(select.value)?select.value:'';
  root.querySelectorAll('[data-ci-witness]').forEach(n=>{if(n.dataset.ciWitness.endsWith(suffix))n.value=value;});
- root.querySelectorAll('[data-ci-witness-name]').forEach(n=>{if(n.dataset.ciWitnessName.endsWith(suffix))n.textContent=value||'....................................................................';});
+ root.querySelectorAll('[data-ci-witness-name]').forEach(n=>{if(n.dataset.ciWitnessName.endsWith(suffix))n.textContent=value;});
 }
 function render(record,job,slot,options={}){if(pdfUrl){URL.revokeObjectURL(pdfUrl);pdfUrl=null;}host=options.host||defaultHost;const client=typeof readClients==='function'?readClients().find(c=>String(c.id)===String(record.clientId))||{}:{};const a=GicAuditPlan.automatic(record,job,client),saved=job.auditImpartiality||{},values={...defaults(record,job,client),...(saved.fields||{})};current={id:record.id,slot:String(slot),number:job.number,expected:{job:fingerprint(job),document:JSON.stringify(saved)}};dirty=false;host.classList.add('audit-impartiality-panel');
-const people=options.people||participants(job);const allocated=GicImpartialityRegister.documents(record,{slot:String(slot),number:job.number});for(const p of people){values[p.key+'_documentNumber']=options.meeting?(options.documentNumber||'รันเลขเมื่อบันทึก'):(options.documentNumber||allocated[p.key]?.number||'');for(const suffix of ['signedDate','witness1Date','witness2Date'])values[p.key+'_'+suffix]=options.preserveDates?(values[p.key+'_'+suffix]||issueDate(job)):issueDate(job);}
+const people=options.people||participants(job),target={slot:String(slot),number:job.number};
+for(const p of people){
+ const number=options.documentNumber||GicImpartialityRegister.issuedFor(record,target,p);
+ values[p.key+'_documentNumber']=number||'';
+ let date=options.issuedDate;
+ if(options.meeting)date=issueDate(job);
+ else if(date==null){
+  const timestamp=number?GicImpartialityRegister.issuedAtFor(record,target,p):new Date().toISOString();
+  date=GicImpartialityRegister.issueDate(timestamp);
+ }
+ for(const suffix of ['signedDate','witness1Date','witness2Date'])values[p.key+'_'+suffix]=date;
+}
 // A job uses one pair of witnesses, controlled from its first declaration.
 if(!options.meeting&&!options.readOnly&&people.length){for(const n of [1,2]){const suffix='_witness'+n+'Name',name=values[people[0].key+suffix]||'';for(const p of people)values[p.key+suffix]=allowedWitness(name)?name:'';}}
-const field=(key,label,lines=1)=>`<textarea data-ci-field="${esc(key)}" rows="${lines}" aria-label="${esc(label)}">${esc(values[key]??'')}</textarea>`;
 for(const key of Object.keys(values)){if(/_witness[12]Name$/.test(key)&&!allowedWitness(values[key])&&!options.readOnly)values[key]='';}
-const office=WITNESS_NAMES.map(name=>({name}));
-const witness=(key,n,index)=>{const nameKey=key+'_witness'+n+'Name',name=['admin','akedesign'].includes(String(values[nameKey]||'').trim().toLowerCase())?'':String(values[nameKey]||''),names=[...new Set(office.map(u=>u.name))];if(name&&allowedWitness(name)&&!names.includes(name))names.push(name);return `<select class="ci-witness-select" ${!options.meeting&&index>0?'disabled title="ใช้พยานเดียวกับใบแรกของ Job"':''} data-native-select data-ci-field="${esc(nameKey)}" data-ci-witness="${esc(nameKey)}" aria-label="ชื่อพยาน ${n} ผู้แสดงตน ${index+1}"><option value="">เลือกพยาน</option>${names.map(value=>`<option value="${esc(value)}" ${value===name?'selected':''}>${esc(value)}</option>`).join('')}</select>`;};
-const pages=people.map((p,index)=>{const key=p.key;const f=(suffix,label,lines=1)=>field(key+'_'+suffix,label+' '+(index+1),lines);return `<div class="ci-toolbar ci-person-toolbar"><span>${esc(values[key+'_name']||p.name)} · ${esc(values[key+'_documentNumber'])}</span></div><article class="ci-sheet"><div class="ci-heading"><img src="assets/confirmation-logo.png" alt="GIC"><h2>หนังสือแสดงความไม่มีส่วนได้ส่วนเสีย</h2></div><div class="ci-meta"><span>${options.meeting?'กิจกรรม: ประชุม':'งานตรวจประเมินเลขที่ '+esc(a.number)}</span><label>เลขที่ ${f('documentNumber','เลขที่หนังสือ')}</label></div><p class="ci-paragraph">${esc(TEMPLATE.intro)}</p><div class="ci-criteria">${TEMPLATE.criteria.map(x=>`<p>${esc(x)}</p>`).join('')}</div><div class="ci-person"><label>ข้าพเจ้า ${f('name','ชื่อผู้แสดงตน')}</label><label>ตำแหน่ง ${f('role','ตำแหน่ง')}</label></div><label class="ci-line">สังกัดหน่วยงาน/บริษัท ${f('affiliation','สังกัด')}</label><p class="ci-paragraph">มีความสัมพันธ์กับ บริษัท โกลเด้น อินเตอร์เนชั่นแนล เซอร์ติฟิเคชั่น (ไทยแลนด์) จำกัด โดยเป็น</p>${f('relationship','ความสัมพันธ์กับ GIC')}<h3>ขอยืนยันว่าข้าพเจ้า</h3><label class="ci-choice"><input type="radio" name="ci-choice-${index}" data-ci-choice="${esc(key)}" value="none" ${values[key+'_declaration']==='none'?'checked':''}>${esc(TEMPLATE.none)}</label><label class="ci-line">ผู้ยื่นคำขอ/ผู้ได้รับการรับรอง ${f('company','บริษัทลูกค้า')}</label><p class="ci-indent">${esc(TEMPLATE.context)}</p><label class="ci-choice"><input type="radio" name="ci-choice-${index}" data-ci-choice="${esc(key)}" value="conflict" ${values[key+'_declaration']==='conflict'?'checked':''}>${esc(TEMPLATE.has)}</label><p class="ci-indent">${esc(TEMPLATE.explain)}</p>${f('details','รายละเอียดส่วนได้ส่วนเสีย',2)}${TEMPLATE.closing.map(x=>`<p class="ci-paragraph">${esc(x)}</p>`).join('')}<div class="ci-declarant"><p>ลงชื่อ ${f('name','ลงชื่อผู้แสดงตน')} ผู้แสดงตน</p><p>( <span data-ci-name="${esc(key)}">${esc(values[key+'_name']||'........................................................')}</span> )</p><label>วันที่ ${f('signedDate','วันที่ผู้แสดงตน')}</label></div><div class="ci-witnesses">${[1,2].map(n=>`<section aria-label="พยาน ${n}"><p>ลงชื่อ ${witness(key,n,index)} พยาน</p><p>( <span data-ci-witness-name="${esc(key+'_witness'+n+'Name')}">${esc(values[key+'_witness'+n+'Name']||'....................................................................')}</span> )</p><label>วันที่ ${f('witness'+n+'Date','วันที่พยาน '+n)}</label></section>`).join('')}</div><footer>${options.meeting?'กิจกรรม: ประชุม':'Job '+esc(a.number)} <span>ผู้แสดงตน ${index+1} / ${people.length}</span></footer></article>`;}).join('');
-host.innerHTML=`<form class="ci-form"><div class="ci-toolbar"><span>ส่วนได้ส่วนเสีย · A4 · ${people.length} ฉบับ</span><div><button type="button" data-ci-pdf>บันทึก PDF${people.length>1?' รวมทุกคน':''}</button><button type="submit">บันทึก</button></div><span data-ci-message role="status"></span></div><div class="ci-workspace">${pages}</div></form>`;
-host.querySelectorAll('[data-ci-field]').forEach(n=>{if(/_(documentNumber|signedDate|witness[12]Date)$/.test(n.dataset.ciField))n.readOnly=true;});const form=host.querySelector('form'),message=host.querySelector('[data-ci-message]');form.oninput=e=>{syncName(host,e.target);dirty=true;message.textContent='มีข้อมูลที่ยังไม่บันทึก';if(e.target.tagName==='TEXTAREA')grow(e.target);host.querySelectorAll('[data-ci-name]').forEach(n=>{const input=[...host.querySelectorAll('[data-ci-field]')].find(x=>x.dataset.ciField===n.dataset.ciName+'_name');n.textContent=input.value||'........................................................';});};form.querySelectorAll('[data-ci-witness]').forEach(select=>{select.onchange=()=>{dirty=true;message.textContent='มีข้อมูลที่ยังไม่บันทึก';syncWitness(form,select);};});form.onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;const button=form.querySelector('[type="submit"]');button.disabled=true;message.textContent='กำลังบันทึก…';try{const data={fields:{...Object.fromEntries([...host.querySelectorAll('[data-ci-field]')].map(n=>[n.dataset.ciField,n.value])),...Object.fromEntries([...host.querySelectorAll('[data-ci-choice]:checked')].map(n=>[n.dataset.ciChoice+'_declaration',n.value]))},changes:[...host.querySelectorAll('[data-ci-change]:checked')].map(n=>n.dataset.ciChange)},now=new Date().toISOString();if(options.meeting){await options.save(data,host);dirty=false;message.textContent='บันทึกหนังสือเข้าทะเบียนแล้ว';busy=false;options.onSaved?.();return;}const result=await GicSigning.update(current.id,r=>saveToRecord(r,current.slot,current.number,current.expected,data,now));current.expected.document=JSON.stringify({...data,updatedAt:now});dirty=false;message.textContent='บันทึกแบบส่วนได้ส่วนเสียแล้ว';GicImpartialityRegister.mount(result,result.auditJobs[current.slot],current.slot);}catch(error){message.textContent=error.message;}finally{busy=false;button.disabled=false;}};form.querySelectorAll('[data-ci-pdf]').forEach(button=>{button.onclick=()=>{if(options.meeting&&!options.isSaved()){message.textContent='กรุณาบันทึกเพื่อรับเลขหนังสือก่อนดาวน์โหลด PDF';return;}downloadDocument(button);};});if(options.readOnly){form.querySelector('[type=submit]').hidden=true;form.querySelectorAll('textarea').forEach(n=>n.readOnly=true);form.querySelectorAll('input,select').forEach(n=>n.disabled=true);}requestAnimationFrame(resize);document.fonts?.ready.then(resize);
+const pages=people.map((p,index)=>{
+ const key=p.key;
+ const get=suffix=>String(values[key+'_'+suffix]??'');
+ const place=(slot,control)=>`<div class="ci-slot" data-slot="${slot}" style="${fieldPosition(slot)}">${control}</div>`;
+ const input=(slot,suffix,label)=>{
+  const attrs=`data-ci-field="${esc(key+'_'+suffix)}" aria-label="${esc(label)} ผู้แสดงตน ${index+1}"`;
+  return place(slot,suffix==='details'?`<textarea rows="1" wrap="off" ${attrs}>${esc(get(suffix))}</textarea>`:
+   `<input type="text" ${attrs} value="${esc(get(suffix))}">`);
+ };
+ const choice=(value,label)=>place(value,`<input type="radio" name="ci-choice-${index}" data-ci-choice="${esc(key)}" value="${value}" aria-label="${esc(label)}" ${get('declaration')===value?'checked':''}>`);
+ const signature=input('signature','name','ลงชื่อผู้แสดงตน')+
+  place('printedName',`<span data-ci-name="${esc(key)}">${esc(get('name'))}</span>`)+input('signedDate','signedDate','วันที่ผู้แสดงตน');
+ const witnesses=[1,2].map(n=>{
+  const slot='witness'+n,suffix=slot+'Name',nameKey=key+'_'+suffix;
+  const name=allowedWitness(get(suffix))?get(suffix):'';
+  const list=[...new Set([...WITNESS_NAMES,...(name?[name]:[])])];
+  const select=`<select data-native-select data-ci-field="${esc(nameKey)}" data-ci-witness="${esc(nameKey)}" aria-label="ชื่อพยาน ${n} ผู้แสดงตน ${index+1}" ${!options.meeting&&index>0?'disabled title="ใช้พยานเดียวกับใบแรกของ Job"':''}><option value="">เลือกพยาน</option>${list.map(v=>`<option value="${esc(v)}" ${v===name?'selected':''}>${esc(v)}</option>`).join('')}</select>`;
+  return place(slot,select)+place(suffix,`<span data-ci-witness-name="${esc(nameKey)}">${esc(name)}</span>`)+input(slot+'Date',slot+'Date','วันที่พยาน '+n);
+ }).join('');
+ const context=options.meeting?'<span data-ci-activity>ประชุม</span>':esc('Job '+a.number);
+ return `<div class="ci-toolbar ci-person-toolbar"><span>${[context,esc(get('name')),esc(get('documentNumber'))].filter(Boolean).join(' · ')}</span></div>
+ <article class="ci-sheet ci-original" aria-label="หนังสือแสดงความไม่มีส่วนได้ส่วนเสีย ผู้แสดงตน ${index+1}">
+ <img class="ci-original-page" src="assets/fm-24-04-r00.svg" alt="หนังสือแสดงความไม่มีส่วนได้ส่วนเสีย FM-24-04 REV.00 (03/10/65)">
+ <div class="ci-transcript">${[TEMPLATE.intro,...TEMPLATE.criteria,TEMPLATE.none,TEMPLATE.context,TEMPLATE.has,TEMPLATE.explain,...TEMPLATE.closing].map(line=>`<p>${esc(line)}</p>`).join('')}</div>
+ ${input('documentNumber','documentNumber','เลขที่หนังสือ')}${input('name','name','ข้าพเจ้า')}${input('role','role','ตำแหน่ง')}
+ ${input('affiliation','affiliation','สังกัดหน่วยงาน/บริษัท')}${input('relationship','relationship','ความสัมพันธ์กับ GIC')}
+ ${choice('none',TEMPLATE.none)}${choice('conflict',TEMPLATE.has)}
+ ${input(get('declaration')==='conflict'?'conflictCompany':'company','company','บริษัทลูกค้า')}
+ ${input('details','details','รายละเอียดส่วนได้ส่วนเสีย')}${signature}${witnesses}</article>`;
+}).join('');
+host.innerHTML=`<form class="ci-form"><div class="ci-toolbar"><span>ส่วนได้ส่วนเสีย · A4 · ${people.length} ฉบับ</span><div><button type="button" data-ci-pdf>บันทึก PDF${people.length>1?' รวมทุกคน':''}</button><button type="submit">${options.meeting&&!options.documentNumber?'ส่งเข้าทะเบียน':'บันทึก'}</button></div><span data-ci-message role="status"></span></div><div class="ci-workspace">${pages}</div></form>`;
+host.querySelectorAll('[data-ci-field]').forEach(n=>{if(n.dataset.ciField.endsWith('_documentNumber'))n.placeholder='รอส่งเข้าทะเบียน';if(/_(documentNumber|signedDate|witness[12]Date)$/.test(n.dataset.ciField))n.readOnly=true;});const form=host.querySelector('form'),message=host.querySelector('[data-ci-message]');form.oninput=e=>{syncName(host,e.target);
+ if(e.target.matches('[data-ci-choice]')){
+  const box=e.target.closest('article').querySelector('[data-ci-field$="_company"]').parentElement;
+  box.dataset.slot=e.target.value==='conflict'?'conflictCompany':'company';box.style.cssText=fieldPosition(box.dataset.slot);
+ }
+ dirty=true;message.textContent='มีข้อมูลที่ยังไม่บันทึก';host.querySelectorAll('[data-ci-name]').forEach(n=>{const input=[...host.querySelectorAll('[data-ci-field]')].find(x=>x.dataset.ciField===n.dataset.ciName+'_name');n.textContent=input.value;});adjustFields();};form.querySelectorAll('[data-ci-witness]').forEach(select=>{select.onchange=()=>{dirty=true;message.textContent='มีข้อมูลที่ยังไม่บันทึก';syncWitness(form,select);adjustFields();};});form.onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;const button=form.querySelector('[type="submit"]');button.disabled=true;message.textContent='กำลังบันทึก…';try{const data={fields:{...Object.fromEntries([...host.querySelectorAll('[data-ci-field]')].map(n=>[n.dataset.ciField,n.value])),...Object.fromEntries([...host.querySelectorAll('[data-ci-choice]:checked')].map(n=>[n.dataset.ciChoice+'_declaration',n.value]))},changes:[...host.querySelectorAll('[data-ci-change]:checked')].map(n=>n.dataset.ciChange)},now=new Date().toISOString();if(options.meeting){await options.save(data,host);dirty=false;message.textContent='บันทึกหนังสือเข้าทะเบียนแล้ว';busy=false;options.onSaved?.();return;}const result=await GicSigning.update(current.id,r=>saveToRecord(r,current.slot,current.number,current.expected,data,now));current.expected.document=JSON.stringify({...data,updatedAt:now});dirty=false;message.textContent='บันทึกแบบส่วนได้ส่วนเสียแล้ว';GicImpartialityRegister.mount(result,result.auditJobs[current.slot],current.slot);}catch(error){message.textContent=error.message;}finally{busy=false;button.disabled=false;}};form.querySelectorAll('[data-ci-pdf]').forEach(button=>{button.onclick=()=>{if(options.meeting&&!options.isSaved()){message.textContent='กรุณาส่งเข้าทะเบียนเพื่อรับเลขหนังสือก่อนดาวน์โหลด PDF';return;}downloadDocument(button);};});if(options.readOnly){form.querySelector('[type=submit]').hidden=true;form.querySelectorAll('textarea').forEach(n=>n.readOnly=true);form.querySelectorAll('input[type=text]').forEach(n=>n.readOnly=true);form.querySelectorAll('input[type=radio],select').forEach(n=>n.disabled=true);}requestAnimationFrame(resize);document.fonts?.ready.then(resize);
 }
 async function downloadDocument(button){
 if(busy)return;const pages=[...host.querySelectorAll('.ci-sheet')];if(!pages.length)return;
 busy=true;const status=button.closest('.ci-toolbar').querySelector('[role=status]');const controls=[...host.querySelectorAll('button,input,textarea,select')].map(n=>[n,n.disabled]);controls.forEach(([n])=>n.disabled=true);status.textContent='กำลังสร้าง PDF…';
-const frame=document.createElement('iframe');frame.style.cssText='position:fixed;left:-12000px;top:0;width:820px;height:1200px;border:0';frame.setAttribute('aria-hidden','true');
 try{
 const page=pages[0],name=page.querySelector('[data-ci-field$="_name"]').value,number=page.querySelector('[data-ci-field$="_documentNumber"]').value;
-const sheets=pages.map(page=>{const sheet=page.cloneNode(true);sheet.querySelectorAll('input[type=checkbox],input[type=radio]').forEach(input=>{const tick=document.createElement('span');tick.textContent=input.checked?'☑':'☐';input.replaceWith(tick);});sheet.querySelectorAll('textarea').forEach(input=>{const text=document.createElement('span');text.className='ci-printed-value';text.textContent=input.value||' ';text.style.minHeight=input.style.height;input.replaceWith(text);});
-sheet.querySelectorAll('select[data-ci-witness]').forEach((select,index)=>{const text=document.createElement('span');text.className='ci-witness-printed';text.textContent=page.querySelectorAll('select[data-ci-witness]')[index].value||' ';select.replaceWith(text);});return sheet.outerHTML;}).join('');
-const loaded=new Promise((resolve,reject)=>{frame.onload=resolve;frame.onerror=()=>reject(Error('โหลดเอกสารไม่สำเร็จ'));});frame.srcdoc=`<!doctype html><html lang="th"><head><meta charset="utf-8"><base href="${esc(document.baseURI)}"><link rel="stylesheet" href="audit-impartiality.css?v=383"></head><body class="ci-print">${sheets}</body></html>`;document.body.append(frame);await loaded;
-await Promise.all([frame.contentDocument.fonts.load('11px GICDocumentThai','ภาษาไทย'),frame.contentDocument.fonts.load('700 18px GICDocumentThai','ภาษาไทย')]);
 const filename=(pages.length>1?'ส่วนได้ส่วนเสีย Job '+current.number+' รวม '+pages.length+' คน':'ส่วนได้ส่วนเสีย '+number+' '+name+' '+current.number).replace(/[\\/:*?"<>|]/g,'-')+'.pdf';
-const pdf=await GicDocumentPDF.download([...frame.contentDocument.querySelectorAll('.ci-sheet')],filename,{save:false});
-const blob=pdf.output('blob');if(!blob.size)throw Error('ไฟล์ PDF ว่าง กรุณาลองใหม่');
+const {PDFDocument}=await import('./vendor/pdf-template-lib.mjs');
+const response=await fetch('assets/fm-24-04-r00.pdf');if(!response.ok)throw Error('โหลดต้นฉบับ FM-24-04 ไม่สำเร็จ');
+const original=await PDFDocument.load(await response.arrayBuffer()),pdf=await PDFDocument.create();
+await document.fonts.load('18px GICDocumentThai','ผู้แสดงตน');
+const template=await pdf.embedPage(original.getPage(0));
+for(const sheet of pages){
+ const output=pdf.addPage([formWidth,formHeight]);output.drawPage(template);
+ const canvas=document.createElement('canvas'),scale=3;
+ canvas.width=Math.ceil(formWidth*scale);canvas.height=Math.ceil(formHeight*scale);
+ const pen=canvas.getContext('2d');pen.scale(scale,scale);pen.fillStyle=pen.strokeStyle='#162f54';
+ for(const box of sheet.querySelectorAll('[data-slot]')){
+  const slot=box.dataset.slot,control=box.firstElementChild,[x,y,width]=slots[slot];
+  if(control.type==='radio'){
+   if(control.checked){pen.lineWidth=1.4;pen.beginPath();pen.moveTo(x+1.7,y-6);pen.lineTo(x+4.1,y-3);pen.lineTo(x+8.8,y-9.6);pen.stroke();}
+   continue;
+  }
+  const value=('value' in control?control.value:control.textContent).trim().replace(/\s+/g,' ');
+  if(!value)continue;
+  const center=box.matches('[data-slot^="witness"],[data-slot="signature"],[data-slot="printedName"],[data-slot="signedDate"]');
+  pen.font='13.5px GICDocumentThai';const size=Math.min(13.5,13.5*(width-3)/Math.max(1,pen.measureText(value).width));
+  pen.font=size+'px GICDocumentThai';pen.textAlign=center?'center':'left';
+  pen.fillText(value,x+(center?width/2:1.5),y-2.3,width-3);
+ }
+ const ink=await pdf.embedPng(canvas.toDataURL('image/png'));
+ output.drawImage(ink,{x:0,y:0,width:formWidth,height:formHeight});
+}
+const blob=new Blob([await pdf.save()],{type:'application/pdf'});if(!blob.size)throw Error('ไฟล์ PDF ว่าง กรุณาลองใหม่');
 if(pdfUrl)URL.revokeObjectURL(pdfUrl);pdfUrl=URL.createObjectURL(blob);
 status.textContent='PDF พร้อมแล้ว · '+pages.length+' ฉบับในไฟล์เดียว ';
 const download=document.createElement('a');download.href=pdfUrl;download.download=filename;download.textContent='ดาวน์โหลดไฟล์ PDF';download.style.cssText='display:inline-block;margin:8px;padding:10px 16px;border-radius:8px;background:#203440;color:#fff;text-decoration:none';
@@ -53,8 +144,8 @@ const open=document.createElement('a');open.href=pdfUrl;open.target='_blank';ope
 status.append(download,open);
 // Keep real file links available when embedded browsers suppress automatic saves.
 download.click();
-}catch(error){status.textContent='สร้าง PDF ไม่สำเร็จ: '+error.message;}finally{frame.remove();controls.forEach(([n,disabled])=>n.disabled=disabled);busy=false;}
+}catch(error){status.textContent='สร้าง PDF ไม่สำเร็จ: '+error.message;}finally{controls.forEach(([n,disabled])=>n.disabled=disabled);busy=false;}
 }
 
-new MutationObserver(()=>{if(host===defaultHost&&!host.hidden)requestAnimationFrame(resize);}).observe(defaultHost,{attributes:true,attributeFilter:['hidden']});window.addEventListener('beforeunload',e=>{if(dirty||busy){e.preventDefault();e.returnValue='';}});window.GicAuditImpartiality={syncName,syncWitness,allowedWitness,witnessNames:WITNESS_NAMES,restoreHost:()=>{host=defaultHost;current=null;dirty=false;},markDirty:()=>{dirty=true;},render,canLeave,hasUnsaved:()=>dirty,participants,saveToRecord,fingerprint,defaults};
+new MutationObserver(()=>{if(host===defaultHost&&!host.hidden)requestAnimationFrame(resize);}).observe(defaultHost,{attributes:true,attributeFilter:['hidden']});window.addEventListener('beforeunload',e=>{if(dirty||busy){e.preventDefault();e.returnValue='';}});window.GicAuditImpartiality={syncName,syncWitness,allowedWitness,witnessNames:WITNESS_NAMES,restoreHost:()=>{host=defaultHost;current=null;dirty=false;},markDirty:()=>{dirty=true;},render,canLeave,isBusy:()=>busy,hasUnsaved:()=>dirty,participants,saveToRecord,fingerprint,defaults};
 })();

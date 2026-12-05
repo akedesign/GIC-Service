@@ -128,7 +128,14 @@
         const formatDate=value=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(value||''))return '';const [y,m,d]=value.split('-');return d+'/'+m+'/'+(Number(y)+543);};
         const start=formatDate(j.startDate),end=formatDate(j.endDate),dateCell=cell(tr,start);if(end&&end!==start){const endLine=document.createElement('div');endLine.textContent='– '+end;dateCell.append(endLine);}
         const teamCell=cell(tr,'');teamCell.className='audit-team-cell';teamCell.replaceChildren();
-        for(const [role,name] of Object.entries(j.team||{})){if(!String(name||'').trim())continue;const person=document.createElement('div');person.textContent=(window.GicAuditPeople?.fullName(name)||name)+' ('+role+')';teamCell.append(person);}if(!teamCell.children.length)teamCell.textContent='—';
+        for(const [role,name] of Object.entries(j.team||{})){
+          if(!String(name||'').trim())continue;
+          const person=document.createElement('div');
+          person.textContent=(window.GicAuditPeople?.fullName(name)||name)+' ('+role+')';
+          if(role.trim().toLowerCase()==='lead auditor')teamCell.prepend(person);
+          else teamCell.append(person);
+        }
+        if(!teamCell.children.length)teamCell.textContent='—';
       }const td=cell(tr,'');td.replaceChildren();const button=document.createElement('button');button.type='button';button.className='submitted-request-link';button.textContent=j.number;button.onclick=()=>{if(options.onOpenJob){options.onOpenJob(j);return;}if(pack){window.openAuditPack(j.requestId,j.slot,window.auditPackEntry==='status:nc-followup'?4:['status:corrections','status:in-progress'].includes(window.auditPackEntry)?4:window.auditPackEntry==='status:audit-report'?6:0);return;}document.getElementById('audit-record-picker').value=j.requestId+'|'+j.slot;window.openAuditJob(j.requestId,j.slot,true);};td.append(button);
       for(const value of [j.requestId,[...new Set(j.standards||[])].join(' / '),j.company,j.province,j.isic,j.subcategory,j.travel])cell(tr,value);
       const types=j.auditTypes||[],single=types.length===1,visit=Number(j.surveillanceVisit);

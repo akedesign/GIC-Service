@@ -9,6 +9,11 @@ async function saveMeeting(id,expected,data){const d=await db();return new Promi
 const signers=['เอก','หนู','น้ำแข็ง'];
 function people(){return [...signers];}
 function profiles(){return JSON.parse(GicCloud.cacheGet(PROFILE_KEY)||'{}');}
+function profileFor(account=window.GicAccounts?.current()){
+ if(!account)return null;
+ const saved=profiles();
+ return saved['account:'+account.id]||saved[GicSigningIdentity.name(account)]||null;
+}
 function user(){return GicSigningIdentity.name(window.GicAccounts?.current());}
 function signal(){window.dispatchEvent(new Event('gic-sign-change'));if(typeof BroadcastChannel!=='undefined'){const c=new BroadcastChannel('gic-signatures');c.postMessage('update');c.close();}}
 if(typeof BroadcastChannel!=='undefined'){const c=new BroadcastChannel('gic-signatures');c.onmessage=()=>window.dispatchEvent(new Event('gic-sign-change'));}
@@ -18,8 +23,32 @@ function isTestAdmin(){return false;}
 function recipientForRole(role){return {'ผู้ตรวจสอบคำขอ':'น้ำแข็ง','ผู้ทวนสอบคำขอ':'หนู'}[role]||null;}
 function assertStage(r,role){if(r.requestCancellation)throw Error('คำขอนี้ Cancel job แล้ว');const v=r.review?.values||{};if(r.workflowStatus==='rejected'||v.f141||v.f146)throw Error('คำขอนี้ไม่ผ่าน ไม่สามารถส่ง Check ได้');if(role==='ผู้ทวนสอบคำขอ'&&!v.f140)throw Error('ต้องให้น้ำแข็งยืนยันว่าผู้ยื่นคำขอมีคุณสมบัติก่อน');}
 function acceptedValues(review,role){const values={...review?.values};if(role==='ผู้ตรวจสอบคำขอ'){values.f140=true;values.f141=false;}else if(role==='ผู้ทวนสอบคำขอ'){values.f145=true;values.f146=false;}return values;}
-async function signSelf(id,role,expected){const actor=isTestAdmin()?recipientForRole(role):user();if(actor!==recipientForRole(role))throw Error('ลงนามได้เฉพาะช่องของตนเอง');const profile=profiles()[actor];if(!profile?.image)throw Error('กรุณาเพิ่มไฟล์ลายเซ็นของตนเองใน Settings ก่อน');return update(id,r=>{assertStage(r,role);if(version(r.review)!==expected)throw Error('เอกสารถูกแก้ไข กรุณาเปิดใหม่');return {...r,review:{...r.review,values:acceptedValues(r.review,role),signRequests:{...r.review?.signRequests,[role]:{id:crypto.randomUUID(),role,recipient:actor,sender:user(),actedBy:window.GicAccounts?.current()?.username||user(),testAdmin:isTestAdmin(),status:'accepted',read:true,revision:expected,createdAt:new Date().toISOString(),decidedAt:new Date().toISOString(),signature:profile.image,signer:actor}}}};});}
+async function signSelf(id,role,expected){const actor=isTestAdmin()?recipientForRole(role):user();if(actor!==recipientForRole(role))throw Error('ลงนามได้เฉพาะช่องของตนเอง');const profile=profileFor();if(!profile?.image)throw Error('กรุณาเพิ่มไฟล์ลายเซ็นของตนเองใน Settings ก่อน');return update(id,r=>{assertStage(r,role);if(version(r.review)!==expected)throw Error('เอกสารถูกแก้ไข กรุณาเปิดใหม่');return {...r,review:{...r.review,values:acceptedValues(r.review,role),signRequests:{...r.review?.signRequests,[role]:{id:crypto.randomUUID(),role,recipient:actor,sender:user(),actedBy:window.GicAccounts?.current()?.username||user(),testAdmin:isTestAdmin(),status:'accepted',read:true,revision:expected,createdAt:new Date().toISOString(),decidedAt:new Date().toISOString(),signature:profile.image,signer:actor}}}};});}
 async function send(id,role,recipient,expected){recipient=recipientForRole(role)||recipient;if(!signers.includes(recipient))throw Error('กรุณาเลือกผู้มีอำนาจลงนาม');return update(id,r=>{assertStage(r,role);if(version(r.review)!==expected)throw Error('เอกสารถูกแก้ไข กรุณาเปิดใหม่ก่อนส่ง');const old=r.review?.signRequests?.[role];if(old?.status==='accepted')throw Error('ช่องนี้ลงนามแล้ว');if(old?.status==='pending')throw Error('ส่งคำขอนี้แล้ว กำลังรอ '+old.recipient);return {...r,review:{...r.review,signRequests:{...r.review?.signRequests,[role]:{id:crypto.randomUUID(),role,recipient,sender:user(),status:'pending',read:false,revision:expected,createdAt:new Date().toISOString()}}}};});}
-async function decide(id,role,notificationId,accepted){const actor=isTestAdmin()?recipientForRole(role):user(),profile=profiles()[actor];if(accepted&&!profile?.image)throw Error('กรุณาเพิ่มไฟล์ลายเซ็นของ '+actor+' ใน Setting ก่อนกดรับ');return update(id,r=>{assertStage(r,role);const item=r.review?.signRequests?.[role];if(!item||item.id!==notificationId||item.status!=='pending')throw Error('รายการนี้ดำเนินการแล้วหรือถูกแทนที่');if(item.recipient!==actor)throw Error('รายการนี้ไม่ได้ส่งถึงผู้ใช้ปัจจุบัน');if(item.revision!==version(r.review))throw Error('เอกสารถูกแก้ไขแล้ว กรุณาส่ง Check ใหม่');return {...r,review:{...r.review,...(accepted?{values:acceptedValues(r.review,role)}:{}),signRequests:{...r.review.signRequests,[role]:{...item,actedBy:window.GicAccounts?.current()?.username||user(),testAdmin:isTestAdmin(),status:accepted?'accepted':'rejected',read:true,decidedAt:new Date().toISOString(),signature:accepted?profile.image:null,signer:accepted?actor:null}}}};});}
-window.GicSigning={meetings,saveMeeting,updateWithAll,isTestAdmin,assertStage,signSelf,recipientForRole,people,all,update,profiles,user,signal,version,send,decide,PROFILE_KEY,USER_KEY};
+function correctionRecipient(role){
+ return {'ผู้ตรวจสอบคำขอ':'pla','ผู้ทวนสอบคำขอ':'น้ำแข็ง'}[role];
+}
+async function decide(id,role,notificationId,accepted,reason=''){
+ const actor=user(),profile=profileFor(),note=reason.trim();
+ if(!accepted&&!note)throw Error('กรุณาระบุสิ่งที่ต้องแก้ไขก่อนส่งกลับ');
+ if(accepted&&!profile?.image)throw Error('กรุณาเพิ่มไฟล์ลายเซ็นของ '+actor+' ใน Setting ก่อนกดรับ');
+ return update(id,r=>{
+  assertStage(r,role);
+  const item=r.review?.signRequests?.[role];
+  if(!item||item.id!==notificationId||item.status!=='pending')throw Error('รายการนี้ดำเนินการแล้วหรือถูกแทนที่');
+  if(item.recipient!==actor||user()!==actor)throw Error('รายการนี้ไม่ได้ส่งถึงผู้ใช้ปัจจุบัน');
+  if(item.revision!==version(r.review))throw Error('เอกสารถูกแก้ไขแล้ว กรุณาส่ง Check ใหม่');
+  const decidedAt=new Date().toISOString(),review={...r.review};
+  if(!accepted){
+   const recipient=correctionRecipient(role),recipientId=window.GicAccounts.correctionRecipientId(recipient);
+   if(!recipientId)throw Error('ไม่พบบัญชีผู้รับแจ้งเตือน '+recipient+' กรุณาตรวจสอบบัญชีผู้ใช้งาน');
+   const notice={id:'signature-return:'+item.id,recipientId,role,by:actor,note,createdAt:decidedAt};
+   review.correctionNotices=[...(review.correctionNotices||[]),notice];
+  }else review.values=acceptedValues(review,role);
+  review.signRequests={...review.signRequests,[role]:{...item,actedBy:window.GicAccounts.current()?.username||actor,testAdmin:isTestAdmin(),
+   status:accepted?'accepted':'rejected',read:true,decidedAt,signature:accepted?profile.image:null,signer:accepted?actor:null}};
+  return {...r,review};
+ });
+}
+window.GicSigning={meetings,saveMeeting,updateWithAll,isTestAdmin,assertStage,signSelf,recipientForRole,correctionRecipient,people,all,update,profiles,profileFor,user,signal,version,send,decide,PROFILE_KEY,USER_KEY};
 })();
