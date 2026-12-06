@@ -1,5 +1,6 @@
 import {cp,mkdir,rm} from 'node:fs/promises';
 import {build} from 'esbuild';
+import './build-shared-modules.mjs';
 await build({entryPoints:['frontend/blob-client.mjs'],bundle:true,format:'iife',outfile:'dist/blob-client.js',minify:true,target:'es2022'});
 
 const pdfRoot=new URL('../node_modules/pdfjs-dist/',import.meta.url);

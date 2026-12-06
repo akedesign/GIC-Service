@@ -1,12 +1,6 @@
-import vm from 'node:vm';
-import { readFileSync } from 'node:fs';
-import { webcrypto } from 'node:crypto';
-const scripts=['permissions.js','client-history.js','job-lifecycle.js','job-history.js','audit-conflicts.js','audit-email.js','signing-identity.js'].map(name=>readFileSync(new URL('../dist/'+name,import.meta.url),'utf8'));
-export function context(actor,settings={}) {
- const scope={window:{GicAccounts:{current:()=>actor}},GicCloud:{cacheGet:()=>settings ? JSON.stringify(settings):null},localStorage:{getItem:()=>settings ? JSON.stringify(settings):null},structuredClone,crypto:webcrypto,console,Event:class{}};
- scope.window.dispatchEvent=()=>{}; vm.createContext(scope);
- for(const script of scripts) { vm.runInContext(script,scope); Object.assign(scope,scope.window); }
- return scope.window;
+import { createPolicyWindow } from './generated/shared-modules.mjs';
+export function context(actor, settings = {}) {
+ return createPolicyWindow(actor, settings);
 }
 export const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 export function fail(message,status=400) { const e=new Error(message); e.status=status; throw e; }

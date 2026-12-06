@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {isUuid} from '../../api/gic.js';
+import {isUuid, SECURITY_HEADERS} from '../gic-api.mjs';
 
 test('isUuid accepts canonical UUIDs and rejects malformed inputs', () => {
   assert.equal(isUuid('550e8400-e29b-41d4-a716-446655440000'), true);
@@ -13,30 +13,33 @@ test('isUuid accepts canonical UUIDs and rejects malformed inputs', () => {
   assert.equal(isUuid(123), false);
 });
 
-test('api/gic.js enforces safe create/update separation and awaited file streaming', () => {
-  const source = fs.readFileSync(new URL('../../api/gic.js', import.meta.url), 'utf8');
+test('backend/gic-api.mjs enforces safe create/update separation, streaming, and password rate-limiting', () => {
+  const source = fs.readFileSync(new URL('../gic-api.mjs', import.meta.url), 'utf8');
   assert.doesNotMatch(
     source,
-    /INSERT INTO gic\.records\(kind,id,payload,revision\) VALUES\('request',\$1,\$2,\$3\) ON CONFLICT/,
+    /INSERT INTO records\(kind,\s*id,\s*payload,\s*revision[^)]*\)\s*VALUES\('request'[^;]*ON CONFLICT/i,
     'new request/meeting inserts must never upsert over existing records'
   );
   assert.match(source, /impartiality-meeting:\[0-9a-f\]\{8\}/i);
-  assert.match(source, /await pipeline\(Readable\.fromWeb\(file\.stream\),res\)/);
-  assert.match(source, /if\(res\.headersSent\)/);
-  assert.match(source, /if\(input\.operation==='password'\)await rate\(req,'password'\)/);
+  assert.match(source, /new Response\(file\.stream/);
+  assert.match(source, /if \(input\.operation === 'password'\) await rate\(request, db, 'password'\)/);
 });
 
-test('vercel.json configures required production security headers', () => {
-  const config = JSON.parse(fs.readFileSync(new URL('../../vercel.json', import.meta.url), 'utf8'));
-  const globalRule = config.headers.find(rule => rule.source === '/(.*)');
-  assert.ok(globalRule, 'expected global /(.*) header rule');
-  const map = Object.fromEntries(globalRule.headers.map(h => [h.key, h.value]));
-  assert.equal(map['X-Content-Type-Options'], 'nosniff');
-  assert.equal(map['Referrer-Policy'], 'same-origin');
-  assert.equal(map['X-Frame-Options'], 'SAMEORIGIN');
-  assert.match(map['Strict-Transport-Security'], /max-age=\d+/);
-  assert.match(map['Content-Security-Policy'], /frame-ancestors 'self'/);
-  assert.ok(map['Permissions-Policy']);
+test('Cloudflare Workers security headers cover all required production headers', () => {
+  assert.equal(SECURITY_HEADERS['X-Content-Type-Options'], 'nosniff');
+  assert.equal(SECURITY_HEADERS['Referrer-Policy'], 'same-origin');
+  assert.equal(SECURITY_HEADERS['X-Frame-Options'], 'SAMEORIGIN');
+  assert.match(SECURITY_HEADERS['Strict-Transport-Security'], /max-age=\d+/);
+  assert.match(SECURITY_HEADERS['Content-Security-Policy'], /frame-ancestors 'self'/);
+  assert.ok(SECURITY_HEADERS['Permissions-Policy']);
+
+  const headersFile = fs.readFileSync(new URL('../../dist/_headers', import.meta.url), 'utf8');
+  assert.match(headersFile, /X-Content-Type-Options:\s*nosniff/);
+  assert.match(headersFile, /Referrer-Policy:\s*same-origin/);
+  assert.match(headersFile, /X-Frame-Options:\s*SAMEORIGIN/);
+  assert.match(headersFile, /Strict-Transport-Security:\s*max-age=\d+/);
+  assert.match(headersFile, /Content-Security-Policy:\s*frame-ancestors 'self'/);
+  assert.match(headersFile, /Permissions-Policy:/);
 });
 
 test('dist excludes legacy accounts.js and has no broken setup.html stylesheet', () => {
