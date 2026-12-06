@@ -70,3 +70,8 @@ html[data-theme=dark] #team-presence .tp-counts strong {
  min-height:42px;
  white-space:nowrap;
 }
+
+#team-presence .tp-counts>.tp-holiday-count{background:#e7edf5;color:#3b536d}
+#team-presence .tp-counts>.tp-holiday-count[hidden]{display:none}
+#team-presence .holiday .tp-person img{border-color:#839ab1}
+html[data-theme=dark] #team-presence .tp-counts>.tp-holiday-count{background:#304254;--tp-status-fg:#dae8f7}

@@ -3,7 +3,7 @@
  const $=id=>document.getElementById(id);
  const panel=$('team-presence');
  const access=(action='view')=>window.GicPermissions?.can('teamPresence',action);
- const labels={leave:'ลางาน',office:'อยู่สำนักงาน',field:'ออกปฏิบัติงาน',unknown:'ยังไม่บันทึก'};
+ const labels={leave:'ลางาน',office:'อยู่สำนักงาน',field:'ออกปฏิบัติงาน',holiday:'วันหยุด',unknown:'ยังไม่บันทึก'};
  const dayNow=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
  const store=window.GicTeamPresenceStore;
  let revision=0,writing=false,lastSnapshot='';
@@ -46,6 +46,10 @@
   }
   return result;
  }
+ function defaultStatus(day){
+  const weekday=new Date(day+'T00:00:00Z').getUTCDay();
+  return weekday===0||weekday===6?'holiday':'unknown';
+ }
  function monthTotals(schedule,manual){
   const days=new Map();
   for(const [day,ids] of schedule)for(const id of ids)days.set(day+'|'+id,{day,id,status:'field'});
@@ -58,7 +62,8 @@
  }
  function clear(){
   $('tp-roster').replaceChildren();$('tp-rows').replaceChildren();
-  $('tp-leave').textContent=$('tp-office').textContent=$('tp-field').textContent='0';$('tp-message').textContent='';
+  $('tp-holiday').parentElement.hidden=true;
+  $('tp-holiday').textContent=$('tp-leave').textContent=$('tp-office').textContent=$('tp-field').textContent='0';$('tp-message').textContent='';
  }
  async function refresh(){
   const turn=++revision;
@@ -84,17 +89,20 @@
    const schedule=scheduledDays(jobs,people,period,today);
    const assigned=(period===dayMonth?schedule:scheduledDays(jobs,people,dayMonth,today)).get(day)||new Set();
    const leaveToday=new Map(leaves.filter(row=>row.start<=day&&row.end>=day).map(row=>[row.userId,row.type]));
-   const absentDays=[];
+   const absentDays=[],weekends=new Set();
    const last=new Date(Date.UTC(Number(period.slice(0,4)),Number(period.slice(5)),0)).getUTCDate();
    for(let n=1;n<=last;n++){
     const date=period+'-'+String(n).padStart(2,'0');
     if(date>today)break;
+    if(defaultStatus(date)==='holiday')weekends.add(date);
     for(const row of leaves)if(row.start<=date&&row.end>=date)absentDays.push({id:row.userId,day:date,status:row.type});
    }
    const monthly=monthTotals(schedule,[...manualMonth,...absentDays]);
    const overrides=new Map(daily.filter(row=>row.status!=='unknown').map(row=>[row.id,row.status]));
-   const states=new Map(people.map(p=>[p.id,leaveToday.has(p.id)?'leave':overrides.get(p.id)||(assigned.has(p.id)?'field':'unknown')]));
-   for(const status of ['office','field','leave','unknown']){
+   const fallback=defaultStatus(day);
+   $('tp-holiday').parentElement.hidden=fallback!=='holiday';
+   const states=new Map(people.map(p=>[p.id,leaveToday.has(p.id)?'leave':overrides.get(p.id)||(assigned.has(p.id)?'field':fallback)]));
+   for(const status of ['office','field','leave','holiday','unknown']){
     const group=people.filter(p=>(states.get(p.id)||'unknown')===status);
     if(status!=='unknown')$('tp-'+status).textContent=group.length;
     if(!group.length)continue;
@@ -104,7 +112,8 @@
      const name=displayName(person),card=el('div',null,'tp-person'),select=el('select');
      select.disabled=writing||!access('edit');
      select.setAttribute('aria-label','สถานะของ '+name);
-     for(const key of ['unknown','office','field'])select.add(new Option(key==='unknown'&&assigned.has(person.id)?'ตามตารางงาน':labels[key],key));
+     const defaultLabel=assigned.has(person.id)?'ตามตารางงาน':labels[fallback];
+     for(const key of ['unknown','office','field'])select.add(new Option(key==='unknown'?defaultLabel:labels[key],key));
      select.value=overrides.get(person.id)||'unknown';
      select.onchange=async()=>{
       if(writing||!access('edit'))return;
@@ -149,12 +158,13 @@
    for(const person of people){
     const days=monthly.filter(r=>r.id===person.id),office=days.filter(r=>r.status==='office').length,field=days.filter(r=>r.status==='field').length;
     const sick=days.filter(r=>r.status==='sick').length,personal=days.filter(r=>r.status==='personal').length,worked=office+field;
+    const holidays=weekends.size-days.filter(row=>weekends.has(row.day)).length;
     const row=el('tr'),who=el('td'),name=el('div',null,'tp-name');
     name.append(portrait(person),el('span',displayName(person),'tp-username'));who.append(name);
     const graph=el('td'),bar=el('div',null,'tp-bar'),fill=el('span');
     if(worked){bar.classList.add('recorded');fill.style.width=(100*office/worked)+'%';}
     bar.setAttribute('aria-hidden','true');bar.append(fill);if(worked)graph.append(bar);else graph.append(el('small',days.length?'ไม่มีวันทำงานที่บันทึก':'ยังไม่มีข้อมูล','tp-no-data'));
-    row.append(who,el('td',office+' วัน'),el('td',field+' วัน'),el('td',sick+' วัน'),el('td',personal+' วัน'),el('td',days.length+' วัน'),graph);$('tp-rows').append(row);
+    row.append(who,el('td',office+' วัน'),el('td',field+' วัน'),el('td',sick+' วัน'),el('td',personal+' วัน'),el('td',holidays+' วัน'),el('td',days.length+' วัน'),graph);$('tp-rows').append(row);
    }
    if(!people.length)$('tp-message').textContent='ยังไม่มีบัญชี Staff หรือ Admin ในระบบ';
   }catch(error){if(turn===revision){lastSnapshot='';clear();$('tp-message').textContent='โหลดข้อมูลไม่ได้ · '+error.message;}}
