@@ -82,6 +82,7 @@
   html[data-theme=gold] .workspace-header #header-search::placeholder {color:#66543c;opacity:1}
   html[data-theme=gold] :is(.service-card,.client-panel,.request-standard-card,.tp-monthly,.tp-board,.jp-panel,.form-side,.toolbar){background-color:#fffcf4;border-color:#dfcda9}
   html[data-theme=gold] .service-card:is(:hover,:focus-visible){background:#654b27;color:#ffedc9}
+  html[data-theme=gold] #dashboard-content .service-card:is(:hover,:focus-visible){border-color:#fff;outline-color:#fff}
   html[data-theme=gold] :is(.table-scroll,.jp-scroll,.permission-scroll,.tp-scroll,.user-list-scroll,.kpi-scroll,.today-table-scroll) thead th {background:#614b2c;color:#fff0c9;border-color:#826b49}
   html[data-theme=gold] .app-shell .theme-control .appearance-open{border-color:#b49660}
   html[data-theme=gold] .annual-kpi {--surface:#fffaf0;--ink:#3f3426;--line:#dfcda9;--wash:#f5ecda}

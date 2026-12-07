@@ -160,7 +160,9 @@
     const sick=days.filter(r=>r.status==='sick').length,personal=days.filter(r=>r.status==='personal').length,worked=office+field;
     const holidays=weekends.size-days.filter(row=>weekends.has(row.day)).length;
     const row=el('tr'),who=el('td'),name=el('div',null,'tp-name');
-    name.append(portrait(person),el('span',displayName(person),'tp-username'));who.append(name);
+    const nickname=displayName(person),fullName=String(person.auditName||'').trim();
+    const label=fullName&&fullName.toLowerCase()!==nickname.toLowerCase()?nickname+' ('+fullName+')':nickname;
+    name.append(portrait(person),el('span',label,'tp-username'));who.append(name);
     const graph=el('td'),bar=el('div',null,'tp-bar'),fill=el('span');
     if(worked){bar.classList.add('recorded');fill.style.width=(100*office/worked)+'%';}
     bar.setAttribute('aria-hidden','true');bar.append(fill);if(worked)graph.append(bar);else graph.append(el('small',days.length?'ไม่มีวันทำงานที่บันทึก':'ยังไม่มีข้อมูล','tp-no-data'));

@@ -1,4 +1,5 @@
 import {randomBytes, randomUUID, createHash, pbkdf2Sync, timingSafeEqual} from 'node:crypto';
+import {apply as updateCertificateCycles, notices as renewalNotices} from '../dist/renewal-model.mjs';
 import {annualKpi, recordWithWork} from './annual-kpi.mjs';
 import {checkin} from './checkin.mjs';
 import {archiveDeparting, notificationHistory} from './notification-history.mjs';
@@ -253,7 +254,7 @@ export async function handleGicApi(request, env) {
 
     if (action === 'health') {
       await db.first('SELECT 1 AS ok');
-      return jsonResponse({ok: true, storage: 'd1', version: 502, release: 'v125'});
+      return jsonResponse({ok: true, storage: 'd1', version: 502, release: 'v148'});
     }
 
     if (action === 'login') {
@@ -379,11 +380,15 @@ export async function handleGicApi(request, env) {
       });
     }
 
+    const visibleClient = client => {
+      if (!P.canRenewals()) delete client.certificateCycles;
+      return client;
+    };
     if (action === 'bootstrap') {
       const users = (await db.all('SELECT * FROM users WHERE disabled = 0 ORDER BY created_at')).map(publicUser);
       const clients = (P.can('clients', 'view') || P.can('requests', 'view'))
         ? (await db.all("SELECT payload, revision FROM records WHERE kind = 'client' ORDER BY id"))
-            .map(r => ({...parseJson(r.payload, {}), _cloudRevision: r.revision}))
+            .map(r => visibleClient({...parseJson(r.payload, {}), _cloudRevision: r.revision}))
         : [];
       const readRows = await db.all('SELECT notification_id FROM reads WHERE user_id = ?', [who.id]);
       const cache = {
@@ -391,7 +396,7 @@ export async function handleGicApi(request, env) {
         permissions: settings.find(s => s.key === 'permissions')?.payload || null,
         people: settings.find(s => s.key === 'people')?.payload || [],
         profiles: {},
-        reads: {[who.id]: Object.fromEntries(readRows.map(r => [r.notification_id, true]))}
+        reads: {[who.id]: Object.fromEntries(readRows.filter(r => P.canRenewals() || !r.notification_id.startsWith('renewal:')).map(r => [r.notification_id, true]))}
       };
       const own = settings.find(s => s.key === 'profile:' + who.id);
       if (own) cache.profiles[ctx.GicSigningIdentity.name(who)] = own.payload;
@@ -613,6 +618,7 @@ export async function handleGicApi(request, env) {
     }
 
     if (action === 'client') {
+      if (input.data?.renewalAction && !P.canRenewals('edit')) fail('ไม่มีสิทธิ์แก้ไขรอบตรวจ / ต่ออายุ', 403);
       const beforeRow = input.id
         ? await db.first("SELECT payload, revision FROM records WHERE kind = 'client' AND id = ?", [String(input.id)])
         : null;
@@ -621,6 +627,14 @@ export async function handleGicApi(request, env) {
       if (input.id && !before) fail('ไม่พบลูกค้า', 404);
       if (before && before.revision !== input.expected) fail('ลูกค้าถูกแก้จากเครื่องอื่น กรุณาเปิดรายการใหม่', 409);
       const changes = {};
+      if (input.data?.renewalAction) {
+        if (!before) fail('ไม่พบลูกค้า', 404);
+        try {
+          changes.certificateCycles = updateCertificateCycles(before.payload, input.data.renewalAction, who);
+        } catch (error) {
+          fail(error.message);
+        }
+      }
       for (const k of ['company', 'address', 'province', 'phone', 'contact', 'status', 'jobCancelled']) {
         if (Object.hasOwn(input.data || {}, k)) changes[k] = input.data[k];
       }
@@ -666,7 +680,7 @@ export async function handleGicApi(request, env) {
         revision,
         history: next.history.slice(before?.payload.history?.length || 0)
       });
-      return jsonResponse({saved: {...next, _cloudRevision: revision}});
+      return jsonResponse({saved: visibleClient({...next, _cloudRevision: revision})});
     }
 
     if (action === 'settings') {
@@ -698,7 +712,15 @@ export async function handleGicApi(request, env) {
 
     if (action === 'read') {
       const visibleRecords = (await rows(db)).map(r => visible(r, P)).filter(Boolean);
-      if (!(await notificationIds(db, visibleRecords, who)).has(input.id)) {
+      let allowed;
+      if (typeof input.id === 'string' && input.id.startsWith('renewal:')) {
+        if (!P.canRenewals()) fail('ไม่มีสิทธิ์ดูรอบตรวจ / ต่ออายุ', 403);
+        const row = await db.first("SELECT payload FROM records WHERE kind = 'client' AND id = ?", [input.id.split(':')[1]]);
+        allowed = row && renewalNotices([parseJson(row.payload, {})]).some(item => item.id === input.id);
+      } else {
+        allowed = (await notificationIds(db, visibleRecords, who)).has(input.id);
+      }
+      if (!allowed) {
         fail('แจ้งเตือนนี้ไม่ได้ส่งถึงคุณ', 403);
       }
       await db.run(

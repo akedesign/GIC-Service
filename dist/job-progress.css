@@ -5,16 +5,16 @@
 
 /* Summary cards follow the Client Register visual style. */
 .jp-summary{grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;margin-bottom:28px}
-.jp-summary>.jp-summary-card{position:relative;isolation:isolate;overflow:hidden;min-height:192px;padding:28px 30px;border:1px solid var(--jp-border);border-radius:24px;background:var(--jp-panel);box-shadow:0 3px 6px #1d303d04,0 12px 24px #1d303d03}
+.jp-summary>.jp-summary-card{position:relative;isolation:isolate;overflow:hidden;min-height:134px;padding:16px 30px;border:1px solid var(--jp-border);border-radius:24px;background:var(--jp-panel);box-shadow:0 3px 6px #1d303d04,0 12px 24px #1d303d03}
 .jp-summary-card>span{position:relative;z-index:1;display:block;font-size:16px;font-weight:600;line-height:1.5}
-.jp-summary .jp-summary-count{position:relative;z-index:1;display:flex;align-items:baseline;gap:10px;margin-top:28px;max-width:calc(100% - 92px)}
+.jp-summary .jp-summary-count{position:relative;z-index:1;display:flex;align-items:baseline;gap:10px;margin-top:12px;max-width:calc(100% - 92px)}
 .jp-summary-count strong{font-size:50px;line-height:1.1;letter-spacing:-1.5px;margin:0;overflow-wrap:anywhere}
 .jp-summary-count small{font-size:15px;color:var(--jp-muted)}
-.jp-summary-art{position:absolute;z-index:0;width:140px;height:132px;right:12px;bottom:-8px;fill:none;stroke:#a3a6a8;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.jp-summary-art{position:absolute;z-index:0;width:108px;height:101px;right:12px;bottom:6px;fill:none;stroke:#a3a6a8;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 [data-theme=dark] .jp-summary-art{stroke:#80909d}
 @media(min-width:761px) and (max-width:1250px){.jp-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:760px){.jp-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.jp-summary>.jp-summary-card{min-height:168px;padding:20px;border-radius:20px}.jp-summary-count strong{font-size:40px}.jp-summary .jp-summary-count{max-width:calc(100% - 64px);gap:6px}.jp-summary-art{width:100px;height:94px;right:4px}.jp-summary-card>span{font-size:15px}}
-@media(max-width:420px){.jp-summary{grid-template-columns:1fr}.jp-summary-art{width:132px;height:125px;right:16px}.jp-summary>.jp-summary-card{min-height:164px}.jp-summary .jp-summary-count{max-width:calc(100% - 110px)}}
+@media(max-width:760px){.jp-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.jp-summary>.jp-summary-card{min-height:118px;padding:12px 20px;border-radius:20px}.jp-summary-count strong{font-size:40px}.jp-summary .jp-summary-count{max-width:calc(100% - 64px);gap:6px}.jp-summary-art{width:78px;height:73px;right:6px}.jp-summary-card>span{font-size:15px}}
+@media(max-width:420px){.jp-summary{grid-template-columns:1fr}.jp-summary-art{width:94px;height:88px;right:16px}.jp-summary>.jp-summary-card{min-height:115px}.jp-summary .jp-summary-count{max-width:calc(100% - 110px)}}
 
 /* Distinct stage icons remain visible in every status. */
 .jp-progress{min-width:420px;isolation:isolate;padding:8px 4px}
