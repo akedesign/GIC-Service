@@ -3,8 +3,6 @@ if(typeof module!=='undefined'&&module.exports)module.exports={matchHeaderClient
 if(typeof document!=='undefined')(()=>{
  const $=id=>document.getElementById(id), input=$('header-search'), results=$('header-search-results');
  function clock(){const now=new Date();$('header-time').textContent=new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Bangkok'}).format(now);$('header-time').dateTime=now.toISOString();}clock();setInterval(clock,1000*30);
- const toggle=$('header-theme');function syncTheme(){const dark=document.documentElement.dataset.theme==='dark';toggle.setAttribute('aria-pressed',String(dark));toggle.setAttribute('aria-label',dark?'เปลี่ยนเป็นโหมดปกติ':'เปลี่ยนเป็นดาร์กโหมด');}
- toggle.addEventListener('click',()=>{const next=document.documentElement.dataset.theme==='dark'?'light':'dark';document.querySelector('[data-theme-choice="'+next+'"]').click();syncTheme();});new MutationObserver(syncTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});syncTheme();
  const count=$('notification-count');function syncCount(){const n=Number(count?.textContent)||0;$('header-notification-dot').hidden=!n;$('header-notification-dot').textContent=n>99?'99+':String(n);$('header-notification-dot').setAttribute('aria-hidden','true');$('header-notifications').setAttribute('aria-label',n?'แจ้งเตือน '+n+' ข้อความยังไม่ได้อ่าน':'แจ้งเตือน');}if(count)new MutationObserver(syncCount).observe(count,{childList:true,characterData:true,subtree:true,attributes:true});syncCount();
  let searchTurn=0;
  function close(){searchTurn++;results.hidden=true;input.setAttribute('aria-expanded','false');}

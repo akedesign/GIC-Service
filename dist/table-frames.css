@@ -1,0 +1,33 @@
+@media screen {
+  :root {
+    --gic-table-radius: 12px;
+    --gic-table-line: #dce2e7;
+  }
+
+  html[data-theme="dark"] {
+    --gic-table-line: #405364;
+  }
+
+  /* The scrolling viewport owns the corners, including when the table is wider. */
+  :is(.table-scroll, .today-table-scroll, .tp-scroll, .jc-scroll,
+      .user-list-scroll, .jp-scroll, .permission-scroll, .kpi-scroll):has(> table) {
+    border: 1px solid var(--gic-table-line);
+    border-radius: var(--gic-table-radius);
+  }
+
+  /* Standalone document tables use collapsed borders. Clip their cell backgrounds
+     and draw the curved edge without changing column widths or page layout. */
+  table:not(:where(.table-scroll, .today-table-scroll, .tp-scroll, .jc-scroll,
+      .user-list-scroll, .jp-scroll, .permission-scroll, .kpi-scroll) > table),
+  .audit-plan-form .table-scroll > table {
+    clip-path: inset(0 round var(--gic-table-radius));
+    border-radius: var(--gic-table-radius);
+    outline: 1px solid var(--gic-table-line);
+    outline-offset: -1px;
+  }
+
+  /* The A4 editor intentionally lets this wrapper follow the paper layout. */
+  .audit-plan-form .table-scroll:has(> table) {
+    border: 0;
+  }
+}

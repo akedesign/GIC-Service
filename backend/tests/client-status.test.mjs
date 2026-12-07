@@ -28,7 +28,7 @@ test('registry and overview count six mutually exclusive states across all pages
  w.eval(readFileSync('dist/client-history.js','utf8'));
  const source=readFileSync('dist/dashboard.js','utf8');w.eval(source.slice(0,source.indexOf('function showPage(')));
  w.eval(readFileSync('dist/data-overview.js','utf8'));await w.renderClients();await w.GicDataOverview.render();
- assert.equal(w.document.querySelectorAll('.client-stats .client-stat').length,6);
+ assert.equal(w.document.querySelectorAll('.client-summary > .client-summary-item').length,6);
  for(const key of Object.keys(w.GicClientHistory.labels)){
   const expected=key==='active'?7:1;
   assert.equal(w.document.getElementById(key+'-client-count').textContent,String(expected));
