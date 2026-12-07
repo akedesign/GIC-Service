@@ -1,4 +1,6 @@
-# GIC shared storage (v359)
+# GIC shared storage (v359, historical)
+
+The sections below describe the previous deployment. The [current production app](https://gic-service.akedesign2556.workers.dev/) runs on Cloudflare Workers. See the [production configuration](../wrangler.jsonc).
 
 Vercel serves the existing static interface plus authenticated Node API functions.
 Neon PostgreSQL stores users, sessions, customers, requests/jobs/documents, read
@@ -18,7 +20,7 @@ uploaded files. Existing `neon_auth` tables are not changed.
   `R2_BUCKET`, `R2_ACCESS_KEY_ID`, and `R2_SECRET_ACCESS_KEY`. None are bundled
   into the browser.
 - Configure R2 Bucket CORS to allow `PUT` and header `content-type` from the
-  production origin (e.g. `https://gic-service.vercel.app`).
+  origin of that deployment.
 
 ## Bootstrap and sessions
 

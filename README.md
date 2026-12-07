@@ -1,25 +1,17 @@
 # GIC Service
 
-Company audit workflow web application — source snapshot v358.
+[Open GIC Service](https://gic-service.akedesign2556.workers.dev/) · [Dashboard](https://gic-service.akedesign2556.workers.dev/dashboard)
+
+GIC Service manages the company’s audit workflow. The production application runs on Cloudflare Workers, with D1 for shared records and R2 for uploaded files. Pushes to `main` trigger the [Cloudflare deployment workflow](.github/workflows/deploy.yml).
 
 ## Run locally
 
+Use Node.js 24 and run these commands from the repository root.
+
 ```sh
-python3 -m http.server 8000 --directory dist
+npm ci
+npm run db:migrate:local
+npm run dev
 ```
 
-Open http://localhost:8000. No build step is required.
-
-## Included
-
-- Application HTML, CSS, JavaScript, fonts and images in `dist/`
-- Regression checks in `tests/`
-- Customer and job lifecycle storage notes in `docs/`
-
-## Storage
-
-This version stores operational data in browser localStorage and IndexedDB. Customer records, uploaded documents, signatures and runtime history from a user's browser are **not included** in this repository. Multi-device database sync and Cloudflare Workers/D1 migration are not implemented yet.
-
-Default local demo accounts are provided for testing; this browser-only authentication is not a production server security boundary.
-
-Source: deployed Sites v358, commit `4cb58ca22123d4cc22344e64a488f9b059f1fa1a`.
+Open the local URL printed by Wrangler. See [deployment details](DEPLOYMENT.md).

@@ -1,13 +1,9 @@
-# GIC Service publication workflow
+# GIC Service deployments
 
-User preference confirmed 2026-11-17:
-- After ordinary edits, publish and provide the ChatGPT Sites test app for user testing.
-- Deploy to Vercel only when the user explicitly requests it. Do not update Vercel as part of ordinary edits.
+[Production website](https://gic-service.akedesign2556.workers.dev/) · [Dashboard](https://gic-service.akedesign2556.workers.dev/dashboard)
 
-Sites test project: appgprj_6afafb649b3c81919d122304d905517e
-Sites test URL: https://gic-service-login.akedesign.chatgpt.site
-Vercel project: prj_YYGxSDjbEGXrUP65PupBf4PW5fO1 (gic-service)
-Vercel team: team_Ddg7j2cnreCfcXcNhBqocENy
-Vercel production URL: https://gic-service.vercel.app
+The [GitHub Actions workflow](.github/workflows/deploy.yml) builds and tests pushes to `main` before deploying the `gic-service` Worker. The [Wrangler configuration](wrangler.jsonc) defines the static assets, D1 database and R2 bucket.
 
-Data currently uses browser-local storage; these two origins do not share records.
+## Preview
+
+Use the [GIC Service preview](https://gic-service-preview-ake.akedesign.chatgpt.site/) for testing changes. The preview stores test data in the browser.
