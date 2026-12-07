@@ -2,7 +2,7 @@ const title=document.getElementById('page-title');
 const CLIENT_KEY='gic-service.clients.v1';
 let saving=false;
 function readClients(){const raw=GicCloud.cacheGet(CLIENT_KEY);const rows=raw?JSON.parse(raw):[];if(!Array.isArray(rows)||rows.some(r=>!r||!/^27\d{4}$/.test(r.id)||typeof r.company!=='string'||typeof r.address!=='string'))throw Error('ไม่สามารถอ่านข้อมูลลูกค้าเดิมได้ กรุณาตรวจสอบข้อมูลก่อนบันทึก');return rows;}
-function nextClientId(rows){const n=rows.reduce((max,r)=>Math.max(max,Number(r.id.slice(2))),0)+1;if(n>9999)throw Error('เลขลูกค้าชุดปี 2027 ครบ 9999 รายการแล้ว');return '27'+String(n).padStart(4,'0');}
+function nextClientId(rows){const n=rows.reduce((max,r)=>Math.max(max,Number(r.id.slice(2))),GicCloud.data.clientSequence||0)+1;if(n>9999)throw Error('เลขลูกค้าชุดปี 2027 ครบ 9999 รายการแล้ว');return '27'+String(n).padStart(4,'0');}
 function newestClientsFirst(rows){return rows.slice().sort((a,b)=>(Date.parse(b.createdAt)||0)-(Date.parse(a.createdAt)||0)||Number(b.id)-Number(a.id));}
 let clientPage=1,clientPageQuery='';
 const CLIENT_PAGE_SIZE=10;
@@ -56,7 +56,36 @@ function closeEdit(){editDialog.close();editingClientId=null;}
 document.getElementById('close-edit').addEventListener('click',closeEdit);
 document.getElementById('cancel-edit').addEventListener('click',closeEdit);
 async function updateClient(id,changes){return GicCloud.client(id,changes,id===editingClientId?editingClientRevision:undefined);}
-document.getElementById('client-rows').addEventListener('click',async event=>{const button=event.target.closest('button[data-client-id]');if(!button)return;const id=button.dataset.clientId,action=button.dataset.action;const message=document.getElementById('registry-message');try{if(action==='edit'){const row=readClients().find(r=>r.id===id);if(!row)throw Error('ไม่พบข้อมูลลูกค้า');editingClientId=id;editingClientRevision=row._cloudRevision;document.getElementById('edit-client-id').textContent='Client ID: '+id;document.getElementById('edit-company').value=row.company;document.getElementById('edit-address').value=row.address;document.getElementById('edit-province').value=row.province||'';document.getElementById('edit-province').dispatchEvent(new Event('change',{bubbles:true}));document.getElementById('edit-phone').value=row.phone||'';document.getElementById('edit-contact').value=row.contact||'';document.getElementById('edit-error').textContent='';editDialog.showModal();return;}button.disabled=true;await updateClient(id,{status:action==='cancel-job'?'cancelled':action,jobCancelled:action==='cancel-job'});renderClients();message.textContent='เปลี่ยนสถานะเป็น '+GicClientHistory.labels[action]+' แล้ว';}catch(e){message.textContent='บันทึกไม่สำเร็จ: '+e.message;}finally{button.disabled=false;}});
+const deleteClientButton=document.getElementById('delete-client');
+const deleteClientDialog=document.getElementById('delete-client-dialog');
+const confirmDeleteClient=document.getElementById('confirm-delete-client');
+const cancelDeleteClient=document.getElementById('cancel-delete-client');
+deleteClientButton.onclick=()=>{
+ if(GicAccounts.current()?.role!=='Manager'||!editDialog.open||document.getElementById('save-edit').disabled)return;
+ const row=readClients().find(client=>client.id===editingClientId);
+ if(!row){document.getElementById('edit-error').textContent='ไม่พบข้อมูลลูกค้า กรุณาเปิดทะเบียนใหม่';return;}
+ document.getElementById('delete-client-description').textContent=row.company+' · Client ID '+row.id;
+ document.getElementById('delete-client-error').textContent='';
+ deleteClientDialog.showModal();
+ cancelDeleteClient.focus();
+};
+cancelDeleteClient.onclick=()=>deleteClientDialog.close();
+deleteClientDialog.addEventListener('cancel',event=>{if(confirmDeleteClient.disabled)event.preventDefault();});
+confirmDeleteClient.onclick=async()=>{
+ if(!deleteClientDialog.open||!editingClientId||confirmDeleteClient.disabled||GicAccounts.current()?.role!=='Manager')return;
+ const id=editingClientId;
+ confirmDeleteClient.disabled=cancelDeleteClient.disabled=true;
+ try{
+  await GicCloud.api('delete-client',{id,expected:editingClientRevision});
+  deleteClientDialog.close();closeEdit();
+  document.getElementById('registry-message').textContent='ลบลูกค้า '+id+' ออกจากทะเบียนแล้ว';
+  await GicCloud.refresh();
+  await renderClients();
+ }catch(e){
+  document.getElementById(deleteClientDialog.open?'delete-client-error':'registry-message').textContent=e.message;
+ }finally{confirmDeleteClient.disabled=cancelDeleteClient.disabled=false;}
+};
+document.getElementById('client-rows').addEventListener('click',async event=>{const button=event.target.closest('button[data-client-id]');if(!button)return;const id=button.dataset.clientId,action=button.dataset.action;const message=document.getElementById('registry-message');try{if(action==='edit'){const row=readClients().find(r=>r.id===id);if(!row)throw Error('ไม่พบข้อมูลลูกค้า');editingClientId=id;editingClientRevision=row._cloudRevision;document.getElementById('edit-client-id').textContent='Client ID: '+id;document.getElementById('edit-company').value=row.company;document.getElementById('edit-address').value=row.address;document.getElementById('edit-province').value=row.province||'';document.getElementById('edit-province').dispatchEvent(new Event('change',{bubbles:true}));document.getElementById('edit-phone').value=row.phone||'';document.getElementById('edit-contact').value=row.contact||'';document.getElementById('edit-error').textContent='';deleteClientButton.hidden=GicAccounts.current()?.role!=='Manager';editDialog.showModal();return;}button.disabled=true;await updateClient(id,{status:action==='cancel-job'?'cancelled':action,jobCancelled:action==='cancel-job'});renderClients();message.textContent='เปลี่ยนสถานะเป็น '+GicClientHistory.labels[action]+' แล้ว';}catch(e){message.textContent='บันทึกไม่สำเร็จ: '+e.message;}finally{button.disabled=false;}});
 document.getElementById('edit-client-form').addEventListener('submit',async event=>{event.preventDefault();const company=document.getElementById('edit-company').value.trim(),address=document.getElementById('edit-address').value.trim(),error=document.getElementById('edit-error');if(!company||!address){error.textContent='กรุณากรอกชื่อบริษัทและที่อยู่ให้ครบถ้วน';return;}const button=document.getElementById('save-edit');if(button.disabled)return;button.disabled=true;try{await updateClient(editingClientId,{company,address,province:document.getElementById('edit-province').value,phone:document.getElementById('edit-phone').value.trim(),contact:document.getElementById('edit-contact').value.trim()});renderClients();closeEdit();document.getElementById('registry-message').textContent='บันทึกการแก้ไขเรียบร้อยแล้ว';}catch(e){error.textContent='บันทึกไม่สำเร็จ: '+e.message;}finally{button.disabled=false;}});
 
 if(location.hash==='#requests')showPage('ทะเบียนคำขอ');

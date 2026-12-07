@@ -815,3 +815,9 @@ html body :is(#submitted-new-request, #add-new-client) :is(svg, path) {
 }
 
 article.notification-card{cursor:default}
+
+#edit-client-dialog .edit-buttons{flex-wrap:wrap}
+#delete-client{margin-inline-end:auto;background:#fff2f1;color:#962e29;border-color:#dda5a0}
+#confirm-delete-client{background:#a4312d;color:#fff;border-color:#a4312d}
+#delete-client-error{color:#b33933}
+html[data-theme="dark"] #delete-client{background:#492e33;color:#ffb8b2;border-color:#935952}

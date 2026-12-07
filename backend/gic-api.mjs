@@ -252,7 +252,7 @@ export async function handleGicApi(request, env) {
 
     if (action === 'health') {
       await db.first('SELECT 1 AS ok');
-      return jsonResponse({ok: true, storage: 'd1', version: 483, release: 'v119'});
+      return jsonResponse({ok: true, storage: 'd1', version: 484, release: 'v120'});
     }
 
     if (action === 'login') {
@@ -400,6 +400,7 @@ export async function handleGicApi(request, env) {
       return jsonResponse({
         user: who,
         jobGeneration: jobGeneration(settings),
+        clientSequence: P.can('clients','create') ? (await db.first("SELECT value FROM sequences WHERE name='client'"))?.value || 0 : 0,
         users: users.map(u => (P.can('users', 'view')
           ? u
           : {id: u.id, username: u.username, role: u.role, auditName: u.auditName, avatar: u.avatar, email: u.email})),
@@ -595,6 +596,17 @@ export async function handleGicApi(request, env) {
         [who.id, input.mutationId, JSON.stringify(result)]
       );
       return jsonResponse(result);
+    }
+
+    if (action === 'delete-client') {
+      if (who.role !== 'Manager') fail('เฉพาะ Manager เท่านั้นที่ลบลูกค้าได้', 403);
+      if (!/^27\d{4}$/.test(input.id) || !Number.isSafeInteger(input.expected) || input.expected < 1) {
+        fail('กรุณาเปิดข้อมูลลูกค้าใหม่ก่อนลบ');
+      }
+      const removed = await db.run("DELETE FROM records WHERE kind = 'client' AND id = ? AND revision = ?", [input.id, input.expected]);
+      if (!removed.changes) fail('ข้อมูลลูกค้าเปลี่ยนแปลงหรือถูกลบแล้ว กรุณาเปิดรายการใหม่', 409);
+      await event(db, who, 'client', input.id, 'client.deleted', {revision:input.expected});
+      return jsonResponse({deleted:input.id});
     }
 
     if (action === 'client') {
