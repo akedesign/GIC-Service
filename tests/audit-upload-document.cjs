@@ -1,5 +1,6 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const window={};vm.runInNewContext(fs.readFileSync('dist/audit-upload-document.js','utf8'),{window});
+const GicAuditEvidence=require("../dist/audit-evidence.js");
+const window={};vm.runInNewContext(fs.readFileSync('dist/audit-upload-document.js','utf8'),{window,GicAuditEvidence});
 const save=window.GicAuditUploadDocument.saveToRecord;
 const record={auditJobs:{1:{number:'2027-1',status:'confirmed',auditReport:{fields:{company:'old'}}},2:{number:'2027-2',status:'confirmed'}}};
 const f={id:'pdf-1',name:'report.pdf',uploadedAt:'now',blob:new Blob(['%PDF-'])};
@@ -9,7 +10,7 @@ assert.throws(()=>save(a,'1','2027-1','auditReport',null,f));assert.throws(()=>s
 console.log('PASS: report/matrix persistence isolation, preserved previous fields, stale-upload and job guards');
 
 const workflow=require('../dist/audit-workflow.js');
-const context={window:{},GicAuditWorkflow:workflow};
+const context={window:{},GicAuditWorkflow:workflow,GicAuditEvidence};
 vm.runInNewContext(fs.readFileSync('dist/audit-upload-document.js','utf8'),context);
 const upload=context.window.GicAuditUploadDocument.saveToRecord;
 const target={slot:'1',number:'2027-1'};
@@ -27,7 +28,7 @@ assert.equal(workflow.preparationFile(legacy,'2','auditConfirmation'),null);
 assert.equal(workflow.review(workflow.submit(legacy,target).auditJobs[1]).status,'pending');
 console.log('PASS: PDF pair required, atomic submission, pending documents protected and existing confirmation PDF recognized');
 const atLimit={...f,size:100_000_000};
-for(const key of ['auditPlan','auditConfirmation']){
+for(const key of ['auditPlan','auditConfirmation','auditReport','auditMatrix']){
  assert.equal(upload(record,'1',target.number,key,null,atLimit).auditJobs[1][key].uploadedPdf.size,100_000_000);
  assert.throws(()=>upload(record,'1',target.number,key,null,{...atLimit,size:100_000_001}),/100 MB/);
 }

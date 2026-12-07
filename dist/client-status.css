@@ -44,7 +44,7 @@
 .client-stats.client-stats .client-stat>div{position:relative;z-index:1;display:flex;align-items:baseline;gap:6px;margin:18px 12px 0 clamp(18px, 1.6vw, 28px);max-width:calc(100% - 94px)}
 .client-stats.client-stats .client-stat strong{font-size:52px;line-height:1.15;letter-spacing:-1px;font-variant-numeric:tabular-nums}
 .client-stats.client-stats .client-stat small{font-size:15px}
-.client-stats.client-stats .client-stat-art{z-index:1;width:82px;height:82px;right:14px;bottom:16px;opacity:1}
+.client-stats.client-stats .client-stat-art{z-index:1;width:min(44.2%,98.8px);height:auto;right:clamp(12px,6%,20px);top:calc(50% + 16px);bottom:auto;transform:translateY(-50%);object-fit:contain;opacity:1}
 @media screen{html[data-theme="dark"] .client-stats.client-stats .client-stat{--card-surface:#1b2935;background:var(--status-accent)!important}html[data-theme="dark"] .client-stats.client-stats .client-stat>span{color:#fff!important}}
 
 html[data-theme="dark"] .client-stats.client-stats .client-stat{border-color:var(--status-accent)!important}

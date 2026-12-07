@@ -24,7 +24,10 @@ toggle.addEventListener('click', () => {
   document.getElementById('eye-slash').removeAttribute('hidden');
 });
 form.addEventListener('input', clearError);
-form.addEventListener('submit',async event=>{event.preventDefault();const button=form.querySelector('[type="submit"]');if(button.disabled)return;clearError();button.disabled=true;try{await GicAccounts.login(username.value,password.value);password.value='';hidePassword();window.location.assign('dashboard.html');}catch(e){message.textContent=e.message;username.setAttribute('aria-invalid','true');password.setAttribute('aria-invalid','true');password.focus();}finally{button.disabled=false;}});
+form.addEventListener('submit',async event=>{event.preventDefault();const button=form.querySelector('[type="submit"]');if(button.disabled)return;clearError();button.disabled=true;try{await GicAccounts.login(username.value,password.value);
+  const account=GicAccounts.current();
+  if(account)sessionStorage.removeItem('gic.notification-voice.'+account.id);
+  password.value='';hidePassword();window.location.assign('dashboard.html');}catch(e){message.textContent=e.message;username.setAttribute('aria-invalid','true');password.setAttribute('aria-invalid','true');password.focus();}finally{button.disabled=false;}});
 document.getElementById('logout').addEventListener('click', () => {
   form.reset();
   clearError();
