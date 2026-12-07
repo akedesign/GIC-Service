@@ -20,8 +20,33 @@ function build(all,id,expected,data,now,actor){
  const row={number,name:get('name'),affiliation:get('affiliation'),role:get('role'),date,audit:false,meeting:activity==='meeting',decision:activity==='decision',other:activity==='other',relationship:get('company'),notes:activity==='meeting'?['วันที่ประชุม '+date,notes].filter(Boolean).join(' · '):activity==='other'?notes:'',meetingId:id};
  return {...old,id,kind,createdById:old?.createdById||actor.id,createdAt:old?.createdAt||now,updatedAt:now,activity,date:data.date,notes:activity==='decision'?'':notes,fields,changes:data.changes||[],documentNumber:number,row,impartialityDocuments:{meeting:{number:'meeting',people:{declarant:{name:get('name'),number}}}}};
 }
+function viewIssued(record){
+ if(!GicAuditImpartiality.canLeave())return;
+ window.GicPermissions?.assert('impartiality','view',record);
+ const row=record.row||{};
+ const key=record.activity||Object.keys(activities).find(k=>row[k])||'meeting';
+ const label=activities[key]||key;
+ const dialog=document.createElement('dialog');
+ dialog.className='meeting-impartiality-dialog';
+ dialog.setAttribute('aria-label','หนังสือ '+record.documentNumber);
+ dialog.innerHTML='<div class="meeting-controls"><h2></h2><button type="button" data-close>ปิด</button><div class="declaration-activity-controls"><strong data-kind></strong><span data-detail></span></div></div><div data-form></div>';
+ dialog.querySelector('h2').textContent='หนังสือ '+record.documentNumber;
+ dialog.querySelector('[data-kind]').textContent=label;
+ const date=row.date||(record.date?thaiDate(record.date):'');
+ const details=[key==='meeting'&&date?'วันที่ประชุม '+date:'',record.notes||(key==='other'?row.notes:'')].filter(Boolean);
+ dialog.querySelector('[data-detail]').textContent=details.join(' · ');
+ const host=dialog.querySelector('[data-form]');
+ document.body.append(dialog);
+ GicAuditImpartiality.render(record,{number:label,team:{},auditImpartiality:{fields:record.fields||{}}},'meeting',
+  {host,meeting:true,readOnly:true,activityLabel:label,issuedDate:date,documentNumber:record.documentNumber});
+ dialog.querySelector('[data-close]').onclick=()=>{if(!GicAuditImpartiality.isBusy())dialog.close();};
+ dialog.addEventListener('cancel',event=>{if(GicAuditImpartiality.isBusy())event.preventDefault();});
+ dialog.addEventListener('close',()=>{GicAuditImpartiality.restoreHost();dialog.remove();},{once:true});
+ dialog.showModal();
+}
 function open(record){
- if(!window.GicAuditImpartiality.canLeave())return;window.GicPermissions?.assert('impartiality','edit',record);let saved=record||null;
+ if(record)return viewIssued(record);
+ if(!window.GicAuditImpartiality.canLeave())return;window.GicPermissions?.assert('impartiality','edit');let saved=null;
  const dialog=document.createElement('dialog');dialog.className='meeting-impartiality-dialog';dialog.setAttribute('aria-label','หนังสือแสดงความไม่มีส่วนได้ส่วนเสีย');
  dialog.innerHTML=`<div class="meeting-controls">
   <h2>หนังสือแสดงความไม่มีส่วนได้ส่วนเสีย</h2><button type="button" data-close>ปิด</button>
@@ -35,14 +60,10 @@ function open(record){
  document.body.append(dialog);
  const host=dialog.querySelector('[data-form]'),date=dialog.querySelector('[data-date]'),notes=dialog.querySelector('[data-notes]');
  const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
- const initialActivity=record?.activity||'meeting';
- let activity=initialActivity;
- date.value=activity==='meeting'&&record?.date?record.date:today;
- notes.value=activity==='other'?record.notes||'':'';
- const originalSigningDate=initialActivity==='meeting'?today:record.date;
- const signingDate=()=>activity==='meeting'?date.value:originalSigningDate;
- const legacyMeetingNotes=initialActivity==='meeting'?record?.notes||'':'';
- const id=record?.id||'impartiality-meeting:'+crypto.randomUUID();
+ let activity='meeting';
+ date.value=today;
+ const signingDate=()=>activity==='meeting'?date.value:today;
+ const id='impartiality-meeting:'+crypto.randomUUID();
  function syncControls(){
   for(const button of dialog.querySelectorAll('[data-activity]'))button.setAttribute('aria-pressed',String(button.dataset.activity===activity));
   dialog.querySelector('[data-meeting-field]').hidden=activity!=='meeting';
@@ -58,11 +79,11 @@ function open(record){
   activity=button.dataset.activity;syncControls();
  };
  date.onchange=()=>{syncControls();GicAuditImpartiality.markDirty();};notes.oninput=()=>GicAuditImpartiality.markDirty();
- const fields=record?.fields||{declarant_name:'',declarant_affiliation:'',declarant_company:'',declarant_declaration:'none'};
- GicAuditImpartiality.render({id},{number:'กิจกรรม',team:{},confirmedAt:signingDate()+'T12:00:00+07:00',auditImpartiality:{fields}},'meeting',{host,meeting:true,documentNumber:record?.documentNumber,onSaved:()=>{dialog.close();showPage('cert:impartiality');window.GicWorkspace.scrollTo(0,0);},isSaved:()=>!!saved,save:async(data)=>{
+ const fields={declarant_name:'',declarant_affiliation:'',declarant_company:'',declarant_declaration:'none'};
+ GicAuditImpartiality.render({id},{number:'กิจกรรม',team:{},confirmedAt:signingDate()+'T12:00:00+07:00',auditImpartiality:{fields}},'meeting',{host,meeting:true,onSaved:()=>{dialog.close();showPage('cert:impartiality');window.GicWorkspace.scrollTo(0,0);},isSaved:()=>!!saved,save:async(data)=>{
  if(activity==='meeting'&&!date.reportValidity())throw Error('กรุณาเลือกวันที่ประชุม');
  if(activity==='other'&&!notes.value.trim()){notes.focus();throw Error('กรุณากรอกรายละเอียดกิจกรรมอื่นๆ');}
- const inputNotes=activity==='other'?notes.value:legacyMeetingNotes;
+ const inputNotes=activity==='other'?notes.value:'';
  const result=await GicSigning.saveMeeting(id,saved?.updatedAt||null,{...data,activity,date:signingDate(),notes:inputNotes});saved=result;
  host.querySelector('[data-ci-field="declarant_documentNumber"]').value=result.documentNumber;host.querySelector('.ci-person-toolbar>span').textContent=result.row.name+' · '+result.documentNumber;await GicImpartialityRegister.refresh();
  }});

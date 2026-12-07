@@ -29,7 +29,7 @@ function collect(records,{isFile=GicCloud.isFile,can=(module,r,j)=>!window.GicPe
  const done=!!job.completedAt||job.status==='completed';
  const status=cancelled?'cancelled':done?'completed':'active';
  const at=[job.updatedAt,job.confirmedAt,...files.map(f=>f.at)].filter(x=>Number.isFinite(Date.parse(x))).sort().at(-1)||'';
- folders.push({id:JSON.stringify([r.id,slot,job.number]),requestId:r.id,clientId:job.clientId||r.clientId,slot,number:job.number,company:job.company||r.company||'—',standard:job.standardKey||(job.standards||[]).join(' / '),status,at,files,size:files.reduce((n,f)=>n+f.size,0),year:String(job.number).split('-')[0]});
+ folders.push({id:JSON.stringify([r.id,slot,job.number]),requestId:r.id,clientId:job.clientId||r.clientId,slot,number:job.number,leadAuditor:job.team?.['Lead Auditor']||'',company:job.company||r.company||'—',standard:job.standardKey||(job.standards||[]).join(' / '),status,at,files,size:files.reduce((n,f)=>n+f.size,0),year:String(job.number).split('-')[0]});
  }}return folders.sort((a,b)=>b.number.localeCompare(a.number,undefined,{numeric:true}));
 }
 // Portable ZIP (stored entries, UTF-8 names); no remote service receives document contents.

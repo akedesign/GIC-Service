@@ -20,10 +20,42 @@ function fileIcon(file) {
   image.style.flexShrink = '0';
   return image;
 }
-function folderArt(){const n=el('div',undefined,'jf-folder-art');n.setAttribute('aria-hidden','true');n.innerHTML='<div class="jf-folder-back"></div><div class="jf-paper paper-one"><i></i><i></i><i></i></div><div class="jf-paper paper-two"><i></i><i></i><i></i></div><div class="jf-folder-front"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M6 2h8l4 4v16H6Z M14 2v5h4M9 11h6M9 15h6M9 18h4"/></svg></div>';return n;}
+function folderArt(folder) {
+  const art = el('div', undefined, 'jf-folder');
+  art.setAttribute('aria-hidden', 'true');
+  art.append(el('div', undefined, 'jf-folder-spine'));
+  if (folder?.files.length) {
+    for (const side of ['left', 'right']) {
+      const sheet = el('div', undefined, 'jf-sheet ' + side);
+      sheet.append(el('i'), el('i'));
+      art.append(sheet);
+    }
+  }
+  art.append(el('div', undefined, 'jf-folder-cover'));
+  if (folder?.leadAuditor) {
+    const name = folder.leadAuditor;
+    const normalize = value => (window.GicAuditPeople?.fullName(value) || value).normalize('NFC').trim().replace(/\s+/g, ' ');
+    const contact = (window.GicAccounts?.auditContacts?.() || []).find(person => normalize(person.name) === normalize(name));
+    const displayName = normalize(name);
+    const tag = el('span', undefined, 'jf-auditor');
+    tag.title = 'หัวหน้าทีมตรวจ · ' + displayName;
+    const givenName = displayName.replace(/^(นางสาว|นาย|นาง)\s*/, '');
+    tag.textContent = givenName.match(/[ก-ฮA-Za-z0-9]/u)?.[0] || Array.from(givenName)[0];
+    if (contact?.avatar) {
+      const portrait = el('img');
+      portrait.alt = '';
+      portrait.onerror = () => portrait.remove();
+      portrait.src = contact.avatar;
+      tag.append(portrait);
+    }
+    art.append(tag);
+  }
+  return art;
+}
 const size=n=>n>=1048576?(n/1048576).toFixed(1)+' MB':n>=1024?Math.ceil(n/1024)+' KB':n+' B';
 const date=s=>s&&Number.isFinite(Date.parse(s))?new Date(s).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Bangkok'}):'—';
 const labels={active:'กำลังดำเนินการ',completed:'ปิดงานแล้ว',cancelled:'Cancel job'},phases={all:'ทั้งหมด',before:'ก่อนตรวจ',during:'ระหว่างตรวจ',after:'หลังตรวจ'};
+const foldersPerPage = 6;
 let folders=[],selected=null,page=1,status='all',phase='all',view='grid',checked=new Set(),busy=false,turn=0,actor=null,downloadUrl=null,previewUrl=null;
 const layout=el('div',undefined,'jf-layout'),left=el('div',undefined,'jf-browser'),right=el('aside',undefined,'jf-detail');
 const heading=el('h2','เอกสารครบ จบในแฟ้มเดียว'),intro=el('p','รวมเอกสารอัปโหลดตามเลข Job ค้นหาและดาวน์โหลดได้ทันที','jf-intro');
@@ -36,16 +68,21 @@ const retry=button('โหลดใหม่',()=>refresh(),'jf-retry');retry.hi
 search.oninput=()=>{page=1;render();};year.onchange=()=>{page=1;render();};
 function matching(){const q=search.value.trim().toLocaleLowerCase();return folders.filter(f=>(status==='all'||f.status===status)&&(!year.value||f.year===year.value)&&(!q||[f.number,f.company,f.standard,f.requestId,f.clientId,...f.files.map(x=>x.name)].some(v=>String(v||'').toLocaleLowerCase().includes(q))));}
 function render(){
- const found=matching();page=Math.max(1,Math.min(page,Math.ceil(found.length/4)||1));if(!found.some(f=>f.id===selected)){selected=found[0]?.id||null;checked.clear();phase='all';}
+ const found=matching();
+ const pageCount=Math.ceil(found.length/foldersPerPage);
+ page=Math.max(1,Math.min(page,pageCount||1));
+ const start=(page-1)*foldersPerPage;
+ const visible=found.slice(start,start+foldersPerPage);
+ if(!visible.some(f=>f.id===selected)){selected=visible[0]?.id||null;checked.clear();phase='all';}
  filters.querySelectorAll('button').forEach(b=>{b.classList.toggle('selected',b.dataset.filter===status);b.setAttribute('aria-pressed',String(b.dataset.filter===status));});toggle.querySelectorAll('button').forEach(b=>b.classList.toggle('selected',b.dataset.view===view));grid.classList.toggle('is-list',view==='list');grid.replaceChildren();
- for(const f of found.slice((page-1)*4,page*4)){const card=button('',()=>{selected=f.id;checked.clear();phase='all';render();},'jf-card'+(f.id===selected?' selected':''));card.setAttribute('aria-label','เปิดแฟ้ม Job '+f.number+' '+f.company);card.setAttribute('aria-pressed',String(f.id===selected));const text=el('div',undefined,'jf-card-info');text.append(el('strong',f.number),el('span',f.company),el('small',f.standard,'jf-standard'),el('small',labels[f.status],'jf-status '+f.status));const meta=el('div',undefined,'jf-card-meta');meta.append(el('span',f.files.length+' ไฟล์ · '+size(f.size)),el('span','อัปเดต '+date(f.at)));card.append(folderArt(),text,meta);grid.append(card);}
+ for(const f of visible){const card=button('',()=>{selected=f.id;checked.clear();phase='all';render();},'jf-card'+(f.id===selected?' selected':''));card.setAttribute('aria-label','เปิดแฟ้ม Job '+f.number+' '+f.company+(f.leadAuditor?' · หัวหน้าทีมตรวจ '+f.leadAuditor:''));card.setAttribute('aria-pressed',String(f.id===selected));const text=el('div',undefined,'jf-card-info');text.append(el('strong',f.number),el('span',f.company),el('small',f.standard,'jf-standard'),el('small',labels[f.status],'jf-status '+f.status));const meta=el('div',undefined,'jf-card-meta');meta.append(el('span',f.files.length+' ไฟล์ · '+size(f.size)),el('span','อัปเดต '+date(f.at)));card.append(folderArt(f),text,meta);grid.append(card);}
  if(!found.length)grid.append(el('p',folders.length?'ไม่พบแฟ้มที่ตรงกับการค้นหา':'ยังไม่มีแฟ้มงานที่เข้าถึงได้ เมื่อมี Job เอกสารอัปโหลดจะแสดงที่นี่','jf-empty'));
- foot.replaceChildren(el('span',found.length?'แสดง '+((page-1)*4+1)+'–'+Math.min(page*4,found.length)+' จาก '+found.length+' งาน':'0 งาน'));const controls=el('div');for(const [text,next] of [['ก่อนหน้า',page-1],['ถัดไป',page+1]]){const b=button(text,()=>{page=next;render();});b.disabled=next<1||next>Math.ceil(found.length/4);controls.append(b);}foot.append(controls);renderDetail();
+ foot.replaceChildren(el('span',found.length?'แสดง '+(start+1)+'–'+(start+visible.length)+' จาก '+found.length+' งาน':'0 งาน'));const controls=el('div');for(const [text,next] of [['ก่อนหน้า',page-1],['ถัดไป',page+1]]){const b=button(text,()=>{page=next;render();});b.disabled=next<1||next>pageCount;controls.append(b);}foot.append(controls);renderDetail();
 }
 function releaseDownload(){if(downloadUrl){URL.revokeObjectURL(downloadUrl);downloadUrl=null;}}
 function renderDetail(){
  releaseDownload();right.replaceChildren();const f=folders.find(f=>f.id===selected);if(!f){right.append(folderArt(),el('h3','เลือกแฟ้มเอกสารงาน'),el('p','เปิดโฟลเดอร์เพื่อดูและดาวน์โหลดเอกสาร','jf-intro'));return;}
- const head=el('div',undefined,'jf-detail-head'),info=el('div');info.append(el('h3','Job '+f.number),el('p',f.company),el('small','คำขอ '+f.requestId+' · Client '+f.clientId));head.append(folderArt(),info);const badge=el('span',labels[f.status],'jf-status '+f.status);right.append(head,badge);
+ const head=el('div',undefined,'jf-detail-head'),info=el('div');info.append(el('h3','Job '+f.number),el('p',f.company),el('small','คำขอ '+f.requestId+' · Client '+f.clientId));head.append(folderArt(f),info);const badge=el('span',labels[f.status],'jf-status '+f.status);right.append(head,badge);
  const all=button('ดาวน์โหลดทั้งหมด (ZIP)',()=>downloadZip(f,f.files),'jf-primary');all.prepend(icon('download'));all.disabled=!f.files.length||busy;
  const localSearch=el('input');localSearch.type='search';localSearch.placeholder='ค้นหาเอกสารในแฟ้มนี้';localSearch.setAttribute('aria-label',localSearch.placeholder);localSearch.className='jf-file-search';const caption=el('div',undefined,'jf-file-caption');caption.append(el('h4','เอกสารในงาน'),el('span',f.files.length+' ไฟล์'));
  const tabs=el('div',undefined,'jf-tabs'),list=el('div',undefined,'jf-files'),result=el('p',undefined,'jf-download-message');result.setAttribute('role','status');
