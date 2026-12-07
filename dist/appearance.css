@@ -46,11 +46,27 @@
   #appearance-dialog :is(button:focus-visible,.look-card input:focus-visible~.look-sample,.look-glass input:focus-visible+i){outline:3px solid #49370f;outline-offset:3px}
   .appearance-open{cursor:pointer;font-family:inherit}
   html[data-theme=dark] .theme-settings .appearance-open{color:#382911!important}
-  html[data-theme=gold]{color-scheme:light;--gic-table-line:#d6c39e;background:#eee1c7}
+  html[data-theme=gold]{color-scheme:light;--gic-table-line:#d6c39e;--gold-sidebar-fill:linear-gradient(155deg,#73572f,#544028 65%,#433321);background:#eee1c7}
   html[data-theme=gold] body {background:linear-gradient(120deg,#f4e9d3,#e9d7b6);color:#3f3426}
   html[data-theme=gold] .app-shell {background:#fcf7eb;border-color:#d7c298}
   html[data-theme=gold] .app-shell>main {background:linear-gradient(125deg,#fcf8ef,#f7edd8)}
-  html[data-theme=gold] .app-shell>aside {background:linear-gradient(155deg,#73572f,#544028 65%,#433321);color:#fff3d3}
+  html[data-theme=gold] .app-shell>aside {background:var(--gold-sidebar-fill);color:#fff3d3}
+  html[data-theme=gold] {
+    --gold-status-fill: linear-gradient(145deg, #f6e2a6 0%, #eac66b 52%, #dbb052 100%);
+    --gold-status-ink: #402f13;
+  }
+  html[data-theme=gold] #dashboard-content .audit-status-grid {
+    --audit-card-fill: var(--gold-status-fill);
+    --audit-card-border: #dfbd71;
+    --audit-card-text: var(--gold-status-ink);
+  }
+  html[data-theme=gold] #clients-content .client-summary {
+    --summary-ink: var(--gold-status-ink);
+    background: var(--gold-status-fill);
+  }
+  html[data-theme=gold] #clients-content .client-summary-item + .client-summary-item::before {
+    background: #987535;
+  }
   html[data-theme=gold] aside .nav-item {color:#fff1d7}
   html[data-theme=gold] aside .nav-item:is(:hover,.active){color:#fff8df;background:#f2cc7c26}
   html[data-theme=gold] aside .nav-item.active{box-shadow:inset 3px 0 #f6d185}
