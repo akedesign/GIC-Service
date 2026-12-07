@@ -1,3 +1,4 @@
+import {savePresenceWithHistory} from './annual-kpi.mjs';
 import {parseJson} from './d1-db.mjs';
 import {createAssignmentWindow} from './generated/shared-modules.mjs';
 import {assignedSites, bangkokDay, eligible, makeCheckin, officeSettings} from '../dist/checkin-rules.mjs';
@@ -13,13 +14,13 @@ export async function scheduleRecords(db) {
   return rows.map(({id, company, jobs}) => ({id, company, auditJobs: parseJson(jobs, {})}));
 }
 
-async function writeSetting(db, key, payload, expected) {
+async function writeSetting(db, key, payload, expected, actor) {
   const sql = expected === 0
     ? 'INSERT INTO settings(payload, key, revision) VALUES(?, ?, 1) ON CONFLICT(key) DO NOTHING'
     : 'UPDATE settings SET payload = ?, revision = revision + 1 WHERE key = ? AND revision = ?';
   const args = [JSON.stringify(payload), key];
   if (expected) args.push(expected);
-  const result = await db.run(sql, args);
+  const result = actor ? await savePresenceWithHistory(db,sql,args,payload,actor) : await db.run(sql,args);
   if (!result.changes) fail('ข้อมูลเปลี่ยนแล้ว กรุณาเปิดใหม่อีกครั้ง', 409);
 }
 
@@ -48,7 +49,7 @@ export async function checkin(db, user, input) {
     let next;
     try { next = makeCheckin(user, input, {...state, office}, now); }
     catch (e) { fail(e.message, 409); }
-    if (next !== state.row) await writeSetting(db, key, next, input.expected);
+    if (next !== state.row) await writeSetting(db, key, next, input.expected, user);
     state.row = next;
   }
   return state;

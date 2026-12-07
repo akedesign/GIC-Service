@@ -45,7 +45,7 @@ CREATE TABLE IF NOT EXISTS files (
   pathname TEXT NOT NULL UNIQUE,
   name TEXT NOT NULL,
   mime TEXT NOT NULL,
-  size INTEGER NOT NULL CHECK(size BETWEEN 0 AND 20971520),
+  size INTEGER NOT NULL CHECK(size BETWEEN 0 AND CASE WHEN lower(substr(name,-4))='.pdf' THEN 100000000 ELSE 20971520 END),
   verified INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );

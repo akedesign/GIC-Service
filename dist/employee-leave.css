@@ -18,7 +18,6 @@ html[data-theme=dark] #leave-page{--leave-surface:#203240;--leave-line:#496071;-
 .leave-badge{display:inline-block;border-radius:8px;padding:3px 9px;font-size:14px;color:#573665;background:#eee2f6}
 .leave-badge.personal{color:#305574;background:#deecf8}
 #team-presence .tp-counts>.tp-leave-count{background:#eee2f6;color:#573665}
-#team-presence .leave .tp-person img{border-color:#956bab}
 #team-presence .tp-monthly table{min-width:890px}
 #team-presence .tp-monthly tr>:first-child{width:27%}
 #team-presence .tp-monthly tr>:last-child{width:19%}

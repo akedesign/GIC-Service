@@ -1,4 +1,5 @@
 import {randomBytes, randomUUID, createHash, pbkdf2Sync, timingSafeEqual} from 'node:crypto';
+import {annualKpi, recordWithWork} from './annual-kpi.mjs';
 import {checkin} from './checkin.mjs';
 import {archiveDeparting, notificationHistory} from './notification-history.mjs';
 import {teamPresence} from './team-presence.mjs';
@@ -252,7 +253,7 @@ export async function handleGicApi(request, env) {
 
     if (action === 'health') {
       await db.first('SELECT 1 AS ok');
-      return jsonResponse({ok: true, storage: 'd1', version: 484, release: 'v120'});
+      return jsonResponse({ok: true, storage: 'd1', version: 502, release: 'v125'});
     }
 
     if (action === 'login') {
@@ -293,6 +294,8 @@ export async function handleGicApi(request, env) {
     }
 
     const who = await actor(request, db);
+
+    if (action === 'annual-kpi') return jsonResponse(await annualKpi(db, who, input));
 
     if (action === 'reset-jobs') {
       if (who.role !== 'Manager') fail('เฉพาะ Manager เท่านั้นที่ Reset ข้อมูลได้', 403);
@@ -448,7 +451,7 @@ export async function handleGicApi(request, env) {
           P.manager();
           if (!before) fail('ไม่พบรายการ', 404);
           await archiveDeparting(db, before, null, permissionSettings);
-          await db.run("DELETE FROM records WHERE kind = 'request' AND id = ?", [String(op.id)]);
+          if(await recordWithWork(db,"DELETE FROM records WHERE kind = 'request' AND id = ? AND revision = ?",[String(op.id),op.expected],before,null,who,isoNow())!==1)fail('ข้อมูลถูกแก้จากเครื่องอื่น',409);
           await event(db, who, 'request', op.id, 'request.deleted', {snapshot: before});
           saved.push({id: op.id, deleted: true});
           continue;
@@ -568,17 +571,17 @@ export async function handleGicApi(request, env) {
         next.jobHistory = next.jobHistory?.map((e, i) => (i >= (before?.jobHistory || []).length ? {...e, clockSource: 'server'} : e));
         const revision = (before ? before._cloudRevision : 0) + 1;
         if (!before) {
-          await db.run(
+          await recordWithWork(db,
             "INSERT INTO records(kind, id, payload, revision, created_at, updated_at) VALUES('request', ?, ?, ?, ?, ?)",
-            [String(next.id), JSON.stringify(next), revision, now, now]
+            [String(next.id), JSON.stringify(next), revision, now, now], before, next, who, now
           );
         } else {
           await archiveDeparting(db, before, next, permissionSettings);
-          const updated = await db.run(
+          const updated = await recordWithWork(db,
             "UPDATE records SET payload = ?, revision = ?, updated_at = ? WHERE kind = 'request' AND id = ? AND revision = ?",
-            [JSON.stringify(next), revision, now, String(next.id), before._cloudRevision]
+            [JSON.stringify(next), revision, now, String(next.id), before._cloudRevision], before, next, who, now
           );
-          if (updated.changes !== 1) fail('ข้อมูลถูกแก้จากเครื่องอื่น กรุณาเปิดรายการใหม่ก่อนบันทึก', 409);
+          if (updated !== 1) fail('ข้อมูลถูกแก้จากเครื่องอื่น กรุณาเปิดรายการใหม่ก่อนบันทึก', 409);
         }
         await event(db, who, 'request', next.id, before ? 'request.updated' : 'request.created', {
           revision,
@@ -882,8 +885,10 @@ export async function handleGicApi(request, env) {
       const size = Number(input.size);
       const rawMime = String(input.type || '').trim();
       const mime = /^[a-z0-9.+-]+\/[a-z0-9.+-]+$/i.test(rawMime) ? rawMime.toLowerCase() : 'application/octet-stream';
-      if (!Number.isInteger(size) || size < 1 || size > 20971520 || !/\.(pdf|png|jpe?g|webp|docx?|xlsx?|pptx?|txt|csv)$/i.test(name)) {
-        fail('รองรับไฟล์เอกสารหรือรูปภาพ ไม่เกิน 20 MB');
+      const pdf = /\.pdf$/i.test(name);
+      const limit = pdf ? 100_000_000 : 20 * 1024 * 1024;
+      if (!Number.isInteger(size) || size < 1 || size > limit || !/\.(pdf|png|jpe?g|webp|docx?|xlsx?|pptx?|txt|csv)$/i.test(name)) {
+        fail(pdf ? 'รองรับไฟล์ PDF ไม่เกิน 100 MB' : 'รองรับไฟล์เอกสารหรือรูปภาพ ไม่เกิน 20 MB');
       }
       const id = randomUUID();
       const pathname = `gic/${who.id}/${id}/${name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;

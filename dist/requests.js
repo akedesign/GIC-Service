@@ -12,7 +12,7 @@ const heading=document.createElement('div');heading.className='request-standard-
 primary.append(heading,standardWrap,form.querySelector('.request-types'),el('other-note-wrap'));
 const sharedDocuments=document.createElement('section');sharedDocuments.className='request-shared-documents';sharedDocuments.setAttribute('aria-label','เอกสารลูกค้าใช้ร่วมกันทุกมาตรฐาน');sharedDocuments.append(form.querySelector('.upload-panel'),el('upload-list'));
 primary.querySelectorAll('[id]').forEach(n=>n.dataset.requestField=n.id);
-sharedDocuments.querySelector('.upload-panel p').textContent='อัปโหลดครั้งเดียว ใช้ร่วมกันทุกมาตรฐานในคำขอนี้ • สูงสุด 100 ไฟล์ / 300 MB ต่อคำขอ และไม่เกิน 20 MB ต่อไฟล์';
+sharedDocuments.querySelector('.upload-panel p').textContent='อัปโหลดครั้งเดียว ใช้ร่วมกันทุกมาตรฐานในคำขอนี้ • สูงสุด 100 ไฟล์ / 300 MB ต่อคำขอ • PDF ไม่เกิน '+GicAuditEvidence.pdfLimit.label+' ต่อไฟล์ • ไฟล์ประเภทอื่นไม่เกิน 20 MB ต่อไฟล์';
 sharedDocuments.querySelector('#upload-list').classList.add('request-section-files');
 sectionHost.after(addButton);addButton.after(sharedDocuments);
 const sectionTemplate=primary.cloneNode(true);
@@ -107,7 +107,21 @@ el('new-request').onclick=()=>startNewRequest();
 el('submitted-new-request').onclick=()=>startNewRequest(true);
 savedSelect.onchange=async()=>{if(busy)return;if(savedSelect.value==='__search__'){savedSelect.value=[...savedSelect.options].some(o=>o.value===recordId)?recordId:'__search__';await openRequestSearch();return;}if(!savedSelect.value)return;if(dirty&&!confirm('มีข้อมูลที่ยังไม่ได้บันทึก ต้องการเปิดคำขออื่นหรือไม่?')){savedSelect.value=[...savedSelect.options].some(o=>o.value===recordId)?recordId:'__search__';return;}try{const value=savedSelect.value;if(value.startsWith('client:'))await selectRequestEntry({newClient:true,clientId:value.slice(7)});else await selectRequestEntry({id:value});}catch(e){message.textContent=e.message;}};
 el('req-client').addEventListener('input',lookup);form.addEventListener('input',()=>{dirty=true;other();message.textContent='';});
-function uploadFiles(){const input=el('req-upload');const incoming=[...input.files],errors=[];let size=attachments.reduce((n,f)=>n+f.size,0);for(const f of incoming){if(!((f.type.startsWith('image/')&&f.type!=='image/svg+xml')||/\.(pdf|docx?|xlsx?|pptx?|txt|csv)$/i.test(f.name))){errors.push(f.name+': ไม่รองรับไฟล์ชนิดนี้');continue;}if(f.size>20*1024*1024){errors.push(f.name+': เกิน 20 MB');continue;}if(attachments.length>=100||size+f.size>300*1024*1024){errors.push(f.name+': เกินจำนวนหรือขนาดรวมที่กำหนด');continue;}attachments.push(f);size+=f.size;dirty=true;}input.value='';renderImages();message.textContent=errors.join('\n');};
+function uploadFiles(){
+ const input=el('req-upload'),errors=[];
+ let size=attachments.reduce((n,f)=>n+f.size,0);
+ for(const f of input.files){
+  const pdf=/\.pdf$/i.test(f.name);
+  if(!(pdf || (f.type.startsWith('image/')&&f.type!=='image/svg+xml') || /\.(docx?|xlsx?|pptx?|txt|csv)$/i.test(f.name))){
+   errors.push(f.name+': ไม่รองรับไฟล์ชนิดนี้');continue;
+  }
+  const limit=pdf?GicAuditEvidence.pdfLimit:{bytes:20*1024*1024,label:'20 MB'};
+  if(f.size>limit.bytes){errors.push(f.name+': เกิน '+limit.label);continue;}
+  if(attachments.length>=100||size+f.size>300*1024*1024){errors.push(f.name+': เกินจำนวนหรือขนาดรวมที่กำหนด');continue;}
+  attachments.push(f);size+=f.size;dirty=true;
+ }
+ input.value='';renderImages();message.textContent=errors.join('\n');
+}
 function showRequestSent(number){
  return new Promise(resolve=>{
   const dialog=document.getElementById('audit-success-dialog').cloneNode(true);

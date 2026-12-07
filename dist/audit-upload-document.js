@@ -1,12 +1,11 @@
 (()=>{
  let library;
- const preparationLimit={bytes:100_000_000,label:'100 MB'};
  const pdfLibrary=()=>library||=(import('./vendor/pdfjs/pdf.min.mjs').then(pdf=>{pdf.GlobalWorkerOptions.workerSrc=new URL('vendor/pdfjs/pdf.worker.min.mjs',document.baseURI).href;return pdf;}).catch(e=>{library=null;throw e;}));
  function saveToRecord(record,slot,number,key,expected,file){
   const preparation=['auditPlan','auditConfirmation'].includes(key);
   if(!preparation&&!['auditReport','auditMatrix'].includes(key))throw Error('หัวข้อเอกสารไม่ถูกต้อง');
   const job=record.auditJobs?.[slot];if(!job||job.number!==number||job.status!=='confirmed')throw Error('ไม่พบงานนี้ กรุณาเปิดงานใหม่');
-  if(preparation&&Math.max(file.size||0,file.blob?.size||0)>preparationLimit.bytes)throw Error('ไฟล์ PDF ต้องไม่เกิน '+preparationLimit.label);
+  if(Math.max(file.size||0,file.blob?.size||0)>GicAuditEvidence.pdfLimit.bytes)throw Error('ไฟล์ PDF ต้องไม่เกิน '+GicAuditEvidence.pdfLimit.label);
   if(preparation&&!GicAuditWorkflow.preparationEditable(job))throw Error('เอกสารถูกส่งตรวจแล้ว กรุณาเปิดงานใหม่');
   const previous=preparation?GicAuditWorkflow.preparationFile(record,slot,key):job[key]?.uploadedPdf;
   if((previous?.id||null)!==expected)throw Error('ไฟล์ถูกเปลี่ยนจากหน้าอื่น กรุณาเปิดงานใหม่');
@@ -36,7 +35,6 @@
   function cleanup(){generation++;observer?.disconnect();visibleObserver?.disconnect();loadingTask?.destroy().catch(()=>{});loadingTask=null;}
   function render(record,job,slot,{file:initialFile=job[key]?.uploadedPdf,readOnly=false,onUploadState}={}){
    cleanup();const turn=generation;let saved=initialFile||null;
-   const sizeLimit=['auditPlan','auditConfirmation'].includes(key)?preparationLimit:undefined;
    host.classList.add('audit-upload-panel');host.replaceChildren();
    const bar=document.createElement('div');bar.className='audit-evidence audit-upload-bar';
    const button=document.createElement('button');button.type='button';button.textContent='Upload PDF';button.setAttribute('aria-label','Upload PDF '+title);
@@ -75,7 +73,7 @@
     const version=++previewVersion;observer?.disconnect();loadingTask?.destroy().catch(()=>{});pages.replaceChildren();
     updateDelete(file);
     if(!file&&readOnly){info.textContent='ยังไม่มีไฟล์ PDF';return;}
-    if(!file){info.textContent='อัปโหลด PDF เพื่อแสดงเอกสารทุกหน้า · ไม่เกิน '+(sizeLimit?.label||'20 MB');return;}
+    if(!file){info.textContent='อัปโหลด PDF เพื่อแสดงเอกสารทุกหน้า · ไม่เกิน '+GicAuditEvidence.pdfLimit.label;return;}
     info.textContent=file.name;message.textContent='กำลังเปิด PDF…';
     try{
      const pdfjs=await pdfLibrary();const blob=await GicCloud.fileBlob(file.blob);
@@ -108,7 +106,7 @@
     if(busy||readOnly)return;const file=event?.droppedFiles?.[0]||picker.files?.[0];if(!file)return;
     busy=true;button.disabled=true;onUploadState?.(true,saved);motion.begin(file);message.textContent='กำลังตรวจสอบและบันทึก PDF…';
     try{
-     await GicAuditEvidence.validate(file,sizeLimit);
+     await GicAuditEvidence.validate(file);
      // Parse before saving so a damaged or password-protected PDF cannot replace the current file.
      const pdfjs=await pdfLibrary(),check=pdfjs.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false});
      try{await check.promise;}finally{await check.destroy();}

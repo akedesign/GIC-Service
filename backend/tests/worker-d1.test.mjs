@@ -1,3 +1,4 @@
+import {randomUUID} from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -12,6 +13,15 @@ function createMockD1() {
 
   return {
     sqlite,
+    async batch(statements) {
+      sqlite.exec('BEGIN');
+      try {
+        const results=[];
+        for(const statement of statements)results.push(await statement.run());
+        sqlite.exec('COMMIT');
+        return results;
+      } catch(error) {sqlite.exec('ROLLBACK');throw error;}
+    },
     prepare(sql) {
       let bound = [];
       const stmt = {
@@ -89,14 +99,16 @@ test('Cloudflare Worker end-to-end: health, setup, login, client, request commit
   assert.equal(healthRes.headers.get('x-content-type-options'), 'nosniff');
 
   // 2. Seed one-time setup token and complete owner setup
-  const setupToken = 'setup-secret-token-123';
+  const setupToken = randomUUID();
+  const ownerPassword = randomUUID();
+  const staffPassword = randomUUID();
   const futureIso = new Date(Date.now() + 3600_000).toISOString();
   DB.sqlite.prepare('INSERT INTO setup(token_hash, expires_at) VALUES(?, ?)').run(digest(setupToken), futureIso);
 
   const setupRes = await worker.fetch(new Request(`${base}/api/gic?action=setup`, {
     method: 'POST',
     headers: {'Content-Type': 'application/json', Origin: base},
-    body: JSON.stringify({token: setupToken, password: 'StrongPassword#2026'})
+    body: JSON.stringify({token: setupToken, password: ownerPassword})
   }), env);
   assert.equal(setupRes.status, 200);
   const setupData = await setupRes.json();
@@ -127,9 +139,9 @@ test('Cloudflare Worker end-to-end: health, setup, login, client, request commit
   assert.equal((await post('/api/gic?action=checkin', {operation: 'setOffice', office, expected: 0})).status, 409);
   assert.equal((await post('/api/gic?action=team-presence', {operation: 'schedule'})).status, 200);
   assert.equal((await post('/api/gic?action=user', {
-    operation: 'create', username: 'checkin-test', password: 'LocalTestPassword42', role: 'Staff'
+    operation: 'create', username: 'checkin-test', password: staffPassword, role: 'Staff'
   })).status, 200);
-  const login = await post('/api/gic?action=login', {username: 'checkin-test', password: 'LocalTestPassword42'});
+  const login = await post('/api/gic?action=login', {username: 'checkin-test', password: staffPassword});
   const staffCookie = login.headers.get('set-cookie').split(';')[0];
   const staffPost = body => worker.fetch(new Request(base + '/api/gic?action=checkin', {
     method: 'POST', headers: {'Content-Type': 'application/json', Origin: base, Cookie: staffCookie},
@@ -157,6 +169,10 @@ test('Cloudflare Worker end-to-end: health, setup, login, client, request commit
   assert.equal(client._cloudRevision, 1);
 
   // 5. Upload PDF via file-init -> POST /api/upload -> PUT /api/upload -> file-complete
+  for (const [name, size, expected] of [['limit.pdf', 100_000_000, 200], ['large.pdf', 100_000_001, 400], ['large.jpg', 20 * 1024 * 1024 + 1, 400]]) {
+    const res = await post('/api/gic?action=file-init', {name, size});
+    assert.equal(res.status, expected);
+  }
   const pdfBytes = Buffer.from('%PDF-1.4\nhello cloudflare r2\n');
   const initRes = await post('/api/gic?action=file-init', {
     name: 'evidence.pdf',

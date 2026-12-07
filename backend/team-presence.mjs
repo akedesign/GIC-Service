@@ -1,3 +1,4 @@
+import {savePresenceWithHistory} from './annual-kpi.mjs';
 import {parseJson} from './d1-db.mjs';
 
 import {scheduleRecords} from './checkin.mjs';
@@ -83,11 +84,12 @@ export async function teamPresence(db, user, input, policy) {
       if (oldPayload?.status === row.status) continue;
       reject('สถานะถูกแก้ไขจากเครื่องอื่นแล้ว กรุณาตรวจสอบก่อนบันทึกอีกครั้ง', 409);
     }
-    await db.run(
+    const saved=await savePresenceWithHistory(db,
       `INSERT INTO settings(key, payload, revision) VALUES(?, ?, 1)
-       ON CONFLICT(key) DO UPDATE SET payload = excluded.payload, revision = settings.revision + 1`,
-      [key, JSON.stringify(payload)]
+       ON CONFLICT(key) DO UPDATE SET payload = excluded.payload, revision = settings.revision + 1 WHERE settings.revision = ?`,
+      [key, JSON.stringify(payload),oldRow?.revision||0],payload,user
     );
+    if(!saved.changes)reject('สถานะถูกแก้ไขจากเครื่องอื่นแล้ว',409);
   }
   return {ok: true};
 }

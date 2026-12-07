@@ -13,6 +13,7 @@ function fixture(records=[]){
  w.GicCloud={database:async()=>({transaction(){
   const tx={objectStore:()=>({getAll(){const q={};setTimeout(()=>{q.result=records.map(r=>structuredClone(r));q.onsuccess?.();tx.oncomplete?.();},0);return q;},put(r){r._cloudRevision=(r._cloudRevision||0)+1;const i=records.findIndex(x=>x.id===r.id);if(i>=0)records[i]=r;else records.push(r);}}),abort(){tx.onabort?.();}};return tx;
  }})};
+ w.eval(readFileSync('dist/audit-evidence.js','utf8'));
  w.eval(script);return {dom,w,records};
 }
 async function save(w){w.document.getElementById('request-form').dispatchEvent(new w.SubmitEvent('submit',{bubbles:true,cancelable:true,submitter:w.document.getElementById('save-request')}));for(let i=0;i<100;i++){if(w.document.getElementById('req-message').textContent.includes('เรียบร้อยแล้ว'))return;await new Promise(r=>setTimeout(r,5));}throw Error(w.document.getElementById('req-message').textContent);}
