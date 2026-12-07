@@ -11,7 +11,7 @@ function applyValues(values){fields.forEach(f=>{const value=values[f.dataset.fie
 const reviewer='ผู้ตรวจสอบคำขอ',verifier='ผู้ทวนสอบคำขอ';
 const negative=values=>!!(values.f141||values.f146);
 const locked=r=>!!(r?.requestCancellation||r?.workflowStatus==='rejected'&&negative(r.review?.values||{}));
-function saveReview(r,values,explicit){
+function saveReview(r,values,explicit,signVerifier){
  if(locked(r))throw Error('คำขอนี้เป็น Cancel Job แล้ว กรุณาเปิดเอกสารใหม่');
  const old=r.review,actor=GicSigning.user(),version=GicSigning.version(old);
  if(version!==GicSigning.version(record.review))throw Error('เอกสารถูกแก้ไขจากแท็บอื่น กรุณาเปิดใหม่ก่อนบันทึก');
@@ -32,6 +32,10 @@ function saveReview(r,values,explicit){
   return [role,{...n,status:'superseded',signature:null,read:true}];
  }));
  const review={...old,values,documentDate,revision,signRequests,updatedAt:now};
+ if(signVerifier || (values.f145 && !old?.values?.f145)) {
+  if(!values.f145 || negative(values))throw Error('กรุณาตรวจสอบผลการทวนสอบ');
+  return GicSigning.signOwn({...r,review},verifier,old?.signRequests?.[verifier]);
+ }
  if(!negative(values))return {...r,review};
  if(!explicit)throw Error('กรุณากดบันทึกเพื่อยืนยันการยกเลิกคำขอ');
  const role=values.f141?reviewer:verifier,owner=GicSigning.recipientForRole(role);
@@ -47,13 +51,13 @@ function saveReview(r,values,explicit){
  return {...GicRequestStatus.cancelledRecord(r,user,now),review,workflowStatus:'rejected',
   rejectedBy:actor,rejectedAt:now,rejectionReason:reason||'เอกสารไม่ครบถ้วน'};
 }
-async function save(explicit=false){
+async function save(explicit=false,signVerifier=false){
  if(saving||!record)return false;
  if(locked(record))return !dirty;
  saving=true;renderSignatures();
  try{
   const values=collect();
-  record=await GicSigning.update(id,r=>saveReview(r,values,explicit));
+  record=await GicSigning.update(id,r=>saveReview(r,values,explicit,signVerifier));
   dirty=false;
   status.textContent=locked(record)?'คำขอ '+id+' • ลงลายเซ็นและบันทึกเป็น Cancel Job แล้ว':'บันทึกแบบตรวจสอบคำขอ '+id+' เรียบร้อยแล้ว';
   return true;
@@ -69,7 +73,13 @@ $('back-to-requests').onclick=()=>{location.href=document.querySelector('.toolba
 $('save-review').onclick=()=>save(true);$('save-bottom').onclick=()=>save(true);$('pdf-bottom').onclick=()=>print(true);
 for(const [key,opposite] of [['f140','f141'],['f141','f140'],['f145','f146'],['f146','f145']]){
  const field=document.querySelector('[data-field="'+key+'"]');field.addEventListener('input',()=>{if(field.checked)document.querySelector('[data-field="'+opposite+'"]').checked=false;});
- field.addEventListener('change',async()=>{if(!record||locked(record))return;dirty=true;if(negative(collect())){status.textContent='กรอกเหตุผลหรือวันที่ แล้วกดบันทึกเพื่อลงลายเซ็นและยกเลิกคำขอ';renderSignatures();return;}await save();renderSignatures();});
+ field.addEventListener('change',async()=>{if(!record||locked(record))return;dirty=true;if(negative(collect())){status.textContent='กรอกเหตุผลหรือวันที่ แล้วกดบันทึกเพื่อลงลายเซ็นและยกเลิกคำขอ';renderSignatures();return;}const signing=key==='f145' && field.checked;
+ const saved=await save(false,signing);
+ if(signing && !saved){
+  field.checked=!!record.review?.values?.f145;
+  document.querySelector('[data-field="f146"]').checked=!!record.review?.values?.f146;
+ }
+ renderSignatures();});
 }
 fields.forEach(f=>f.addEventListener('input',()=>{dirty=true;fit(f);renderSignatures();status.textContent=overflow()?'ข้อความเกินพื้นที่หน้า กรุณาย่อข้อความก่อนพิมพ์':'มีการแก้ไขที่ยังไม่ได้บันทึก';}));
 let signatureRole='';

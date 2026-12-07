@@ -17,7 +17,8 @@ const policyFiles = [
 
 const assignmentFiles = [
   'audit-people.js',
-  'audit-assignment-notifications.js'
+  'audit-assignment-notifications.js',
+  'audit-plan-notifications.js'
 ];
 
 const readDist = name =>
@@ -45,6 +46,7 @@ ${policyFiles.map(name => `  // --- dist/${name} ---\n${readDist(name)}`).join('
 
 export function createAssignmentWindow(actor, contacts) {
   const window = {
+    addEventListener: () => {},
     GicAccounts: {
       current: () => actor,
       auditContacts: () => contacts

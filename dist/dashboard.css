@@ -813,3 +813,5 @@ html body .client-panel button:is(#submitted-new-request, #add-new-client, #add-
 html body :is(#submitted-new-request, #add-new-client) :is(svg, path) {
   color: inherit !important;
 }
+
+article.notification-card{cursor:default}

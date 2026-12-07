@@ -2,7 +2,7 @@
   const userId = window.GicAccounts?.current()?.id;
   if (!userId) return;
   const key = 'gic.notification-voice.' + userId;
-  const audio = new Audio('assets/notification-th.mp3');
+  const audio = new Audio('assets/notification-th.mp3?v=483');
   audio.preload = 'none';
   let announced = new Set();
   let starting = false;

@@ -1,5 +1,6 @@
 import {randomBytes, randomUUID, createHash, pbkdf2Sync, timingSafeEqual} from 'node:crypto';
 import {checkin} from './checkin.mjs';
+import {archiveDeparting, notificationHistory} from './notification-history.mjs';
 import {teamPresence} from './team-presence.mjs';
 import {changeLeave} from '../dist/leave-rules.mjs';
 import {headObject as headR2Signed, getObject as getR2Signed, r2Config} from './r2.mjs';
@@ -243,7 +244,7 @@ export async function handleGicApi(request, env) {
       }
     }
 
-    if (request.method === 'GET' && !['health', 'bootstrap', 'records', 'file'].includes(action)) {
+    if (request.method === 'GET' && !['health', 'bootstrap', 'records', 'file', 'notification-history'].includes(action)) {
       fail('Method not allowed', 405);
     }
 
@@ -251,7 +252,7 @@ export async function handleGicApi(request, env) {
 
     if (action === 'health') {
       await db.first('SELECT 1 AS ok');
-      return jsonResponse({ok: true, storage: 'd1', version: 482, release: 'v118'});
+      return jsonResponse({ok: true, storage: 'd1', version: 483, release: 'v119'});
     }
 
     if (action === 'login') {
@@ -301,7 +302,7 @@ export async function handleGicApi(request, env) {
       const current = (await db.first("SELECT revision FROM settings WHERE key = 'job-reset'"))?.revision || 0;
       checkJobGeneration(input.generation, current);
       const removed = await db.run("DELETE FROM records WHERE kind = 'request'");
-      await db.run("DELETE FROM events WHERE entity_kind = 'request'");
+      await db.run("DELETE FROM events WHERE entity_kind IN ('request','notification-history')");
       // These two tables hold only job notification reads and request commit results.
       await db.run('DELETE FROM reads');
       await db.run('DELETE FROM receipts');
@@ -409,6 +410,8 @@ export async function handleGicApi(request, env) {
       });
     }
 
+    if (action === 'notification-history') return jsonResponse({items: await notificationHistory(db, who.id)});
+
     if (action === 'records') {
       return jsonResponse({records: (await rows(db)).map(r => visible(r, P)).filter(Boolean)});
     }
@@ -425,6 +428,7 @@ export async function handleGicApi(request, env) {
       if (receipt) return jsonResponse(parseJson(receipt.result, {}));
 
       const all = await rows(db);
+      const permissionSettings = settings.find(s => s.key === 'permissions')?.payload;
       const saved = [];
       for (const op of input.operations) {
         if (op.type === 'clear') {
@@ -442,6 +446,7 @@ export async function handleGicApi(request, env) {
         if (op.type === 'delete') {
           P.manager();
           if (!before) fail('ไม่พบรายการ', 404);
+          await archiveDeparting(db, before, null, permissionSettings);
           await db.run("DELETE FROM records WHERE kind = 'request' AND id = ?", [String(op.id)]);
           await event(db, who, 'request', op.id, 'request.deleted', {snapshot: before});
           saved.push({id: op.id, deleted: true});
@@ -567,6 +572,7 @@ export async function handleGicApi(request, env) {
             [String(next.id), JSON.stringify(next), revision, now, now]
           );
         } else {
+          await archiveDeparting(db, before, next, permissionSettings);
           const updated = await db.run(
             "UPDATE records SET payload = ?, revision = ?, updated_at = ? WHERE kind = 'request' AND id = ? AND revision = ?",
             [JSON.stringify(next), revision, now, String(next.id), before._cloudRevision]

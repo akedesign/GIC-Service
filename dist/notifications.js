@@ -50,7 +50,68 @@ async function openCorrection(n){
  }catch(e){$('notification-message').textContent=e.message;return false;}
 }
 $('signature-correction-close').onclick=()=>$('signature-correction-dialog').close();
-async function refresh(){const turn=++refreshTurn,actor=window.GicAccounts?.current()?.id;try{userOptions();const rows=await S.all();if(turn!==refreshTurn||actor!==window.GicAccounts?.current()?.id)return;const items=[...corrections(rows),...GicAssignmentNotifications.collect(rows),...GicPlanNotifications.collect(rows),...rows.filter(r=>!r.requestCancellation).flatMap(r=>Object.values(r.review?.signRequests||{}).filter(n=>n.recipient===S.user()&&n.status==='pending').map(n=>({...n,requestId:r.id,company:r.company,standards:r.standards||[r.standard]})))].sort((a,b)=>b.createdAt.localeCompare(a.createdAt));cachedItems=items;cachedActor=actor;window.dispatchEvent(new Event('gic-notifications-change'));const unread=items.filter(n=>!n.read).length;$('notification-count').textContent=String(unread);$('notification-count').hidden=!unread;$('notification-count').setAttribute('aria-label',unread+' ข้อความยังไม่ได้อ่าน');const list=$('notification-list');list.replaceChildren();if(!items.length){const empty=document.createElement('p');empty.className='notification-empty';empty.textContent='ยังไม่มีแจ้งเตือนสำหรับ '+S.user();list.append(empty);}for(const n of items){const button=document.createElement('button');button.type='button';button.className='notification-card '+(!n.read?'unread':'');const title=document.createElement('strong'),text=document.createElement('span'),state=document.createElement('small');title.textContent=n.type==='signature-correction'?'เอกสารคำขอต้องแก้ไข • '+n.by:n.type==='audit-assignment'?'ได้รับมอบหมายงาน • '+n.number:n.type==='audit-plan-rejected'?'Audit Plan ถูก Reject • Job '+n.number:'ขอลายเซ็น • '+n.role;text.textContent='คำขอ '+n.requestId+' · '+n.company;state.textContent=n.type==='signature-correction'?'หมายเหตุ: '+n.note:n.type==='audit-assignment'?'ตำแหน่ง: '+n.role+' · '+(n.read?'อ่านแล้ว':'ยังไม่ได้อ่าน'):n.type==='audit-plan-rejected'?'เหตุผล: '+n.note:({pending:'รอพิจารณา',accepted:'รับแล้ว',rejected:'ไม่รับ',superseded:'เอกสารถูกแก้ไข • ต้องส่ง Check ใหม่'})[n.status]||n.status;const sent=document.createElement('time');sent.className='notification-sent-at';const sentDate=new Date(n.createdAt);if(n.createdAt&&!Number.isNaN(sentDate.getTime())){sent.dateTime=sentDate.toISOString();sent.textContent='ส่งเมื่อ '+sentDate.toLocaleString('th-TH',{day:'2-digit',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Bangkok'})+' น.';}else sent.textContent='ไม่พบวันที่ส่ง';button.append(title,text,state,sent);button.onclick=()=>n.type==='signature-correction'?openCorrection(n):n.type==='audit-assignment'?GicAssignmentNotifications.open(n).catch(e=>{$('notification-message').textContent=e.message;}):n.type==='audit-plan-rejected'?openPlanItem(n):openItem(n);list.append(button);}}catch(e){$('notification-message').textContent=e.message;}}
+function signatureHistory(rows){
+ const name=S.user();
+ return rows.flatMap(r=>Object.values(r.review?.signRequests||{})
+  .filter(n=>n.recipient===name && n.sender && n.sender!==name && (n.status!=='pending'||r.requestCancellation))
+  .map(n=>({...n,requestId:r.id,company:r.company})));
+}
+
+function historyCard(n){
+ const card=document.createElement(n.historical?'article':'button');
+ if(!n.historical)card.type='button';
+ card.className='notification-card'+(!n.read?' unread':'');
+ const title=document.createElement('strong'),text=document.createElement('span');
+ const state=document.createElement('small'),sent=document.createElement('time');
+ const isAssignment=n.type==='audit-assignment',isPlan=n.type==='audit-plan-rejected',isCorrection=n.type==='signature-correction';
+ title.textContent=isCorrection?'เอกสารคำขอต้องแก้ไข • '+n.by:isAssignment?'ได้รับมอบหมายงาน • '+n.number:
+  isPlan?'Audit Plan ถูก Reject • Job '+n.number:'ขอลายเซ็น • '+n.role;
+ text.textContent='คำขอ '+n.requestId+' · '+n.company;
+ const stateLabels={accepted:'รับแล้ว',rejected:'ไม่รับ',superseded:'เอกสารถูกแก้ไข • ต้องส่ง Check ใหม่'};
+ state.textContent=isCorrection?'หมายเหตุ: '+n.note:isAssignment?'ตำแหน่ง: '+n.role:isPlan?'เหตุผล: '+n.note:
+  stateLabels[n.status]||(n.historical?'สิ้นสุดแล้ว':'รอพิจารณา');
+ if(n.historical)state.textContent+=' · ประวัติ';
+ else if(isAssignment)state.textContent+=n.read?' · อ่านแล้ว':' · ยังไม่ได้อ่าน';
+ const date=new Date(n.createdAt);
+ sent.className='notification-sent-at';
+ if(n.createdAt&&Number.isFinite(date.getTime())){
+  sent.dateTime=date.toISOString();
+  sent.textContent='ส่งเมื่อ '+date.toLocaleString('th-TH',{day:'2-digit',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Bangkok'})+' น.';
+ }else sent.textContent='ไม่พบวันที่ส่ง';
+ card.append(title,text,state,sent);
+ if(!n.historical)card.onclick=()=>window.GicNotifications.open(n).catch(e=>{$('notification-message').textContent=e.message;});
+ return card;
+}
+
+async function refresh(){
+ const turn=++refreshTurn,actor=window.GicAccounts?.current()?.id;
+ const stale=()=>turn!==refreshTurn||actor!==window.GicAccounts?.current()?.id;
+ try{
+  userOptions();
+  const rows=await S.all();
+  if(stale())return;
+  const signatures=rows.filter(r=>!r.requestCancellation).flatMap(r=>Object.values(r.review?.signRequests||{})
+   .filter(n=>n.recipient===S.user()&&n.status==='pending')
+   .map(n=>({...n,requestId:r.id,company:r.company,standards:r.standards||[r.standard]})));
+  const newest=(a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||''));
+  const live=[...corrections(rows),...GicAssignmentNotifications.collect(rows),...GicPlanNotifications.collect(rows),...signatures].sort(newest);
+  cachedItems=live;cachedActor=actor;
+  window.dispatchEvent(new Event('gic-notifications-change'));
+  const unread=live.filter(n=>!n.read).length,badge=$('notification-count');
+  badge.textContent=String(unread);badge.hidden=!unread;badge.setAttribute('aria-label',unread+' ข้อความยังไม่ได้อ่าน');
+  if($('notifications-content').hidden)return;
+  let archived=[];
+  try{archived=(await GicCloud.api('notification-history')).items;$('notification-message').textContent='';}
+  catch(e){if(!stale())$('notification-message').textContent='โหลดประวัติย้อนหลังไม่สำเร็จ · '+e.message;}
+  if(stale())return;
+  const byId=new Map();
+  for(const n of [...(archived||[]),...signatureHistory(rows)])byId.set(n.id,{...n,historical:true,read:true});
+  for(const n of live)byId.set(n.id,n);
+  const list=$('notification-list');
+  list.replaceChildren(...Array.from(byId.values()).sort(newest).map(historyCard));
+  if(!byId.size){const empty=document.createElement('p');empty.className='notification-empty';empty.textContent='ยังไม่มีแจ้งเตือนสำหรับ '+S.user();list.append(empty);}
+ }catch(e){if(!stale())$('notification-message').textContent=e.message;}
+}
 const planDialog=document.createElement('dialog');planDialog.className='notification-dialog plan-notification-dialog';
 const planTitle=document.createElement('h2'),planDetail=document.createElement('p'),planMessage=document.createElement('p'),planActions=document.createElement('div'),planClose=document.createElement('button'),planOpen=document.createElement('button');
 planTitle.textContent='Audit Plan ถูก Reject';planTitle.id='plan-notification-title';planDialog.setAttribute('aria-labelledby',planTitle.id);planDetail.style.whiteSpace='pre-line';planDetail.style.lineHeight='1.8';planMessage.setAttribute('role','status');planActions.className='edit-buttons';planClose.type=planOpen.type='button';planClose.textContent='ปิด';planOpen.textContent='เปิด Audit Plan ของงานนี้';planOpen.className='continue-btn';planClose.onclick=()=>planDialog.close();planActions.append(planClose,planOpen);planDialog.append(planTitle,planDetail,planMessage,planActions);document.body.append(planDialog);
