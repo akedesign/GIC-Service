@@ -251,7 +251,7 @@ export async function handleGicApi(request, env) {
 
     if (action === 'health') {
       await db.first('SELECT 1 AS ok');
-      return jsonResponse({ok: true, storage: 'd1', version: 481, release: 'v117'});
+      return jsonResponse({ok: true, storage: 'd1', version: 482, release: 'v118'});
     }
 
     if (action === 'login') {
