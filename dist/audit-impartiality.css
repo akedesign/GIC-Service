@@ -1,40 +1,124 @@
 @import url("document-typography.css?v=313");
-.audit-impartiality-panel{padding:0!important;border:0!important;background:transparent!important;min-height:0!important}.ci-form{margin:0}.ci-toolbar{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:16px;color:#546774;font:14px/1.5 GICDocumentThai,Arial,sans-serif}.ci-toolbar>div{display:flex;gap:10px;margin-left:auto}.ci-toolbar button{border:1px solid #cbd5dc;border-radius:10px;background:#fff;padding:10px 18px;color:#203440;cursor:pointer;font:inherit!important}.ci-toolbar button[type=submit]{background:#203440;color:#e8bd59}.ci-toolbar [role=status]{flex-basis:100%}.ci-workspace{padding:24px;overflow:auto;background:#e7ecef;border-radius:18px}.ci-sheet{box-sizing:border-box;width:210mm;min-height:297mm;margin:auto;padding:10mm;background:#fff;box-shadow:0 5px 25px #20344015;color:#172b36;font:13px/1.45 GICDocumentThai,Arial,sans-serif}.ci-sheet *{box-sizing:border-box}.ci-heading{display:flex;align-items:center;justify-content:space-between;gap:5mm;margin-bottom:6mm}.ci-heading img{display:block;width:40mm;height:auto}.ci-sheet h2{font:700 20px/1.5 GICDocumentThai,Arial,sans-serif!important;white-space:nowrap;margin:0;color:#172b36}.ci-info{display:grid;grid-template-columns:44mm 1fr;gap:2mm 3mm;margin-bottom:5mm}.ci-info span,.ci-auto{color:#1260a8}.ci-info strong{font-weight:600}.ci-sheet h3{font:700 14px/1.5 GICDocumentThai,Arial,sans-serif!important;margin:0 0 2mm;color:#172b36;min-height:0}.ci-sheet .ci-table{width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;border-radius:0;border:1px solid #72828c;margin:0;overflow:visible}.ci-sheet .ci-table tr{background:#fff}.ci-sheet .ci-table th,.ci-sheet .ci-table td{border:1px solid #87949d;font:13px/1.45 GICDocumentThai,Arial,sans-serif;padding:1.2mm 1.5mm;vertical-align:middle;white-space:normal;overflow-wrap:anywhere;color:inherit}.ci-sheet .ci-table th{background:#eef2f4;font-weight:600;text-align:center;padding:1.2mm .5mm}.ci-sheet .ci-table tbody td{height:12mm}.ci-number{text-align:center}.ci-sheet textarea{display:block;width:100%;min-width:0;min-height:8mm;resize:vertical;padding:0;margin:0;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:hidden;font:13px/1.45 GICDocumentThai,Arial,sans-serif!important;color:#172b36}.ci-sheet textarea:focus{outline:1px solid #b6923e;outline-offset:1mm;background:#fffdf4}.ci-printed-value{white-space:pre-wrap;overflow-wrap:anywhere}.ci-print{margin:0;background:white}.ci-print .ci-sheet{box-shadow:none}.ci-table thead{display:table-header-group}.ci-table tr{break-inside:avoid}@page{size:A4 portrait;margin:25mm 20mm 20mm 30mm}@media print{.ci-print{print-color-adjust:exact;-webkit-print-color-adjust:exact}.ci-print .ci-sheet{width:190mm;min-height:0;padding:0;margin:0}.ci-heading,.ci-info,.ci-sheet h3{break-after:avoid}}
-
-.ci-sheet h2{font-size:18px!important}.ci-heading{margin-bottom:3mm}.ci-meta{display:flex;justify-content:space-between;gap:4mm;font-size:12px;margin-bottom:2mm}.ci-meta b{color:#1260a8;font-weight:400}.ci-sheet .ci-notice{font:11px/1.5 GICDocumentThai,Arial,sans-serif;margin:0 0 3mm;color:#172b36}.ci-changes{display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:1.5mm 2mm;font-size:12px}.ci-changes label{display:flex;align-items:center;gap:2mm;font:inherit}.ci-changes input[type=checkbox]{appearance:auto;width:13px;height:13px;margin:0;accent-color:#203440}.ci-other{display:flex;align-items:center;gap:3mm;margin:2mm 0 3mm;font-size:11px}.ci-other textarea{flex:1}.ci-sheet .ci-table th{background:#f3f5f6;text-align:left;font-size:12px;padding:1mm 1.5mm}.ci-sheet .ci-table tbody td{height:auto;padding:1mm 1.5mm}.ci-sheet textarea{font-size:12px!important;min-height:5mm;line-height:1.45!important;resize:vertical}.ci-sheet .ci-standard{margin-top:3mm}.ci-standard tr:nth-child(2) td,.ci-standard tr:nth-child(4) td{height:12mm}.ci-signatures{display:grid;grid-template-columns:1fr 1fr;gap:8mm;margin-top:4mm;font:11px/1.4 GICDocumentThai,Arial,sans-serif;break-inside:avoid}.ci-signatures section{min-width:0}.ci-signatures label{display:flex;align-items:center;gap:2mm;white-space:nowrap;font:inherit;margin:1mm 0}.ci-signatures label textarea,.ci-signatures label .ci-printed-value{flex:1;min-width:0}.ci-signatures p{font:inherit;margin:0 0 2mm}.ci-sign-blank{height:13mm;display:flex;align-items:flex-end;gap:2mm}.ci-sign-blank span{flex:1;border-bottom:1px dotted #89959c}.ci-printed-value{font-size:12px;line-height:1.45;min-height:5mm}.ci-signatures .ci-printed-value{white-space:pre-wrap}.ci-signatures section{break-inside:avoid}
-
-/* Shared column boundaries: 22%, 55%, 77% in every information table. */
-.ci-table .ci-columns col:nth-child(1){width:22%}.ci-table .ci-columns col:nth-child(2){width:33%}.ci-table .ci-columns col:nth-child(3){width:22%}.ci-table .ci-columns col:nth-child(4){width:23%}
-
-.ci-sheet{margin-bottom:24px;font-size:11px;line-height:1.5}.ci-sheet h2{font-size:18px!important}.ci-sheet .ci-meta{align-items:center;margin-bottom:3mm;font-size:10px}.ci-meta label{display:flex;gap:2mm;align-items:center;width:42%}.ci-sheet textarea{font-size:11px!important;line-height:1.5!important;min-height:4mm;border-bottom:1px dotted #87949d;resize:vertical}.ci-sheet textarea[rows="2"]{min-height:10mm}.ci-sheet .ci-paragraph{font:11px/1.55 GICDocumentThai,Arial,sans-serif;margin:2.5mm 0;text-indent:6mm}.ci-sheet .ci-criteria p{font:11px/1.5 GICDocumentThai,Arial,sans-serif;margin:1mm 0;padding-left:5mm}.ci-person{display:grid;grid-template-columns:3fr 2fr;gap:4mm;margin-top:3mm}.ci-person label,.ci-line{display:flex;align-items:center;gap:2mm;font:11px/1.5 GICDocumentThai,Arial,sans-serif;white-space:nowrap}.ci-line{margin:2mm 0}.ci-line textarea,.ci-person textarea{flex:1;min-width:0}.ci-sheet h3{font-size:12px!important;margin:3mm 0 2mm}.ci-choice{display:flex;gap:2mm;font:11px/1.5 GICDocumentThai,Arial,sans-serif;align-items:flex-start}.ci-choice input{width:13px;height:13px;accent-color:#203440;margin:2px 0}.ci-sheet .ci-indent{font:11px/1.5 GICDocumentThai,Arial,sans-serif;margin:1mm 0 2mm;padding-left:5mm}.ci-declarant{width:65%;margin:5mm auto 3mm;text-align:center}.ci-declarant p,.ci-witnesses p{font:11px/1.7 GICDocumentThai,Arial,sans-serif;margin:1mm 0}.ci-declarant p:first-child,.ci-witnesses p:first-child{display:flex;align-items:baseline;gap:2mm}.ci-dots{flex:1;border-bottom:1px dotted #87949d;min-width:20mm}.ci-declarant label{display:flex;align-items:center;gap:2mm;width:65%;margin:auto}.ci-witnesses{display:grid;grid-template-columns:1fr 1fr;gap:15mm;margin-top:4mm;break-inside:avoid}.ci-witnesses section{text-align:center}.ci-sheet footer{border-top:1px solid #cbd5dc;padding-top:2mm;margin-top:5mm;font:10px/1.4 GICDocumentThai,Arial,sans-serif}.ci-sheet footer span{float:right}.ci-printed-value{font-size:11px}.ci-print .ci-workspace{padding:0;background:white;overflow:visible;border-radius:0}@media print{.ci-sheet{break-after:page;margin-bottom:0}.ci-sheet:last-child{break-after:auto}}
-.ci-meta label{white-space:nowrap}.ci-meta label textarea{flex:1;min-width:0}.ci-declarant label{white-space:nowrap}.ci-declarant label textarea{flex:1;min-width:0}
-
-.ci-witnesses label{display:flex;align-items:center;gap:2mm;white-space:nowrap}.ci-witnesses label textarea,.ci-witnesses label .ci-printed-value{flex:1;min-width:0}.ci-evidence .audit-evidence-heading{flex-wrap:wrap}.ci-evidence>select{max-width:600px;margin:12px 0}.ci-evidence>.gic-select{max-width:600px;margin:12px 0}.ci-evidence>button{margin-top:12px}
+.audit-impartiality-panel{padding:0!important;border:0!important;background:transparent!important;min-height:0!important}.ci-form{margin:0}.ci-toolbar{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:16px;color:#546774;font:14px/1.5 GICDocumentThai,Arial,sans-serif}.ci-toolbar>div{display:flex;gap:10px;margin-left:auto}.ci-toolbar button{border:1px solid #cbd5dc;border-radius:10px;background:#fff;padding:10px 18px;color:#203440;cursor:pointer;font:inherit!important}.ci-toolbar button[type=submit]{background:#203440;color:#e8bd59}.ci-toolbar [role=status]{flex-basis:100%}.ci-workspace{padding:24px;overflow:auto;background:#e7ecef;border-radius:18px}
+.ci-evidence .audit-evidence-heading{flex-wrap:wrap}.ci-evidence>select{max-width:600px;margin:12px 0}.ci-evidence>.gic-select{max-width:600px;margin:12px 0}.ci-evidence>button{margin-top:12px}
 
 .ci-person-toolbar{max-width:210mm;min-width:650px;margin:0 auto 12px}.ci-person-toolbar [role=status]:empty{display:none}
 
-.ci-sheet .ci-witness-select{flex:1;width:0;min-width:0;max-width:100%;padding:0 16px 0 0;border:0;border-bottom:1px dotted #89959c;border-radius:0;background-color:transparent;color:#1260a8;box-shadow:none;font:inherit;line-height:1.8;height:auto}.ci-witness-printed{flex:1;min-width:0;border-bottom:1px dotted #89959c;white-space:pre-wrap;overflow-wrap:anywhere;color:#1260a8}.ci-witnesses [data-ci-witness-name]{overflow-wrap:anywhere}
-
 .meeting-impartiality-dialog{width:min(1100px,96vw);max-width:96vw;max-height:94vh;padding:24px;border:1px solid #cbd5dc;border-radius:16px;background:#f7f9fb;color:#203440}.meeting-impartiality-dialog::backdrop{background:#10202cb3}.meeting-controls{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:20px}.meeting-controls h2{flex:1;font-size:20px}.meeting-controls label{display:flex;align-items:center;gap:8px}.meeting-controls input{padding:9px;border:1px solid #bbc7cf;border-radius:8px}.meeting-controls button,#add-meeting-impartiality{padding:12px 18px;border:1px solid #b89442;border-radius:10px;background:#203440;color:#efc85c;cursor:pointer}.meeting-impartiality-dialog .ci-workspace{max-height:none}
 
-.ci-declarant p:first-child textarea,.ci-declarant p:first-child .ci-printed-value{flex:1;min-width:0;text-align:center}.ci-declarant p:first-child{white-space:nowrap}
+/* FM-24-04 has its own margins and footer embedded in the master page. */
+html body article.ci-sheet.ci-original {
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  width: 210mm !important;
+  height: 297mm !important;
+  min-height: 297mm !important;
+  padding: 0 !important;
+  margin: 0 auto 24px;
+  background: white;
+  overflow: hidden;
+  box-shadow: 0 4px 18px #20344018;
+  color-scheme: light;
+}
+.ci-original-page {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  pointer-events: none;
+}
+.ci-original .ci-transcript {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.ci-original .ci-slot {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+}
+html body .ci-sheet.ci-original .ci-slot > :is(input,textarea,select,span) {
+  appearance: none;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  outline-offset: 0;
+  background: transparent;
+  box-shadow: none;
+  margin: 0;
+  padding: 0 2px !important;
+  resize: none;
+  font: 400 var(--ci-text-size,18px)/1.12 GICDocumentThai,Arial,sans-serif !important;
+  color: #162f54;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.ci-original .ci-slot :is(input,textarea,select):focus-visible {
+  outline: 1px solid #ac821c;
+  background-color: #fff9e8;
+}
+.ci-original .ci-slot :is(select,input[type=radio]) {cursor:pointer}
+.ci-original .ci-slot option {color:#162f54;background:white}
+.ci-original .ci-slot [readonly],.ci-original .ci-slot :disabled {opacity:1;cursor:default}
+.ci-original .ci-slot:is([data-slot^=witness],[data-slot=printedName],[data-slot=signature],[data-slot=signedDate]) > * {text-align:center;text-align-last:center}
+.ci-original .ci-slot input[type=radio]:checked::after {
+  display:block;content:"";width:36%;height:66%;margin:0 auto;
+  border:solid #162f54;border-width:0 2px 2px 0;transform:rotate(39deg);
+}
+@page ci-declaration {size:A4 portrait;margin:0}
+@media print {
+  .ci-original {page:ci-declaration;break-after:page;box-shadow:none!important}
+  .ci-original:last-child {break-after:auto}
+  .ci-form .ci-toolbar {display:none}
+  .ci-workspace {padding:0;background:white;overflow:visible}
+  .ci-original :is(input,textarea)::placeholder {color:transparent}
+}
 
-/* Single A4 declaration: compact whitespace, preserve document type and margins. */
-html body .ci-sheet.ci-sheet.ci-sheet .ci-heading{margin-bottom:1.5mm}
-html body .ci-sheet.ci-sheet.ci-sheet .ci-meta{margin-bottom:1mm}
-html body .ci-sheet.ci-sheet.ci-sheet .ci-paragraph{margin:1mm 0}
-html body .ci-sheet.ci-sheet.ci-sheet .ci-criteria p{margin:.3mm 0}
-html body .ci-sheet.ci-sheet.ci-sheet .ci-person{margin-top:1mm;gap:2mm}
-html body .ci-sheet.ci-sheet.ci-sheet .ci-line{margin:.6mm 0}
-html body .ci-sheet.ci-sheet.ci-sheet h3{margin:1mm 0 .6mm}
-html body .ci-sheet.ci-sheet.ci-sheet .ci-indent{margin:.5mm 0 1mm}
-html body .ci-sheet.ci-sheet.ci-sheet .ci-declarant{margin:2mm auto 1mm}
-html body .ci-sheet.ci-sheet.ci-sheet :is(.ci-declarant,.ci-witnesses) p{margin:.5mm 0}
-html body .ci-sheet.ci-sheet.ci-sheet .ci-witnesses{margin-top:1mm}
-html body .ci-sheet.ci-sheet.ci-sheet footer{margin-top:2mm;padding-top:1mm}
-html body .ci-sheet.ci-sheet.ci-sheet textarea[rows="2"]{min-height:7mm}
-html body .ci-sheet.ci-sheet.ci-sheet,html body .ci-sheet.ci-sheet.ci-sheet *{line-height:1.15!important}
+.declaration-activity-controls {
+  display: flex;
+  flex: 1 0 100%;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+.declaration-activity-controls [hidden] { display: none; }
+.declaration-activities { display: inline-flex; gap: 6px; }
+.meeting-controls .declaration-activities button {
+  border-radius: 9px;
+  padding: 8px 16px;
+  font: inherit;
+  background: #fff;
+  border: 1px solid #afbfca;
+  color: #263b4a;
+}
+html body .meeting-controls .declaration-activities button[aria-pressed=true] {
+  background: #f4d27a;
+  border-color: #ac8030;
+  color: #30240e !important;
+}
+.declaration-activity-controls input { min-width: 0; max-width: 100%; }
+@media (max-width: 600px) {
+  .declaration-activity-controls label {width:100%}
+  .declaration-activity-controls label input {flex:1}
+}
 
-/* Printable values must remain valid inside paragraph signature rows. */
-.ci-sheet .ci-printed-value{display:block;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}
-.ci-sheet :is(.ci-meta label,.ci-line,.ci-person label,.ci-declarant label)>.ci-printed-value{flex:1;min-width:0}
+.meeting-discard-dialog {
+  max-width: min(28rem, calc(100% - 2rem));
+  padding: 20px;
+  border: 1px solid #9eacb6;
+  border-radius: 16px;
+}
+.meeting-discard-dialog::backdrop { background: #16283680; }
+.meeting-discard-dialog h3 { margin: 0 0 16px; }
+.meeting-discard-dialog .meeting-controls { margin: 0; gap: 8px; }

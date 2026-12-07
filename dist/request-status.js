@@ -1,19 +1,25 @@
 (()=>{
  const reviewer='ผู้ตรวจสอบคำขอ',finalReviewer='ผู้ทวนสอบคำขอ';
  function derive(r){
-  if(r.requestCancellation)return {key:'cancelled',label:'Cancel job'};
+  if(r.requestCancellation||r.workflowStatus==='rejected'&&(r.review?.values?.f141||r.review?.values?.f146))return {key:'cancelled',label:'Cancel job'};
   const review=r.review||{},v=review.values||{},first=review.signRequests?.[reviewer],revision=window.GicSigning?.version(review)||(review.revision||1);
   if(!v.f141&&!v.f146&&first?.status==='accepted'&&first.revision===revision&&v.f140)return v.f145?{key:'complete',label:'สมบูรณ์'}:{key:'review',label:'รอทบทวนสอบ'};
   if(first?.status==='pending'&&first.revision===revision)return {key:'check',label:'รอตรวจสอบ'};
   return {key:'working',label:'ระหว่างดำเนินการ'};
  }
+ function cancelledRecord(r,actor,now){
+  if(r.requestCancellation)return r;
+  const cancellation={at:now,byId:actor.id,by:actor.username};
+  const auditJobs=Object.fromEntries(Object.entries(r.auditJobs||{}).map(([slot,job])=>[
+   slot,job.status==='cancelled'?job:{...job,status:'cancelled',updatedAt:now,cancellation}
+  ]));
+  return {...r,auditJobs,requestCancellation:cancellation,
+   requestStatusHistory:[...(r.requestStatusHistory||[]),{...cancellation,status:'cancelled',previous:derive(r).key}],updatedAt:now};
+ }
  async function cancel(id){return GicSigning.update(id,r=>{
   GicPermissions.assert('requests','edit',r);
-  if(r.requestCancellation)return r;
   for(const job of Object.values(r.auditJobs||{}))if(job.status!=='cancelled')GicPermissions.assert('jobs','edit',r,job);
-  const now=new Date().toISOString(),actor=GicAccounts.current();
-  const auditJobs=Object.fromEntries(Object.entries(r.auditJobs||{}).map(([slot,job])=>[slot,job.status==='cancelled'?job:{...job,status:'cancelled',updatedAt:now,cancellation:{at:now,byId:actor.id,by:actor.username}}]));
-  return {...r,auditJobs,requestCancellation:{at:now,byId:actor.id,by:actor.username},requestStatusHistory:[...(r.requestStatusHistory||[]),{status:'cancelled',previous:derive(r).key,at:now,byId:actor.id,by:actor.username}],updatedAt:now};
+  return cancelledRecord(r,GicAccounts.current(),new Date().toISOString());
  });}
  function control(r,onChange,onError){
   const status=derive(r),select=document.createElement('select');select.setAttribute('data-native-select','');select.className='request-workflow-status status-'+status.key;select.setAttribute('aria-label','สถานะคำขอ '+r.id);
@@ -33,5 +39,5 @@
   const created=r=>{const t=Date.parse(r.createdAt||r.submittedAt||'');return Number.isFinite(t)?t:0;};
   return group(a)-group(b)||created(b)-created(a)||String(b.id||'').localeCompare(String(a.id||''),undefined,{numeric:true});
  }
- window.GicRequestStatus={derive,cancel,control,compare,confirmCancel};
+ window.GicRequestStatus={derive,cancel,cancelledRecord,control,compare,confirmCancel};
 })();

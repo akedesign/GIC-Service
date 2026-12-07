@@ -14,3 +14,12 @@ html[data-theme=dark] .notification-customer-files-panel{background:#172632;bord
 html[data-theme=dark] .notification-document-actions>a{background:#263d4d;color:#f5d67d}
 html[data-theme=dark] .notification-file-row>a{color:#f5d67d}
 @media(max-width:600px){.notification-document-actions{align-items:stretch}.notification-document-actions>a,.notification-document-actions>button{flex:1 1 100%}}
+
+#signature-return-fields{margin:16px 0;display:grid;gap:6px}
+#signature-return-fields[hidden],#accept-signature[hidden]{display:none!important}
+#signature-return-fields label{font-weight:600}
+#signature-return-note{box-sizing:border-box;width:100%;padding:10px 14px;border:1px solid #b7c4ce;border-radius:10px;font:inherit;color:inherit;background:transparent;resize:vertical}
+#signature-return-note:focus{outline:2px solid #bf9232;outline-offset:2px}
+#signature-return-note[aria-invalid=true]{border-color:#c95050}
+#signature-correction-detail,#signature-correction-note{white-space:pre-wrap;overflow-wrap:anywhere}
+#signature-correction-note{max-height:32vh;overflow:auto}

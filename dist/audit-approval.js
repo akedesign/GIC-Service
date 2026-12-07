@@ -15,8 +15,28 @@
  if(reduced){sound('stamp');return;}
  dialog.classList.add('ap-cinema');dialog.replaceChildren();dialog.setAttribute('aria-label','กำลังประทับตรา '+job.number);dialog.removeAttribute('aria-labelledby');
  const caption=el('div',undefined,'ap-cinema-caption');caption.append(el('span','DIGITAL APPROVAL'),el('h2','Audit Plan '+job.number));const stage=el('div',undefined,'ap-stamping-stage');stage.dataset.ink=job.auditPackStatus;
- const paper=el('div',undefined,'ap-stage-paper');const source=document.querySelector('#pack-panel-0 .ap-sheet');if(source){const copy=source.cloneNode(true);copy.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));copy.querySelectorAll('input,textarea,button').forEach(n=>{n.disabled=true;n.tabIndex=-1;});copy.setAttribute('inert','');copy.classList.add('ap-paper-copy');paper.append(copy);}
- const ink=el('div',undefined,'ap-paper-imprint');ink.append(el('small','GIC • VERIFIED'),el('strong',job.auditPackStatus==='approved'?'APPROVED':'REJECTED'),el('span',date(stampDate(job))));paper.append(ink);const press=el('div',undefined,'ap-moving-device');press.append(device(job.auditPackStatus,stampDate(job)));stage.append(paper,el('div',undefined,'ap-device-shadow'),press);const message=el('p','กำลังประทับตราบนเอกสาร…','ap-cinema-message');message.setAttribute('role','status');dialog.append(caption,stage,message);
+ const paper=el('div',undefined,'ap-stage-paper');
+ paper.setAttribute('aria-hidden','true');
+ const sheet=el('div',undefined,'ap-paper-document');
+ const logo=el('img');logo.src='assets/gic-document-logo.png';logo.alt='';
+ const header=el('div',undefined,'ap-paper-header');
+ header.append(logo,el('span','Audit Plan · '+job.number));
+ const details=el('div',undefined,'ap-paper-details');
+ details.append(el('strong','กำหนดการตรวจประเมิน'));
+ if(job.company)details.append(el('span',job.company));
+ const schedule=el('div',undefined,'ap-paper-schedule');
+ schedule.append(el('span','เวลา'),el('span','กิจกรรมการตรวจประเมิน'));
+ const footer=el('div',undefined,'ap-paper-footer');
+ footer.append(el('span','GIC Service'),el('span','1 / 1'));
+ sheet.append(header,details,schedule,footer);
+ const ink=el('div',undefined,'ap-paper-imprint');
+ ink.append(el('small','GIC • VERIFIED'),el('strong',job.auditPackStatus==='approved'?'APPROVED':'REJECTED'),el('span',date(stampDate(job))));
+ const press=el('div',undefined,'ap-moving-device');
+ press.append(device(job.auditPackStatus,stampDate(job)));
+ paper.append(sheet,ink,el('div',undefined,'ap-device-shadow'),press);
+ stage.append(paper);
+ const message=el('p','กำลังประทับตราบนเอกสาร…','ap-cinema-message');
+ message.setAttribute('role','status');dialog.append(caption,stage,message);
  const impact=setTimeout(()=>sound('stamp'),1536);await new Promise(resolve=>setTimeout(resolve,2200));clearTimeout(impact);message.textContent='บันทึกผลการพิจารณาเรียบร้อยแล้ว';await new Promise(resolve=>setTimeout(resolve,1000));
  }
  const DOCUMENT_KEYS=['audit-plan','confirmation','checklist','attendance','major-nc','data-confirmation','report','matrix','impartiality','photo-permission','nc-follow-up'];

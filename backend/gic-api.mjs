@@ -1,4 +1,5 @@
 import {randomBytes, randomUUID, createHash, pbkdf2Sync, timingSafeEqual} from 'node:crypto';
+import {checkin} from './checkin.mjs';
 import {teamPresence} from './team-presence.mjs';
 import {changeLeave} from '../dist/leave-rules.mjs';
 import {headObject as headR2Signed, getObject as getR2Signed, r2Config} from './r2.mjs';
@@ -181,6 +182,9 @@ async function notificationIds(db, records, who) {
   const ids = assignmentNotificationIds(records, who, contacts);
   const norm = v => String(v || '').normalize('NFC').replace(/\s+/g, ' ').trim();
   for (const r of records) {
+    for (const notice of r.review?.correctionNotices || []) {
+      if (!r.requestCancellation && notice.recipientId === who.id) ids.add(notice.id);
+    }
     for (const [slot, j] of Object.entries(r.auditJobs || {})) {
       if (![who.auditName, who.username].filter(Boolean).some(n => norm(n) === norm(j.team?.['Lead Auditor']))) {
         continue;
@@ -310,20 +314,20 @@ export async function handleGicApi(request, env) {
       return jsonResponse({ok: true, generation: current + 1});
     }
 
-    if (action === 'team-presence') {
-      if (who.role !== 'Manager') fail('เฉพาะ Manager เท่านั้น', 403);
-      const result = await teamPresence(db, who, input);
-      return jsonResponse(result);
-    }
-
+    if (action === 'checkin') return jsonResponse(await checkin(db, who, input));
     const {settings, ctx, P} = await state(db, who);
+    if (action === 'team-presence') {
+      return jsonResponse(await teamPresence(db, who, input, P));
+    }
 
     if (action === 'leave') {
       const internal = user => ['Manager', 'Admin', 'Staff'].includes(user.role);
       if (!internal(who)) fail('สำหรับพนักงานภายในเท่านั้น', 403);
       if (input.operation === 'list') {
-        const team = input.scope === 'team';
-        if (team && who.role !== 'Manager' && !P.can('jobs')) fail('ไม่มีสิทธิ์ดูปฏิทินทีม', 403);
+        const presence = input.scope === 'presence';
+        if (presence && !P.can('teamPresence')) fail('ไม่มีสิทธิ์ดูสถานะทีม', 403);
+        const team = presence || input.scope === 'team';
+        if (team && !presence && who.role !== 'Manager' && !P.can('jobs')) fail('ไม่มีสิทธิ์ดูปฏิทินทีม', 403);
         const list = await db.all(
           `SELECT u.id, u.username, u.profile, s.payload FROM users u
            JOIN settings s ON s.key = 'leave:' || u.id
@@ -387,6 +391,11 @@ export async function handleGicApi(request, env) {
       };
       const own = settings.find(s => s.key === 'profile:' + who.id);
       if (own) cache.profiles[ctx.GicSigningIdentity.name(who)] = own.payload;
+      for (const item of settings) {
+        if (item.key === 'profile:' + who.id || (who.role === 'Manager' && item.key.startsWith('profile:'))) {
+          cache.profiles['account:' + item.key.slice(8)] = item.payload;
+        }
+      }
       return jsonResponse({
         user: who,
         jobGeneration: jobGeneration(settings),
@@ -395,7 +404,7 @@ export async function handleGicApi(request, env) {
           : {id: u.id, username: u.username, role: u.role, auditName: u.auditName, avatar: u.avatar, email: u.email})),
         cache,
         settingsRevisions: Object.fromEntries(
-          settings.filter(s => ['permissions', 'people', 'profile:' + who.id].includes(s.key)).map(s => [s.key, s.revision])
+          settings.filter(s => ['permissions', 'people', 'profile:' + who.id].includes(s.key) || (who.role === 'Manager' && s.key.startsWith('profile:'))).map(s => [s.key, s.revision])
         )
       });
     }
@@ -643,7 +652,10 @@ export async function handleGicApi(request, env) {
       const key = input.key;
       if (key === 'permissions') P.manager();
       else if (key === 'people') P.assert('jobs', 'create');
-      else if (key !== 'profile:' + who.id) fail('ไม่มีสิทธิ์แก้การตั้งค่านี้', 403);
+      else if (key !== 'profile:' + who.id) {
+        if (who.role !== 'Manager' || typeof key !== 'string' || !key.startsWith('profile:')) fail('ไม่มีสิทธิ์แก้การตั้งค่านี้', 403);
+        if (!await db.first('SELECT id FROM users WHERE disabled = 0 AND id = ?', [key.slice(8)])) fail('ไม่พบบัญชีผู้ใช้', 404);
+      }
       const old = await db.first('SELECT revision FROM settings WHERE key = ?', [key]);
       if ((old?.revision || 0) !== input.expected) fail('การตั้งค่าถูกแก้จากเครื่องอื่น กรุณาเปิดใหม่', 409);
       if (key === 'people' && (!Array.isArray(input.data) || input.data.some(x => typeof x !== 'string' || x.length > 200))) {

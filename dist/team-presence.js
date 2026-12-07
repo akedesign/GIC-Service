@@ -1,8 +1,9 @@
-(()=>{
+(async()=>{
+ const {mapUrl}=await import('./checkin-rules.mjs?v=462');
  const $=id=>document.getElementById(id);
  const panel=$('team-presence');
- const access=()=>window.GicAccounts.current()?.role==='Manager';
- const labels={leave:'ลางาน',office:'อยู่สำนักงาน',field:'ออกปฏิบัติงาน',unknown:'ยังไม่บันทึก'};
+ const access=(action='view')=>window.GicPermissions?.can('teamPresence',action);
+ const labels={leave:'ลางาน',office:'อยู่สำนักงาน',field:'ออกปฏิบัติงาน',holiday:'วันหยุด',unknown:'ยังไม่บันทึก'};
  const dayNow=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
  const store=window.GicTeamPresenceStore;
  let revision=0,writing=false,lastSnapshot='';
@@ -10,9 +11,9 @@
   return String(person.username||'').trim();
  }
  function officeTeam(){
-  return GicAccounts.list().filter(person=>{
+  return GicAccounts.presenceRoster().filter(person=>{
    const name=displayName(person);
-   return ['Staff','Admin'].includes(person.role)&&name&&name.toLowerCase()!=='admin'&&
+   return name&&name.toLowerCase()!=='admin'&&
     String(person.auditName||'').trim().toLowerCase()!=='admin';
   });
  }
@@ -45,6 +46,10 @@
   }
   return result;
  }
+ function defaultStatus(day){
+  const weekday=new Date(day+'T00:00:00Z').getUTCDay();
+  return weekday===0||weekday===6?'holiday':'unknown';
+ }
  function monthTotals(schedule,manual){
   const days=new Map();
   for(const [day,ids] of schedule)for(const id of ids)days.set(day+'|'+id,{day,id,status:'field'});
@@ -57,7 +62,8 @@
  }
  function clear(){
   $('tp-roster').replaceChildren();$('tp-rows').replaceChildren();
-  $('tp-leave').textContent=$('tp-office').textContent=$('tp-field').textContent='0';$('tp-message').textContent='';
+  $('tp-holiday').parentElement.hidden=true;
+  $('tp-holiday').textContent=$('tp-leave').textContent=$('tp-office').textContent=$('tp-field').textContent='0';$('tp-message').textContent='';
  }
  async function refresh(){
   const turn=++revision;
@@ -71,7 +77,7 @@
    const people=officeTeam();
    let migrationError='';
    try{await store.migrate();}catch{migrationError='ยังนำข้อมูลเดิมจากเครื่องนี้เข้าฐานกลางไม่ได้ ระบบจะลองใหม่เมื่อโหลดอีกครั้ง';}
-   const [manual,jobs,leaves]=await Promise.all([store.list(day,period),GicSigning.all(),GicLeave.list('team')]);
+   const [manual,jobs,leaves]=await Promise.all([store.list(day,period),store.schedule(),GicLeave.list('presence')]);
    const daily=manual.filter(row=>row.day===day);
    const manualMonth=manual.filter(row=>row.day.startsWith(period+'-')&&row.status!=='unknown');
    if(turn!==revision||!access())return;
@@ -83,17 +89,20 @@
    const schedule=scheduledDays(jobs,people,period,today);
    const assigned=(period===dayMonth?schedule:scheduledDays(jobs,people,dayMonth,today)).get(day)||new Set();
    const leaveToday=new Map(leaves.filter(row=>row.start<=day&&row.end>=day).map(row=>[row.userId,row.type]));
-   const absentDays=[];
+   const absentDays=[],weekends=new Set();
    const last=new Date(Date.UTC(Number(period.slice(0,4)),Number(period.slice(5)),0)).getUTCDate();
    for(let n=1;n<=last;n++){
     const date=period+'-'+String(n).padStart(2,'0');
     if(date>today)break;
+    if(defaultStatus(date)==='holiday')weekends.add(date);
     for(const row of leaves)if(row.start<=date&&row.end>=date)absentDays.push({id:row.userId,day:date,status:row.type});
    }
    const monthly=monthTotals(schedule,[...manualMonth,...absentDays]);
    const overrides=new Map(daily.filter(row=>row.status!=='unknown').map(row=>[row.id,row.status]));
-   const states=new Map(people.map(p=>[p.id,leaveToday.has(p.id)?'leave':overrides.get(p.id)||(assigned.has(p.id)?'field':'unknown')]));
-   for(const status of ['office','field','leave','unknown']){
+   const fallback=defaultStatus(day);
+   $('tp-holiday').parentElement.hidden=fallback!=='holiday';
+   const states=new Map(people.map(p=>[p.id,leaveToday.has(p.id)?'leave':overrides.get(p.id)||(assigned.has(p.id)?'field':fallback)]));
+   for(const status of ['office','field','leave','holiday','unknown']){
     const group=people.filter(p=>(states.get(p.id)||'unknown')===status);
     if(status!=='unknown')$('tp-'+status).textContent=group.length;
     if(!group.length)continue;
@@ -101,12 +110,13 @@
     section.append(list,groupCaption(status));
     for(const person of group){
      const name=displayName(person),card=el('div',null,'tp-person'),select=el('select');
-     select.disabled=writing;select.setAttribute('data-native-select','');
+     select.disabled=writing||!access('edit');
      select.setAttribute('aria-label','สถานะของ '+name);
-     for(const key of ['unknown','office','field'])select.add(new Option(key==='unknown'&&assigned.has(person.id)?'ตามตารางงาน':labels[key],key));
+     const defaultLabel=assigned.has(person.id)?'ตามตารางงาน':labels[fallback];
+     for(const key of ['unknown','office','field'])select.add(new Option(key==='unknown'?defaultLabel:labels[key],key));
      select.value=overrides.get(person.id)||'unknown';
      select.onchange=async()=>{
-      if(writing)return;
+      if(writing||!access('edit'))return;
       writing=true;
       const expected=daily.find(row=>row.id===person.id)?.revision||0;
       const status=select.value;
@@ -119,30 +129,48 @@
       }catch(error){
        await refresh();
        $('tp-message').textContent=error.message;
-      }finally{writing=false;panel.querySelectorAll('.tp-person select').forEach(control=>control.disabled=false);}
+      }finally{writing=false;panel.querySelectorAll('.tp-person select').forEach(control=>control.disabled=!access('edit'));}
 
      };
      card.append(portrait(person),el('span',name,'tp-username'));
      if(status==='leave')card.append(el('span',GicLeave.types[leaveToday.get(person.id)],'leave-badge '+leaveToday.get(person.id)));
      else card.append(select);
-     if(status!=='leave'&&assigned.has(person.id)&&!overrides.has(person.id))card.append(el('small','อัตโนมัติจาก Job Calendar'));list.append(card);
+     const entry=daily.find(row=>row.id===person.id);
+     if(status!=='leave'&&entry?.source==='checkin'){
+      if(entry.location)card.append(el('small',entry.location,'tp-site'));
+      const time=new Intl.DateTimeFormat('th-TH',{timeZone:'Asia/Bangkok',hour:'2-digit',minute:'2-digit'}).format(new Date(entry.updatedAt));
+      card.append(el('small','เช็กอินแล้ว '+time+' น.'));
+      if(status==='office'&&entry.officeCheck)card.append(el('small','ยืนยันภายในเขตสำนักงาน'));
+      if(status==='field'){
+       const url=mapUrl(entry.point);
+       if(url){
+        const link=el('a','ดูแผนที่','tp-map');
+        link.href=url;link.target='_blank';link.rel='noopener noreferrer';
+        link.setAttribute('aria-label','ดูแผนที่จุดเช็กอินของ '+name);
+        card.append(link,el('small','ความแม่นยำ ±'+Math.ceil(entry.point.accuracy)+' ม.'));
+       }else card.append(el('small','ไม่มีพิกัดในรายการนี้'));
+      }
+     }else if(status!=='leave'&&assigned.has(person.id)&&!overrides.has(person.id))card.append(el('small','ตามตารางงาน · รอเช็กอิน'));
+     list.append(card);
     }
     $('tp-roster').append(section);
    }
    for(const person of people){
     const days=monthly.filter(r=>r.id===person.id),office=days.filter(r=>r.status==='office').length,field=days.filter(r=>r.status==='field').length;
     const sick=days.filter(r=>r.status==='sick').length,personal=days.filter(r=>r.status==='personal').length,worked=office+field;
+    const holidays=weekends.size-days.filter(row=>weekends.has(row.day)).length;
     const row=el('tr'),who=el('td'),name=el('div',null,'tp-name');
     name.append(portrait(person),el('span',displayName(person),'tp-username'));who.append(name);
     const graph=el('td'),bar=el('div',null,'tp-bar'),fill=el('span');
     if(worked){bar.classList.add('recorded');fill.style.width=(100*office/worked)+'%';}
     bar.setAttribute('aria-hidden','true');bar.append(fill);if(worked)graph.append(bar);else graph.append(el('small',days.length?'ไม่มีวันทำงานที่บันทึก':'ยังไม่มีข้อมูล','tp-no-data'));
-    row.append(who,el('td',office+' วัน'),el('td',field+' วัน'),el('td',sick+' วัน'),el('td',personal+' วัน'),el('td',days.length+' วัน'),graph);$('tp-rows').append(row);
+    row.append(who,el('td',office+' วัน'),el('td',field+' วัน'),el('td',sick+' วัน'),el('td',personal+' วัน'),el('td',holidays+' วัน'),el('td',days.length+' วัน'),graph);$('tp-rows').append(row);
    }
    if(!people.length)$('tp-message').textContent='ยังไม่มีบัญชี Staff หรือ Admin ในระบบ';
   }catch(error){if(turn===revision){lastSnapshot='';clear();$('tp-message').textContent='โหลดข้อมูลไม่ได้ · '+error.message;}}
  }
  $('tp-date').onchange=refresh;$('tp-month').onchange=refresh;
+ window.addEventListener('gic-permissions-change',refresh);
  window.addEventListener('gic-leave-change',refresh);window.addEventListener('gic-sign-change',refresh);
  window.addEventListener('focus',refresh);window.addEventListener('storage',refresh);
  new MutationObserver(()=>{if(!$('dashboard-content').hidden)refresh();}).observe($('dashboard-content'),{attributes:true,attributeFilter:['hidden']});

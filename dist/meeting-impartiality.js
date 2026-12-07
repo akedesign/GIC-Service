@@ -1,28 +1,99 @@
 (()=>{
 const kind='impartiality-meeting';
+const activities={meeting:'ประชุม',decision:'ตัดสิน',other:'อื่นๆ'};
 function thaiDate(value){if(!/^\d{4}-\d{2}-\d{2}$/.test(value||'')||Number.isNaN(Date.parse(value+'T12:00:00Z'))||new Date(value+'T12:00:00Z').toISOString().slice(0,10)!==value)throw Error('กรุณาเลือกวันที่ประชุมให้ถูกต้อง');const [y,m,d]=value.split('-');return d+'/'+m+'/'+(Number(y)+543);}
 function build(all,id,expected,data,now,actor){
  const old=all.find(r=>r.id===id);if(old&&old.kind!==kind)throw Error('เลขอ้างอิงไม่ถูกต้อง');if((old?.updatedAt||null)!==expected)throw Error('หนังสือถูกแก้ไขจากหน้าอื่น กรุณาเปิดใหม่');
+ const activity=data.activity??old?.activity??'meeting';
+ if(!Object.hasOwn(activities,activity))throw Error('กรุณาเลือกประเภทกิจกรรม');
+ const notes=String(data.notes??'').trim();
+ if(activity==='other'&&!notes)throw Error('กรุณากรอกรายละเอียดกิจกรรมอื่นๆ');
  const date=thaiDate(data.date),fields={...data.fields},get=k=>String(fields['declarant_'+k]||'').trim();if(!get('name'))throw Error('กรุณากรอกชื่อผู้แสดงตน');if(!['none','conflict'].includes(get('declaration')))throw Error('กรุณาเลือกการแสดงความสัมพันธ์');if(get('declaration')==='conflict'&&!get('details'))throw Error('กรุณาระบุรายละเอียดส่วนได้ส่วนเสีย');
- let number=old?.documentNumber;const water={...old?.impartialitySerialHighWater};
- if(!number){let yy=String((Number(data.date.slice(0,4))+543)%100).padStart(2,'0');for(const r of all){for(const y of Object.keys(r.impartialitySerialHighWater||{}))if(Number(y)>Number(yy))yy=y;for(const group of Object.values(r.impartialityDocuments||{}))for(const doc of Object.values(group.people||{})){const m=/^ส-(\d{2})-(\d{5})$/.exec(doc.number||'');if(m&&Number(m[1])>Number(yy))yy=m[1];}}
- const prefix='ส-'+yy+'-';let max=0;for(const r of all){max=Math.max(max,Number(r.impartialitySerialHighWater?.[yy]||0));for(const group of Object.values(r.impartialityDocuments||{}))for(const doc of Object.values(group.people||{}))if(doc.number?.startsWith(prefix))max=Math.max(max,Number(doc.number.slice(prefix.length))||0);}if(max>=99999)throw Error('เลขหนังสือประจำปีเต็มแล้ว');water[yy]=max+1;number=prefix+String(max+1).padStart(5,'0');}
+ let number=old?.documentNumber;
+ if(!number){
+  const used=GicImpartialityRegister.issuedNumbers(all);
+  let yy=String((Number(data.date.slice(0,4))+543)%100).padStart(2,'0');
+  for(const value of used){const match=/^ส-(\d{2})-\d{5}$/.exec(value);if(match&&match[1]>yy)yy=match[1];}
+  number=GicImpartialityRegister.numberIssuer(used,yy)();
+ }
  fields.declarant_documentNumber=number;for(const key of ['signedDate','witness1Date','witness2Date'])fields['declarant_'+key]=date;
- const row={number,name:get('name'),affiliation:get('affiliation'),role:get('role'),date,audit:false,meeting:true,decision:false,other:false,relationship:[get('company'),get('declaration')==='conflict'?get('details'):'ไม่มีส่วนได้ส่วนเสีย'].filter(Boolean).join(' • '),notes:data.notes||'',meetingId:id};
- return {...old,id,kind,createdById:old?.createdById||actor.id,createdAt:old?.createdAt||now,updatedAt:now,date:data.date,notes:data.notes||'',fields,changes:data.changes||[],documentNumber:number,row,impartialitySerialHighWater:water,impartialityDocuments:{meeting:{number:'meeting',people:{declarant:{name:get('name'),number}}}}};
+ const row={number,name:get('name'),affiliation:get('affiliation'),role:get('role'),date,audit:false,meeting:activity==='meeting',decision:activity==='decision',other:activity==='other',relationship:get('company'),notes:activity==='meeting'?['วันที่ประชุม '+date,notes].filter(Boolean).join(' · '):activity==='other'?notes:'',meetingId:id};
+ return {...old,id,kind,createdById:old?.createdById||actor.id,createdAt:old?.createdAt||now,updatedAt:now,activity,date:data.date,notes:activity==='decision'?'':notes,fields,changes:data.changes||[],documentNumber:number,row,impartialityDocuments:{meeting:{number:'meeting',people:{declarant:{name:get('name'),number}}}}};
 }
 function open(record){
  if(!window.GicAuditImpartiality.canLeave())return;window.GicPermissions?.assert('impartiality','edit',record);let saved=record||null;
- const dialog=document.createElement('dialog');dialog.className='meeting-impartiality-dialog';dialog.setAttribute('aria-label','หนังสือแสดงความไม่มีส่วนได้ส่วนเสียสำหรับการประชุม');
- dialog.innerHTML='<div class="meeting-controls"><h2>หนังสือแสดงความไม่มีส่วนได้ส่วนเสีย · ประชุม</h2><button type="button" data-close>ปิด</button><label>วันที่ประชุม <input type="date" data-date required></label><label>หมายเหตุ <input type="text" data-notes></label></div><div data-form></div>';
- document.body.append(dialog);const host=dialog.querySelector('[data-form]'),date=dialog.querySelector('[data-date]'),notes=dialog.querySelector('[data-notes]');date.value=record?.date||new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());notes.value=record?.notes||'';const id=record?.id||'impartiality-meeting:'+crypto.randomUUID();
- const syncDate=()=>{let text='';try{text=thaiDate(date.value);}catch{}host.querySelectorAll('[data-ci-field]').forEach(n=>{if(/_(signedDate|witness[12]Date)$/.test(n.dataset.ciField))n.value=text;});GicAuditImpartiality.markDirty();};date.onchange=syncDate;notes.oninput=()=>GicAuditImpartiality.markDirty();
+ const dialog=document.createElement('dialog');dialog.className='meeting-impartiality-dialog';dialog.setAttribute('aria-label','หนังสือแสดงความไม่มีส่วนได้ส่วนเสีย');
+ dialog.innerHTML=`<div class="meeting-controls">
+  <h2>หนังสือแสดงความไม่มีส่วนได้ส่วนเสีย</h2><button type="button" data-close>ปิด</button>
+  <div class="declaration-activity-controls">
+   <div class="declaration-activities" role="group" aria-label="ประเภทกิจกรรม">
+    ${Object.entries(activities).map(([key,label])=>`<button type="button" data-activity="${key}">${label}</button>`).join('')}
+   </div>
+   <label data-meeting-field>วันที่ประชุม <input type="date" data-date required></label>
+   <label data-other-field>รายละเอียด <input type="text" data-notes placeholder="ระบุรายละเอียดกิจกรรม"></label>
+  </div></div><div data-form></div>`;
+ document.body.append(dialog);
+ const host=dialog.querySelector('[data-form]'),date=dialog.querySelector('[data-date]'),notes=dialog.querySelector('[data-notes]');
+ const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+ const initialActivity=record?.activity||'meeting';
+ let activity=initialActivity;
+ date.value=activity==='meeting'&&record?.date?record.date:today;
+ notes.value=activity==='other'?record.notes||'':'';
+ const originalSigningDate=initialActivity==='meeting'?today:record.date;
+ const signingDate=()=>activity==='meeting'?date.value:originalSigningDate;
+ const legacyMeetingNotes=initialActivity==='meeting'?record?.notes||'':'';
+ const id=record?.id||'impartiality-meeting:'+crypto.randomUUID();
+ function syncControls(){
+  for(const button of dialog.querySelectorAll('[data-activity]'))button.setAttribute('aria-pressed',String(button.dataset.activity===activity));
+  dialog.querySelector('[data-meeting-field]').hidden=activity!=='meeting';
+  dialog.querySelector('[data-other-field]').hidden=activity!=='other';
+  const caption=host.querySelector('[data-ci-activity]');if(caption)caption.textContent=activities[activity];
+  let text='';if(signingDate())text=thaiDate(signingDate());
+  for(const n of host.querySelectorAll('[data-ci-field]')){
+   if(/_(signedDate|witness[12]Date)$/.test(n.dataset.ciField))n.value=text;
+  }
+ }
+ for(const button of dialog.querySelectorAll('[data-activity]'))button.onclick=()=>{
+  if(activity===button.dataset.activity)return;
+  activity=button.dataset.activity;syncControls();
+ };
+ date.onchange=()=>{syncControls();GicAuditImpartiality.markDirty();};notes.oninput=()=>GicAuditImpartiality.markDirty();
  const fields=record?.fields||{declarant_name:'',declarant_affiliation:'',declarant_company:'',declarant_declaration:'none'};
- GicAuditImpartiality.render({id},{number:'ประชุม',team:{},confirmedAt:date.value+'T12:00:00+07:00',auditImpartiality:{fields}},'meeting',{host,meeting:true,documentNumber:record?.documentNumber,onSaved:()=>{dialog.close();showPage('cert:impartiality');window.GicWorkspace.scrollTo(0,0);},isSaved:()=>!!saved,save:async(data)=>{
- const result=await GicSigning.saveMeeting(id,saved?.updatedAt||null,{...data,date:date.value,notes:notes.value.trim()});saved=result;
+ GicAuditImpartiality.render({id},{number:'กิจกรรม',team:{},confirmedAt:signingDate()+'T12:00:00+07:00',auditImpartiality:{fields}},'meeting',{host,meeting:true,documentNumber:record?.documentNumber,onSaved:()=>{dialog.close();showPage('cert:impartiality');window.GicWorkspace.scrollTo(0,0);},isSaved:()=>!!saved,save:async(data)=>{
+ if(activity==='meeting'&&!date.reportValidity())throw Error('กรุณาเลือกวันที่ประชุม');
+ if(activity==='other'&&!notes.value.trim()){notes.focus();throw Error('กรุณากรอกรายละเอียดกิจกรรมอื่นๆ');}
+ const inputNotes=activity==='other'?notes.value:legacyMeetingNotes;
+ const result=await GicSigning.saveMeeting(id,saved?.updatedAt||null,{...data,activity,date:signingDate(),notes:inputNotes});saved=result;
  host.querySelector('[data-ci-field="declarant_documentNumber"]').value=result.documentNumber;host.querySelector('.ci-person-toolbar>span').textContent=result.row.name+' · '+result.documentNumber;await GicImpartialityRegister.refresh();
  }});
- const close=()=>{if(!GicAuditImpartiality.canLeave())return;dialog.close();};dialog.querySelector('[data-close]').onclick=close;dialog.addEventListener('cancel',e=>{e.preventDefault();close();});dialog.addEventListener('close',()=>{GicAuditImpartiality.restoreHost();dialog.remove();});dialog.showModal();requestAnimationFrame(()=>host.querySelectorAll('textarea').forEach(n=>{n.style.height='auto';n.style.height=Math.max(20,n.scrollHeight)+'px';}));
+ syncControls();
+ const closeButton=dialog.querySelector('[data-close]');
+ function requestClose(){
+  if(GicAuditImpartiality.isBusy())return;
+  if(!GicAuditImpartiality.hasUnsaved()){
+   dialog.close();
+   return;
+  }
+  const prompt=document.createElement('dialog');
+  prompt.className='meeting-discard-dialog';
+  prompt.setAttribute('aria-labelledby','meeting-discard-title');
+  prompt.innerHTML=`<h3 id="meeting-discard-title">ปิดโดยไม่บันทึกการแก้ไข?</h3>
+   <div class="meeting-controls"><button type="button" data-keep autofocus>กลับไปแก้ไข</button>
+   <button type="button" data-discard>ปิดโดยไม่บันทึก</button></div>`;
+  dialog.append(prompt);
+  prompt.querySelector('[data-keep]').onclick=()=>prompt.close();
+  prompt.querySelector('[data-discard]').onclick=()=>{prompt.close();dialog.close();};
+  prompt.addEventListener('close',()=>prompt.remove(),{once:true});
+  prompt.showModal();
+ }
+ closeButton.onclick=requestClose;
+ dialog.addEventListener('cancel',e=>{if(e.target===dialog){e.preventDefault();requestClose();}});
+ dialog.addEventListener('close',e=>{
+  if(e.target!==dialog)return;
+  GicAuditImpartiality.restoreHost();
+  dialog.remove();
+ });
+ dialog.showModal();
 }
 const api={build,thaiDate,open};if(typeof window!=='undefined')window.GicMeetingImpartiality=api;if(typeof module!=='undefined')module.exports=api;
 })();

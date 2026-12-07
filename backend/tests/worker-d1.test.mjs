@@ -120,6 +120,33 @@ test('Cloudflare Worker end-to-end: health, setup, login, client, request commit
   assert.equal(boot.user.username, 'akedesign');
   assert.equal(boot.jobGeneration, 0);
 
+  // Exercise the production check-in adapter with an isolated D1 database.
+  const point = {latitude: 13.75, longitude: 100.5, accuracy: 5};
+  const office = {latitude: point.latitude, longitude: point.longitude, radius: 100};
+  assert.equal((await post('/api/gic?action=checkin', {operation: 'setOffice', office, expected: 0})).status, 200);
+  assert.equal((await post('/api/gic?action=checkin', {operation: 'setOffice', office, expected: 0})).status, 409);
+  assert.equal((await post('/api/gic?action=team-presence', {operation: 'schedule'})).status, 200);
+  assert.equal((await post('/api/gic?action=user', {
+    operation: 'create', username: 'checkin-test', password: 'LocalTestPassword42', role: 'Staff'
+  })).status, 200);
+  const login = await post('/api/gic?action=login', {username: 'checkin-test', password: 'LocalTestPassword42'});
+  const staffCookie = login.headers.get('set-cookie').split(';')[0];
+  const staffPost = body => worker.fetch(new Request(base + '/api/gic?action=checkin', {
+    method: 'POST', headers: {'Content-Type': 'application/json', Origin: base, Cookie: staffCookie},
+    body: JSON.stringify(body)
+  }), env);
+  assert.equal((await staffPost({operation: 'getOffice'})).status, 403);
+  const today = await (await staffPost({operation: 'today'})).json();
+  assert.equal(today.officeRadius, 100);
+  const confirm = {operation: 'confirm', day: today.day, expected: 0, status: 'office', point};
+  assert.equal((await staffPost({...confirm, point: {...point, latitude: 14}})).status, 409);
+  assert.equal((await staffPost(confirm)).status, 200);
+  const register = await (await post('/api/gic?action=team-presence', {
+    operation: 'list', day: today.day, month: today.day.slice(0, 7)
+  })).json();
+  assert.equal(register.rows[0].status, 'office');
+  assert.equal(register.rows[0].revision, 1);
+
   // 4. Create client
   const clientRes = await post('/api/gic?action=client', {
     data: {company: 'Acme Co.', address: 'Bangkok', phone: '02-123-4567', contact: 'Somchai'}

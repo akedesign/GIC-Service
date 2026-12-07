@@ -10,11 +10,55 @@ export function createPolicyWindow(actor, settings = {}) {
   const localStorage = { getItem: () => (settings ? JSON.stringify(settings) : null) };
   const Event = class {};
 
+  // --- dist/audit-workflow.js ---
+(()=>{
+function review(job){if(Object.prototype.hasOwnProperty.call(job.documentReviews||{},'audit-plan'))return job.documentReviews['audit-plan'];return job.auditPlanReview||(['approved','rejected'].includes(job.auditPackStatus)?{status:job.auditPackStatus}:null);}
+function approved(job){return review(job)?.status==='approved';}
+const retentionMs=7*24*60*60*1000;
+function started(job){return Number.isFinite(Date.parse(job.inProgressAt));}
+function pendingScheduleCount(jobs){return jobs.filter(job=>!started(job)).length;}
+function scheduleUntil(job){return started(job)?Date.parse(job.inProgressAt)+retentionMs:null;}
+function split(jobs,now=Date.now()){const confirmed=jobs.filter(j=>j.status==='confirmed');return {review:confirmed.filter(j=>!approved(j)&&(j.auditPlanSubmittedAt||review(j)?.status==='rejected')),schedule:confirmed.filter(j=>approved(j)&&(!started(j)||now<scheduleUntil(j))),inProgress:confirmed.filter(j=>started(j))};}
+function begin(record,target,now=new Date().toISOString(),by=''){
+ const job=record.auditJobs?.[target.slot];
+ if(!job||job.number!==target.number||job.status!=='confirmed')throw Error('ไม่พบงานนี้ กรุณาเปิดงานใหม่');
+ if(!approved(job))throw Error('งานนี้ยังไม่ผ่าน Approve');
+ if(started(job))return record;
+ if(!Number.isFinite(Date.parse(now)))throw Error('วันที่ดำเนินการไม่ถูกต้อง');
+ return {...record,auditJobs:{...record.auditJobs,[target.slot]:{...job,revision:0,inProgressAt:now,inProgressBy:by,updatedAt:now}}};
+}
+function preparationFile(record,slot,key){
+ const job=record.auditJobs?.[slot];
+ if(!job)return null;
+ if(Object.hasOwn(job[key]||{},'uploadedPdf'))return job[key].uploadedPdf?.blob?job[key].uploadedPdf:null;
+ const evidence=record.auditEvidence?.[slot];
+ if(evidence?.number!==job.number)return null;
+ const previous=evidence.documents?.[key==='auditPlan'?'audit-plan':'confirmation']||[];
+ return previous.filter(file=>file?.blob).at(-1)||null;
+}
+function preparationEditable(job){
+ return !approved(job)&&!started(job)&&(!job.auditPlanSubmittedAt||review(job)?.status==='rejected');
+}
+function submit(record,target,now=new Date().toISOString(),by=''){
+ const job=record.auditJobs?.[target.slot];
+ if(!job||job.number!==target.number||job.status!=='confirmed')throw Error('ไม่พบงานนี้ กรุณาเปิดงานใหม่');
+ if(approved(job)||started(job))throw Error('งานนี้ผ่านการพิจารณาแล้ว');
+ if(job.auditPlanSubmittedAt&&review(job)?.status!=='rejected')return record;
+ for(const [key,label] of [['auditPlan','Audit Plan'],['auditConfirmation','ยืนยันการตรวจ']]){
+  if(!preparationFile(record,target.slot,key))throw Error('กรุณาอัปโหลด PDF '+label+' ก่อนส่งตรวจ');
+ }
+ const previous=review(job),history=[...(job.auditPlanReviewHistory||[])];if(previous?.status==='rejected')history.push({...previous});
+ return {...record,auditJobs:{...record.auditJobs,[target.slot]:{...job,auditPlanSubmittedAt:now,auditPlanSubmittedBy:by,auditPlanReviewHistory:history,auditPlanReview:null,documentReviews:{...job.documentReviews,'audit-plan':{status:'pending',at:now}},auditPackStatus:'pending',updatedAt:now}}};
+}
+const api={review,approved,split,begin,started,scheduleUntil,retentionMs,preparationFile,preparationEditable,submit,pendingScheduleCount};if(typeof window!=='undefined')window.GicAuditWorkflow=api;
+})();
+
   // --- dist/permissions.js ---
 (()=>{
 'use strict';
 const KEY='gic-service.permissions.v1',roles=['Manager','Admin','Staff','Freelance'];
 const modules=[
+ ['teamPresence','สถานะการทำงานของทีม',['view','edit'],false],
  ['progress','ติดตามความคืบหน้างาน',['view'],true],
  ['clients','ทะเบียนลูกค้า',['view','create','edit'],false],['requests','ข้อมูลคำขอ',['view','create','edit'],false],
  ['jobs','Audit Job / จัดทีมตรวจ',['view','create','edit'],true],['pack','Audit Pack / เอกสาร',['view','edit'],true],
@@ -27,14 +71,18 @@ const modules=[
 ].map(([id,label,actions,scoped])=>({id,label,actions,scoped}));
 const pages={'job-progress':'progress','การรับรองระบบงาน':'clients','ทะเบียนลูกค้า':'clients','ทะเบียนคำขอ':'requests','cert:request-number':'requests','status:requests':'requests','Audit Job':'jobs','status:audit-job':'jobs','cert:audit-log':'jobs','job-calendar':'jobs','cert:audit-pack':'pack','audit-plan':'plan','status:schedule':'schedule','status:in-progress':'ongoing','status:nc-followup':'nc','status:corrections':'corrections','status:audit-report':'reports','cert:audit-report':'reports','status:certificates':'certificates','cert:certificate':'certificates','status:delivery':'delivery','cert:impartiality':'impartiality','ใบเสนอราคา':'finance','ใบแจ้งหนี้':'finance','ใบกำกับภาษี':'finance','ใบกำกับภาษี/ใบเสร็จรับเงิน':'finance'};
 const actor=()=>window.GicAccounts?.current();
-function defaults(){const result={};for(const role of roles){result[role]={};for(const m of modules){const internal=['Manager','Admin'].includes(role);const staff=['clients','requests','jobs','pack','ongoing','nc','corrections','reports','impartiality'].includes(m.id);const free=['pack','ongoing','nc','reports','impartiality'].includes(m.id);const allowed=internal||(role==='Staff'?staff:free);const row={scope:m.scoped&&!internal?'assigned':'all',view:false,create:false,edit:false,approve:false};for(const a of m.actions)row[a]=allowed;if(m.id==='finance'&&role!=='Manager')for(const a of m.actions)row[a]=false;result[role][m.id]=row;}}return result;}
+function defaults(){const result={};for(const role of roles){result[role]={};for(const m of modules){const internal=['Manager','Admin'].includes(role);const staff=['clients','requests','jobs','pack','ongoing','nc','corrections','reports','impartiality'].includes(m.id);const free=['pack','ongoing','nc','reports','impartiality'].includes(m.id);const allowed=internal||(role==='Staff'?staff:free);const row={scope:m.scoped&&!internal?'assigned':'all',view:false,create:false,edit:false,approve:false};for(const a of m.actions)row[a]=allowed||(role==='Staff'&&m.id==='schedule'&&a==='view');if(['finance','teamPresence'].includes(m.id)&&role!=='Manager')for(const a of m.actions)row[a]=false;result[role][m.id]=row;}}return result;}
 function read(){const base=defaults();let saved;try{saved=JSON.parse(GicCloud.cacheGet(KEY)||'null');}catch{throw Error('อ่านการตั้งค่าสิทธิ์ไม่สำเร็จ');}if(saved?.roles)for(const role of roles)for(const m of modules){const row=saved.roles[role]?.[m.id];if(row)base[role][m.id]={...base[role][m.id],...row};}base.Manager=defaults().Manager;for(const role of ['Staff','Freelance'])base[role].finance={scope:'all',view:false,create:false,edit:false,approve:false};return {revision:saved?.revision||0,roles:base,updatedAt:saved?.updatedAt||null,by:saved?.by||'',noSelfApproval:saved?.noSelfApproval!==false};}
 function manager(){if(actor()?.role!=='Manager')throw Error('เฉพาะ Manager เท่านั้นที่จัดการสิทธิ์การเข้าถึงได้');}
 function settings(){manager();return structuredClone(read());}
-async function save(rolesInput,expected,noSelfApproval){manager();const run=async()=>{manager();const old=read();if(old.revision!==expected)throw Error('สิทธิ์ถูกแก้ไขจากหน้าอื่น กรุณาปิดและเปิดใหม่');const next=defaults();for(const role of roles.filter(r=>r!=='Manager'))for(const m of modules){const value=rolesInput?.[role]?.[m.id];if(!value||!['all','assigned'].includes(value.scope)||(!m.scoped&&value.scope!=='all'))throw Error('ขอบเขตสิทธิ์ไม่ถูกต้อง');const row={scope:value.scope,view:false,create:false,edit:false,approve:false};for(const a of m.actions){if(typeof value[a]!=='boolean')throw Error('ค่าสิทธิ์ไม่ถูกต้อง');row[a]=value[a];}if(!row.view)row.create=row.edit=row.approve=false;if((m.id==='finance'&&role!=='Admin')||(m.id==='users'&&!['Admin','Manager'].includes(role)))row.view=row.create=row.edit=row.approve=false;next[role][m.id]=row;}const result={revision:old.revision+1,roles:next,noSelfApproval:!!noSelfApproval,updatedAt:new Date().toISOString(),by:actor().username};await GicCloud.setting('permissions',result);window.dispatchEvent(new Event('gic-permissions-change'));return result;};return navigator.locks?navigator.locks.request(KEY,run):run();}
+async function save(rolesInput,expected,noSelfApproval){manager();const run=async()=>{manager();const old=read();if(old.revision!==expected)throw Error('สิทธิ์ถูกแก้ไขจากหน้าอื่น กรุณาปิดและเปิดใหม่');const next=defaults();for(const role of roles.filter(r=>r!=='Manager'))for(const m of modules){const value=rolesInput?.[role]?.[m.id];if(!value||!['all','assigned'].includes(value.scope)||(!m.scoped&&value.scope!=='all'))throw Error('ขอบเขตสิทธิ์ไม่ถูกต้อง');const row={scope:value.scope,view:false,create:false,edit:false,approve:false};for(const a of m.actions){if(typeof value[a]!=='boolean')throw Error('ค่าสิทธิ์ไม่ถูกต้อง');row[a]=value[a];}if(!row.view)row.create=row.edit=row.approve=false;if((m.id==='finance'&&role!=='Admin')||(['users','teamPresence'].includes(m.id)&&!['Admin','Manager'].includes(role)))row.view=row.create=row.edit=row.approve=false;next[role][m.id]=row;}const result={revision:old.revision+1,roles:next,noSelfApproval:!!noSelfApproval,updatedAt:new Date().toISOString(),by:actor().username};await GicCloud.setting('permissions',result);window.dispatchEvent(new Event('gic-permissions-change'));return result;};return navigator.locks?navigator.locks.request(KEY,run):run();}
 const norm=v=>String(v||'').normalize('NFC').replace(/\s+/g,' ').trim().toLowerCase();
 function assigned(record,job){const u=actor();if(!u)return false;const item=job||record;if(item?.createdById===u.id||(item?.assignedUserIds||[]).includes(u.id))return true;const names=new Set([u.auditName,u.username].filter(Boolean).map(norm));const match=j=>Object.values(j?.team||{}).some(n=>names.has(norm(n)))||(j?.assignedUserIds||[]).includes(u.id)||j?.createdById===u.id;return job?match(job):match(record)||Object.values(record?.auditJobs||{}).some(match);}
-function can(id,action='view',record,job){const u=actor();if(!u||!modules.some(m=>m.id===id))return false;if(id==='users'&&!['Manager','Admin'].includes(u.role))return false;const rule=read().roles[u.role]?.[id];return !!rule?.view&&!!rule[action]&&(!record&&!job||rule.scope==='all'||assigned(record,job));}
+function can(id,action='view',record,job){const u=actor();if(!u||!modules.some(m=>m.id===id))return false;if(['users','teamPresence'].includes(id)&&!['Manager','Admin'].includes(u.role))return false;const rule=read().roles[u.role]?.[id];return !!rule?.view&&!!rule[action]&&(!record&&!job||rule.scope==='all'||assigned(record,job));}
+// Staff may start an approved job within their schedule scope without editing its documents.
+function canBeginSchedule(record,job){
+ return can('schedule',actor()?.role==='Staff'?'view':'edit',record,job);
+}
 function assert(id,action='view',record,job){if(!can(id,action,record,job))throw Error('ไม่มีสิทธิ์'+({view:'เข้าถึง',create:'เพิ่ม',edit:'แก้ไข',approve:'อนุมัติ'}[action]||'ดำเนินการ')+'ข้อมูลส่วนนี้ หรือไม่ได้รับมอบหมายงาน');}
 function moduleForPage(page){return page==='cert:audit-pack-detail'?(pages[window.auditPackEntry]||'pack'):pages[page];}
 function canPage(page){if(page==='ลางาน')return ['Manager','Admin','Staff'].includes(actor()?.role);const m=moduleForPage(page);return !m?!!actor():can(m);}
@@ -48,6 +96,11 @@ function assertMutation(before,after){
  for(const slot of new Set([...Object.keys(before.auditJobs||{}),...Object.keys(after.auditJobs||{})])){
   const a=before.auditJobs?.[slot],b=after.auditJobs?.[slot];if(same(a,b))continue;
   if(!b){manager();continue;}if(!a){assert('jobs','create',before);continue;}
+  if(!a.inProgressAt && b.inProgressAt && canBeginSchedule(before,a)){
+   const target={slot,number:a.number};
+   const expected=window.GicAuditWorkflow.begin(before,target,b.inProgressAt,u.username);
+   if(same(expected.auditJobs[slot],b))continue;
+  }
   const decision=b.documentReviews?.['audit-plan']||b.auditPlanReview;
   if(!same(a.documentReviews,b.documentReviews)||!same(a.auditPlanReview,b.auditPlanReview)||a.auditPackStatus!==b.auditPackStatus){if(['approved','rejected'].includes(decision?.status||b.auditPackStatus)){assert('plan','approve',before,a);if(u.role!=='Admin'&&read().noSelfApproval&&[a.auditPlanSubmittedBy,a.auditPlan?.savedBy,a.auditConfirmation?.savedBy].filter(Boolean).some(n=>norm(n)===norm(u.username)))throw Error('ไม่สามารถพิจารณาเอกสารที่ตนเองจัดทำหรือส่งตรวจได้');}else assert('pack','edit',before,a);}
   if(a.inProgressAt!==b.inProgressAt)assert('schedule','edit',before,a);
@@ -63,7 +116,7 @@ function assertMutation(before,after){
  if(before.removedFromRequestQueueAt!==after.removedFromRequestQueueAt)manager();
 }
 function canViewDataOverview(){return ['Manager','Admin','Staff'].includes(window.GicAccounts.current()?.role);}
-window.GicPermissions=Object.freeze({canViewDataOverview,KEY,roles,modules,pages,settings,save,currentPage:()=>currentPage,can,assert,assigned,canPage,beforePage,moduleForPage,filterRecords,assertMutation,manager});
+window.GicPermissions=Object.freeze({canViewDataOverview,KEY,roles,modules,pages,settings,save,currentPage:()=>currentPage,can,canBeginSchedule,assert,assigned,canPage,beforePage,moduleForPage,filterRecords,assertMutation,manager});
 })();
 
   // --- dist/client-history.js ---

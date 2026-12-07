@@ -1,9 +1,56 @@
 (()=>{
 const S=GicSigning,$=id=>document.getElementById(id);let opened=null,working=false,refreshTurn=0,cachedItems=[],cachedActor=null;
-function userOptions(){const admin=false;$('signature-user-picker').hidden=!admin;const names=admin?S.people():[S.user()];for(const id of ['notification-user','signature-user']){const select=$(id);select.replaceChildren(...names.map(n=>new Option(n,n)));select.value=S.user();select.disabled=!admin;}const image=S.profiles()[S.user()]?.image;$('signature-preview').hidden=!image;if(image)$('signature-preview').src=image;}
-function setUser(value){if(window.GicAccounts?.current()?.role!=='Admin'||!S.people().includes(value))return;localStorage.setItem(S.USER_KEY,value);S.signal();}
-$('notification-user').onchange=e=>setUser(e.target.value);$('signature-user').onchange=e=>setUser(e.target.value);
-async function refresh(){const turn=++refreshTurn,actor=window.GicAccounts?.current()?.id;try{userOptions();const rows=await S.all();if(turn!==refreshTurn||actor!==window.GicAccounts?.current()?.id)return;const items=[...GicAssignmentNotifications.collect(rows),...GicPlanNotifications.collect(rows),...rows.filter(r=>!r.requestCancellation).flatMap(r=>Object.values(r.review?.signRequests||{}).filter(n=>n.recipient===S.user()&&n.status==='pending').map(n=>({...n,requestId:r.id,company:r.company,standards:r.standards||[r.standard]})))].sort((a,b)=>b.createdAt.localeCompare(a.createdAt));cachedItems=items;cachedActor=actor;window.dispatchEvent(new Event('gic-notifications-change'));const unread=items.filter(n=>!n.read).length;$('notification-count').textContent=String(unread);$('notification-count').hidden=!unread;$('notification-count').setAttribute('aria-label',unread+' ข้อความยังไม่ได้อ่าน');const list=$('notification-list');list.replaceChildren();if(!items.length){const empty=document.createElement('p');empty.className='notification-empty';empty.textContent='ยังไม่มีแจ้งเตือนสำหรับ '+S.user();list.append(empty);}for(const n of items){const button=document.createElement('button');button.type='button';button.className='notification-card '+(!n.read?'unread':'');const title=document.createElement('strong'),text=document.createElement('span'),state=document.createElement('small');title.textContent=n.type==='audit-assignment'?'ได้รับมอบหมายงาน • '+n.number:n.type==='audit-plan-rejected'?'Audit Plan ถูก Reject • Job '+n.number:'ขอลายเซ็น • '+n.role;text.textContent='คำขอ '+n.requestId+' · '+n.company;state.textContent=n.type==='audit-assignment'?'ตำแหน่ง: '+n.role+' · '+(n.read?'อ่านแล้ว':'ยังไม่ได้อ่าน'):n.type==='audit-plan-rejected'?'เหตุผล: '+n.note:({pending:'รอพิจารณา',accepted:'รับแล้ว',rejected:'ไม่รับ',superseded:'เอกสารถูกแก้ไข • ต้องส่ง Check ใหม่'})[n.status]||n.status;const sent=document.createElement('time');sent.className='notification-sent-at';const sentDate=new Date(n.createdAt);if(n.createdAt&&!Number.isNaN(sentDate.getTime())){sent.dateTime=sentDate.toISOString();sent.textContent='ส่งเมื่อ '+sentDate.toLocaleString('th-TH',{day:'2-digit',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Bangkok'})+' น.';}else sent.textContent='ไม่พบวันที่ส่ง';button.append(title,text,state,sent);button.onclick=()=>n.type==='audit-assignment'?GicAssignmentNotifications.open(n).catch(e=>{$('notification-message').textContent=e.message;}):n.type==='audit-plan-rejected'?openPlanItem(n):openItem(n);list.append(button);}}catch(e){$('notification-message').textContent=e.message;}}
+const signaturePicker=$('signature-user'),signatureInput=$('signature-upload');
+let uploadingSignature=false;
+function showSignature(){
+ const preview=$('signature-preview'),actor=GicAccounts.current();
+ const target=actor?.role==='Manager'?GicAccounts.list().find(u=>u.id===signaturePicker.value):actor;
+ const image=target&&S.profileFor(target)?.image;
+ preview.hidden=!image;
+ if(image)preview.src=image;else preview.removeAttribute('src');
+}
+function signatureOptions(){
+ const actor=GicAccounts.current(),manager=actor?.role==='Manager';
+ $('signature-user-picker').hidden=!manager;
+ const selected=signaturePicker.value;
+ const accounts=manager?GicAccounts.list():actor?[actor]:[];
+ signaturePicker.replaceChildren(...accounts.map(u=>new Option(u.username+' · '+u.role,u.id)));
+ signaturePicker.value=accounts.some(u=>u.id===selected)?selected:actor?.id||'';
+ signaturePicker.disabled=!manager||uploadingSignature;
+ showSignature();
+}
+function userOptions(){
+ const current=S.user(),notification=$('notification-user');
+ notification.replaceChildren(new Option(current,current));notification.disabled=true;
+ signatureOptions();
+}
+signaturePicker.onchange=()=>{$('signature-message').textContent='';showSignature();};
+$('signature-user-picker').addEventListener('focusin',signatureOptions);
+function corrections(rows){
+ const viewer=window.GicAccounts.current()?.id;
+ if(!viewer)return [];
+ const notices=rows.filter(r=>!r.requestCancellation&&r.review?.correctionNotices?.length);
+ if(!notices.length)return [];
+ const reads=JSON.parse(GicCloud.cacheGet(GicPlanNotifications.READ_KEY)||'{}')[viewer]||{};
+ return notices.flatMap(r=>r.review.correctionNotices.filter(n=>n.recipientId===viewer).map(n=>({
+  ...n,type:'signature-correction',requestId:r.id,company:r.company,read:!!reads[n.id]
+ })));
+}
+async function openCorrection(n){
+ try{
+  const item=corrections(await S.all()).find(entry=>entry.id===n.id&&entry.requestId===n.requestId);
+  if(!item)throw Error('ไม่พบแจ้งเตือนสำหรับบัญชีนี้');
+  await GicPlanNotifications.markRead(item);
+  if(item.recipientId!==window.GicAccounts.current()?.id)return false;
+  $('signature-correction-detail').textContent='คำขอ '+item.requestId+' · '+item.company+'\nส่งกลับโดย '+item.by+' ('+item.role+')';
+  $('signature-correction-note').textContent=item.note;
+  $('signature-correction-open').href='review.html?id='+encodeURIComponent(item.requestId);
+  $('signature-correction-dialog').showModal();
+  await refresh();return true;
+ }catch(e){$('notification-message').textContent=e.message;return false;}
+}
+$('signature-correction-close').onclick=()=>$('signature-correction-dialog').close();
+async function refresh(){const turn=++refreshTurn,actor=window.GicAccounts?.current()?.id;try{userOptions();const rows=await S.all();if(turn!==refreshTurn||actor!==window.GicAccounts?.current()?.id)return;const items=[...corrections(rows),...GicAssignmentNotifications.collect(rows),...GicPlanNotifications.collect(rows),...rows.filter(r=>!r.requestCancellation).flatMap(r=>Object.values(r.review?.signRequests||{}).filter(n=>n.recipient===S.user()&&n.status==='pending').map(n=>({...n,requestId:r.id,company:r.company,standards:r.standards||[r.standard]})))].sort((a,b)=>b.createdAt.localeCompare(a.createdAt));cachedItems=items;cachedActor=actor;window.dispatchEvent(new Event('gic-notifications-change'));const unread=items.filter(n=>!n.read).length;$('notification-count').textContent=String(unread);$('notification-count').hidden=!unread;$('notification-count').setAttribute('aria-label',unread+' ข้อความยังไม่ได้อ่าน');const list=$('notification-list');list.replaceChildren();if(!items.length){const empty=document.createElement('p');empty.className='notification-empty';empty.textContent='ยังไม่มีแจ้งเตือนสำหรับ '+S.user();list.append(empty);}for(const n of items){const button=document.createElement('button');button.type='button';button.className='notification-card '+(!n.read?'unread':'');const title=document.createElement('strong'),text=document.createElement('span'),state=document.createElement('small');title.textContent=n.type==='signature-correction'?'เอกสารคำขอต้องแก้ไข • '+n.by:n.type==='audit-assignment'?'ได้รับมอบหมายงาน • '+n.number:n.type==='audit-plan-rejected'?'Audit Plan ถูก Reject • Job '+n.number:'ขอลายเซ็น • '+n.role;text.textContent='คำขอ '+n.requestId+' · '+n.company;state.textContent=n.type==='signature-correction'?'หมายเหตุ: '+n.note:n.type==='audit-assignment'?'ตำแหน่ง: '+n.role+' · '+(n.read?'อ่านแล้ว':'ยังไม่ได้อ่าน'):n.type==='audit-plan-rejected'?'เหตุผล: '+n.note:({pending:'รอพิจารณา',accepted:'รับแล้ว',rejected:'ไม่รับ',superseded:'เอกสารถูกแก้ไข • ต้องส่ง Check ใหม่'})[n.status]||n.status;const sent=document.createElement('time');sent.className='notification-sent-at';const sentDate=new Date(n.createdAt);if(n.createdAt&&!Number.isNaN(sentDate.getTime())){sent.dateTime=sentDate.toISOString();sent.textContent='ส่งเมื่อ '+sentDate.toLocaleString('th-TH',{day:'2-digit',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Bangkok'})+' น.';}else sent.textContent='ไม่พบวันที่ส่ง';button.append(title,text,state,sent);button.onclick=()=>n.type==='signature-correction'?openCorrection(n):n.type==='audit-assignment'?GicAssignmentNotifications.open(n).catch(e=>{$('notification-message').textContent=e.message;}):n.type==='audit-plan-rejected'?openPlanItem(n):openItem(n);list.append(button);}}catch(e){$('notification-message').textContent=e.message;}}
 const planDialog=document.createElement('dialog');planDialog.className='notification-dialog plan-notification-dialog';
 const planTitle=document.createElement('h2'),planDetail=document.createElement('p'),planMessage=document.createElement('p'),planActions=document.createElement('div'),planClose=document.createElement('button'),planOpen=document.createElement('button');
 planTitle.textContent='Audit Plan ถูก Reject';planTitle.id='plan-notification-title';planDialog.setAttribute('aria-labelledby',planTitle.id);planDetail.style.whiteSpace='pre-line';planDetail.style.lineHeight='1.8';planMessage.setAttribute('role','status');planActions.className='edit-buttons';planClose.type=planOpen.type='button';planClose.textContent='ปิด';planOpen.textContent='เปิด Audit Plan ของงานนี้';planOpen.className='continue-btn';planClose.onclick=()=>planDialog.close();planActions.append(planClose,planOpen);planDialog.append(planTitle,planDetail,planMessage,planActions);document.body.append(planDialog);
@@ -39,10 +86,46 @@ filesButton.onclick=async()=>{
  }catch(e){$('decision-message').textContent=e.message;}finally{filesButton.disabled=false;}
 };
 $('notification-dialog').addEventListener('close',clearCustomerFiles);
-async function openItem(n){if(working)return;try{const record=await S.update(n.requestId,r=>{const current=r.review?.signRequests?.[n.role];if(!current||current.id!==n.id||current.recipient!==S.user())throw Error('รายการนี้เปลี่ยนแปลงแล้ว กรุณาเปิดใหม่');return {...r,review:{...r.review,signRequests:{...r.review.signRequests,[n.role]:{...current,read:true}}}};});clearCustomerFiles();opened={...record.review.signRequests[n.role],requestId:record.id};$('notification-detail').textContent='หมายเลขคำขอ '+record.id+'\n'+record.company+'\nมาตรฐาน: '+(record.standards||[record.standard]).join(', ')+'\n'+opened.role+' • ผู้รับผิดชอบ '+opened.recipient;$('notification-document').href='review.html?id='+encodeURIComponent(record.id);$('decision-message').textContent=opened.status==='pending'?'':({accepted:'รับและลงลายเซ็นแล้ว',rejected:'ไม่รับคำขอลายเซ็นนี้',superseded:'เอกสารถูกแก้ไขแล้ว กรุณาส่ง Check ใหม่'})[opened.status];$('accept-signature').disabled=opened.status!=='pending';$('reject-signature').disabled=opened.status!=='pending';$('notification-dialog').showModal();await refresh();return true;}catch(e){$('notification-message').textContent=e.message;return false;}}
-async function decision(accept){if(working||!opened)return;working=true;$('accept-signature').disabled=true;$('reject-signature').disabled=true;try{const nextDocument=accept&&opened.role==='ผู้ตรวจสอบคำขอ'?'review.html?id='+encodeURIComponent(opened.requestId)+'#review-summary':null;await S.decide(opened.requestId,opened.role,opened.id,accept);$('notification-message').textContent=accept?'รับแล้ว • ลายเซ็นปรากฏในเอกสารเรียบร้อยแล้ว':'บันทึกไม่รับคำขอลายเซ็นแล้ว';$('notification-dialog').close();opened=null;if(nextDocument){location.assign(nextDocument);return;}await refresh();}catch(e){$('decision-message').textContent=e.message;$('accept-signature').disabled=false;$('reject-signature').disabled=false;}finally{working=false;}}
-$('accept-signature').onclick=()=>decision(true);$('reject-signature').onclick=()=>decision(false);$('close-notification').onclick=()=>{if(!working)$('notification-dialog').close();};
-$('signature-upload').onchange=async e=>{const file=e.target.files[0],actor=S.user();if(!file)return;try{if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>2*1024*1024)throw Error('กรุณาใช้ PNG / JPG / WebP ไม่เกิน 2 MB');const image=await new Promise((resolve,reject)=>{const f=new FileReader();f.onload=()=>resolve(f.result);f.onerror=()=>reject(Error('อ่านภาพไม่สำเร็จ'));f.readAsDataURL(file);});await new Promise((resolve,reject)=>{const img=new Image();img.onload=resolve;img.onerror=()=>reject(Error('ไฟล์ภาพไม่ถูกต้อง'));img.src=image;});const write=()=>GicCloud.setting('profile:'+GicAccounts.current().id,{image,updatedAt:new Date().toISOString()});if(navigator.locks)await navigator.locks.request('gic-sign-profiles',write);else write();$('signature-message').textContent='บันทึกลายเซ็นของ '+actor+' แล้ว';S.signal();}catch(e){$('signature-message').textContent=e.name==='QuotaExceededError'?'พื้นที่เก็บข้อมูลไม่พอ กรุณาลดขนาดภาพ':e.message;}finally{$('signature-upload').value='';}};
-window.GicNotifications={items:()=>cachedActor===window.GicAccounts?.current()?.id?cachedItems:[],open:async item=>item.type==='audit-assignment'?GicAssignmentNotifications.open(item):item.type==='audit-plan-rejected'?openPlanItem(item,true):openItem(item)};
+function resetReturnForm(){
+ $('signature-return-fields').hidden=true;
+ $('signature-return-note').value='';
+ $('signature-return-note').removeAttribute('aria-invalid');
+ $('reject-signature').textContent='ไม่รับ';
+ $('accept-signature').hidden=false;
+}
+async function openItem(n){if(working)return;try{const record=await S.update(n.requestId,r=>{const current=r.review?.signRequests?.[n.role];if(!current||current.id!==n.id||current.recipient!==S.user())throw Error('รายการนี้เปลี่ยนแปลงแล้ว กรุณาเปิดใหม่');return {...r,review:{...r.review,signRequests:{...r.review.signRequests,[n.role]:{...current,read:true}}}};});clearCustomerFiles();resetReturnForm();opened={...record.review.signRequests[n.role],requestId:record.id};$('notification-detail').textContent='หมายเลขคำขอ '+record.id+'\n'+record.company+'\nมาตรฐาน: '+(record.standards||[record.standard]).join(', ')+'\n'+opened.role+' • ผู้รับผิดชอบ '+opened.recipient;$('notification-document').href='review.html?id='+encodeURIComponent(record.id);$('decision-message').textContent=opened.status==='pending'?'':({accepted:'รับและลงลายเซ็นแล้ว',rejected:'ไม่รับคำขอลายเซ็นนี้',superseded:'เอกสารถูกแก้ไขแล้ว กรุณาส่ง Check ใหม่'})[opened.status];$('accept-signature').disabled=opened.status!=='pending';$('reject-signature').disabled=opened.status!=='pending';$('notification-dialog').showModal();await refresh();return true;}catch(e){$('notification-message').textContent=e.message;return false;}}
+async function decision(accept){if(working||!opened)return;const note=accept?'':$('signature-return-note').value.trim();
+ if(!accept&&!note){$('decision-message').textContent='กรุณาระบุสิ่งที่ต้องแก้ไขก่อนส่งกลับ';$('signature-return-note').setAttribute('aria-invalid','true');$('signature-return-note').focus();return;}
+ working=true;$('accept-signature').disabled=true;$('reject-signature').disabled=true;try{const nextDocument=accept&&opened.role==='ผู้ตรวจสอบคำขอ'?'review.html?id='+encodeURIComponent(opened.requestId)+'#review-summary':null;await S.decide(opened.requestId,opened.role,opened.id,accept,note);$('notification-message').textContent=accept?'รับแล้ว • ลายเซ็นปรากฏในเอกสารเรียบร้อยแล้ว':'ส่งหมายเหตุให้ '+S.correctionRecipient(opened.role)+' แล้ว';$('notification-dialog').close();opened=null;if(nextDocument){location.assign(nextDocument);return;}await refresh();}catch(e){$('decision-message').textContent=e.message;$('accept-signature').disabled=false;$('reject-signature').disabled=false;}finally{working=false;}}
+$('accept-signature').onclick=()=>decision(true);$('reject-signature').onclick=()=>{
+ if(working||!opened)return;
+ if(!$('signature-return-fields').hidden)return decision(false);
+ $('signature-return-fields').hidden=false;
+ $('signature-return-target').textContent='แจ้งให้ '+S.correctionRecipient(opened.role)+' แก้ไขเอกสาร';
+ $('reject-signature').textContent='ยืนยันส่งกลับ';
+ $('accept-signature').hidden=true;
+ $('signature-return-note').focus();
+};$('close-notification').onclick=()=>{if(!working)$('notification-dialog').close();};
+signatureInput.onchange=async()=>{
+ const file=signatureInput.files[0],actor=GicAccounts.current();
+ if(!file||!actor||uploadingSignature)return;
+ const targetId=actor.role==='Manager'?signaturePicker.value:actor.id;
+ const targetLabel=signaturePicker.selectedOptions[0]?.textContent||actor.username;
+ const message=$('signature-message');
+ uploadingSignature=true;signatureInput.disabled=true;signaturePicker.disabled=true;
+ try{
+  if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>2*1024*1024)throw Error('กรุณาใช้ PNG / JPG / WebP ไม่เกิน 2 MB');
+  const image=await new Promise((resolve,reject)=>{const f=new FileReader();f.onload=()=>resolve(f.result);f.onerror=()=>reject(Error('อ่านภาพไม่สำเร็จ'));f.readAsDataURL(file);});
+  await new Promise((resolve,reject)=>{const img=new Image();img.onload=resolve;img.onerror=()=>reject(Error('ไฟล์ภาพไม่ถูกต้อง'));img.src=image;});
+  const write=()=>{
+   if(GicAccounts.current()?.id!==actor.id)throw Error('บัญชีที่เข้าสู่ระบบเปลี่ยนแล้ว');
+   return GicCloud.setting('profile:'+targetId,{image,updatedAt:new Date().toISOString()});
+  };
+  if(navigator.locks)await navigator.locks.request('gic-sign-profiles',write);else await write();
+  message.textContent='บันทึกลายเซ็นของ '+targetLabel+' แล้ว';S.signal();
+ }catch(error){message.textContent=error.name==='QuotaExceededError'?'พื้นที่เก็บข้อมูลไม่พอ กรุณาลดขนาดภาพ':error.message;}
+ finally{uploadingSignature=false;signatureInput.value='';signatureInput.disabled=false;signatureOptions();}
+};
+window.GicNotifications={items:()=>cachedActor===window.GicAccounts?.current()?.id?cachedItems:[],open:async item=>item.type==='signature-correction'?openCorrection(item):item.type==='audit-assignment'?GicAssignmentNotifications.open(item):item.type==='audit-plan-rejected'?openPlanItem(item,true):openItem(item)};
 window.addEventListener('gic-account-ready',refresh);window.refreshNotifications=refresh;window.addEventListener('gic-sign-change',refresh);refresh();if(location.hash==='#notifications')showPage('แจ้งเตือน');
 })();

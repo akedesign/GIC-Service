@@ -1,5 +1,5 @@
 (()=>{
- const selector='.paper,.ap-sheet,.ac-sheet,.cl-page,.at-sheet,.dc-sheet,.ar-sheet,.mx-sheet,.ci-sheet,.ph-sheet,.nc-sheet';
+ const selector='.paper,.ap-sheet,.ac-sheet,.cl-page,.at-sheet,.dc-sheet,.ar-sheet,.mx-sheet,.ci-sheet:not(.ci-original),.ph-sheet,.nc-sheet';
  const states=new WeakMap();let timer,busy=false,paused=0;
  const observer=new MutationObserver(records=>{if(records.some(r=>r.target.closest?.(selector)||(r.type==='attributes'&&r.target.querySelector?.(selector))||[...r.addedNodes].some(n=>n.matches?.(selector)||n.querySelector?.(selector))))schedule();});
  function watch(){if(paused)return;observer.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['hidden']});}

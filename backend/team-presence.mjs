@@ -1,5 +1,7 @@
 import {parseJson} from './d1-db.mjs';
 
+import {scheduleRecords} from './checkin.mjs';
+
 // One central override per employee and Bangkok calendar day.
 const prefix = 'team-presence:';
 function reject(message, status = 400) {
@@ -13,8 +15,18 @@ function validDay(value) {
 function validStatus(value) {
   return ['office', 'field', 'unknown'].includes(value);
 }
-export async function teamPresence(db, user, input) {
-  if (user.role !== 'Manager') reject('เฉพาะ Manager เท่านั้น', 403);
+export async function teamPresence(db, user, input, policy) {
+  const action = ['list', 'schedule'].includes(input.operation) ? 'view' : 'edit';
+  if (user.role !== 'Manager' && !(user.role === 'Admin' && policy?.can('teamPresence', action))) reject('เฉพาะ Manager เท่านั้น', 403);
+  if (input.operation === 'schedule') {
+    const records = (await scheduleRecords(db)).map(({id, auditJobs}) => ({
+      id, auditJobs: Object.fromEntries(Object.entries(auditJobs).map(([slot, job]) => {
+        const {number, status, startDate, endDate, startTime, team, teamStars} = job;
+        return [slot, {number, status, startDate, endDate, startTime, team, teamStars}];
+      }))
+    }));
+    return {records};
+  }
   if (input.operation === 'list') {
     if (!validDay(input.day) || !validDay(input.month + '-01')) reject('วันที่หรือเดือนไม่ถูกต้อง');
     const rows = await db.all(

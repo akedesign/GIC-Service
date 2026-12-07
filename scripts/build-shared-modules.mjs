@@ -5,6 +5,7 @@ const outDir = new URL('../backend/generated/', import.meta.url);
 const outFile = new URL('shared-modules.mjs', outDir);
 
 const policyFiles = [
+  'audit-workflow.js',
   'permissions.js',
   'client-history.js',
   'job-lifecycle.js',

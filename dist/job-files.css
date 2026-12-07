@@ -91,3 +91,32 @@ html[data-theme=dark] .jf-detail,html[data-theme=dark] .jf-search,html[data-them
     border-color: #596f80;
   }
 }
+
+.jf-toolbar > .gic-select {
+  width: 7rem;
+  max-width: 100%;
+}
+.jf-toolbar .gic-select .gic-select-button {
+  min-height: 40px;
+  gap: 8px;
+  padding: 9px 14px !important;
+  font-size: 14px !important;
+}
+html:not([data-theme=dark]) .jf-toolbar .gic-select-button:not(:focus-visible):not([aria-expanded=true]) {
+  border: 1px solid #dce2e7 !important;
+  background: linear-gradient(#fff,#f4f6f8) !important;
+}
+.jf-year-options.gic-select-popup {
+  box-sizing: border-box;
+  padding: 4px;
+  border-radius: 16px;
+}
+.jf-year-options .gic-select-option {
+  padding: 8px 10px;
+  min-height: 36px;
+  border-radius: 12px;
+  font-size: 14px;
+}
+html:not([data-theme=dark]) .jf-year-options .gic-select-option.is-highlighted {
+  color: #1c303d;
+}
