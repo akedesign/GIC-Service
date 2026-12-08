@@ -28,5 +28,5 @@
   return result.rows;
  }
  const save=(id,day,status,expected)=>api({operation:'save',id,day,status,expected});
- window.GicTeamPresenceStore={migrate,list,save,schedule:async()=>(await api({operation:'schedule'})).records};
+ window.GicTeamPresenceStore={migrate,list,listWithReset:(day,month)=>api({operation:'list',day,month}),save,schedule:async()=>(await api({operation:'schedule'})).records};
 })();

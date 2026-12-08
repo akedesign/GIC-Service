@@ -35,11 +35,13 @@ export async function teamPresence(db, user, input, policy) {
       [prefix + input.day + ':%', prefix + input.month + '-%']
     );
     return {
+      monthlyResetDay: (await db.first("SELECT json_extract(payload,'$.day') AS day FROM settings WHERE key='monthly-stats-reset'"))?.day || '',
       rows: rows.map(({payload, revision}) => ({...parseJson(payload, {}), revision}))
     };
   }
   const importing = input.operation === 'import';
   if (!importing && input.operation !== 'save') reject('คำสั่งไม่ถูกต้อง');
+  if (importing && await db.first("SELECT 1 FROM settings WHERE key='monthly-stats-reset'")) return {ok:true};
   const entries = importing ? input.rows : [input];
   if (!Array.isArray(entries) || entries.length > 100) reject('ชุดข้อมูลไม่ถูกต้อง');
   const people = await db.all(
@@ -85,10 +87,12 @@ export async function teamPresence(db, user, input, policy) {
       reject('สถานะถูกแก้ไขจากเครื่องอื่นแล้ว กรุณาตรวจสอบก่อนบันทึกอีกครั้ง', 409);
     }
     const saved=await savePresenceWithHistory(db,
-      `INSERT INTO settings(key, payload, revision) VALUES(?, ?, 1)
+      `INSERT INTO settings(key, payload, revision) SELECT ?, ?, 1
+       WHERE ${importing ? "NOT EXISTS (SELECT 1 FROM settings WHERE key='monthly-stats-reset')" : "1"}
        ON CONFLICT(key) DO UPDATE SET payload = excluded.payload, revision = settings.revision + 1 WHERE settings.revision = ?`,
       [key, JSON.stringify(payload),oldRow?.revision||0],payload,user
     );
+    if(importing && !saved.changes && await db.first("SELECT 1 FROM settings WHERE key='monthly-stats-reset'")) return {ok:true};
     if(!saved.changes)reject('สถานะถูกแก้ไขจากเครื่องอื่นแล้ว',409);
   }
   return {ok: true};

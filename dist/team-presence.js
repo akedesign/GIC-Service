@@ -77,13 +77,13 @@
    const people=officeTeam();
    let migrationError='';
    try{await store.migrate();}catch{migrationError='ยังนำข้อมูลเดิมจากเครื่องนี้เข้าฐานกลางไม่ได้ ระบบจะลองใหม่เมื่อโหลดอีกครั้ง';}
-   const [manual,jobs,leaves]=await Promise.all([store.list(day,period),store.schedule(),GicLeave.list('presence')]);
+   const [{rows:manual,monthlyResetDay},jobs,leaves]=await Promise.all([store.listWithReset(day,period),store.schedule(),GicLeave.list('presence')]);
    const daily=manual.filter(row=>row.day===day);
    const manualMonth=manual.filter(row=>row.day.startsWith(period+'-')&&row.status!=='unknown');
    if(turn!==revision||!access())return;
    clear();
    $('tp-message').textContent=migrationError;
-   lastSnapshot=JSON.stringify([day,period,manual]);
+   lastSnapshot=JSON.stringify([day,period,manual,monthlyResetDay]);
    $('tp-total').textContent='พนักงานสำนักงาน '+people.length+' คน';
    const today=dayNow(),dayMonth=day.slice(0,7);
    const schedule=scheduledDays(jobs,people,period,today);
@@ -94,7 +94,7 @@
    for(let n=1;n<=last;n++){
     const date=period+'-'+String(n).padStart(2,'0');
     if(date>today)break;
-    if(defaultStatus(date)==='holiday')weekends.add(date);
+    if(date>monthlyResetDay&&defaultStatus(date)==='holiday')weekends.add(date);
     for(const row of leaves)if(row.start<=date&&row.end>=date)absentDays.push({id:row.userId,day:date,status:row.type});
    }
    const monthly=monthTotals(schedule,[...manualMonth,...absentDays]);
@@ -183,8 +183,8 @@
   const day=$('tp-date').value,period=$('tp-month').value;
   const turn=revision;
   try{
-   const rows=await store.list(day,period);
-   if(turn===revision&&!writing&&JSON.stringify([day,period,rows])!==lastSnapshot)await refresh();
+   const {rows,monthlyResetDay}=await store.listWithReset(day,period);
+   if(turn===revision&&!writing&&JSON.stringify([day,period,rows,monthlyResetDay])!==lastSnapshot)await refresh();
   }catch{if(turn===revision){lastSnapshot='';$('tp-message').textContent='อัปเดตสถานะไม่สำเร็จ กำลังรอเชื่อมต่อใหม่';}}
   finally{polling=false;}
  },30000);

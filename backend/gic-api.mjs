@@ -1,3 +1,4 @@
+import {resetJobs} from './reset-jobs.mjs';
 import {randomBytes, randomUUID, createHash, pbkdf2Sync, timingSafeEqual} from 'node:crypto';
 import {apply as updateCertificateCycles, notices as renewalNotices} from '../dist/renewal-model.mjs';
 import {companySettings} from './company-settings.mjs';
@@ -309,21 +310,7 @@ export async function handleGicApi(request, env) {
       if (input.confirmed !== true || !Number.isSafeInteger(input.generation)) {
         fail('กรุณายืนยันการล้างงาน');
       }
-      const current = (await db.first("SELECT revision FROM settings WHERE key = 'job-reset'"))?.revision || 0;
-      checkJobGeneration(input.generation, current);
-      const removed = await db.run("DELETE FROM records WHERE kind = 'request'");
-      await db.run("DELETE FROM events WHERE entity_kind IN ('request','notification-history')");
-      // These two tables hold only job notification reads and request commit results.
-      await db.run('DELETE FROM reads');
-      await db.run('DELETE FROM receipts');
-      await db.run("DELETE FROM sequences WHERE name IN ('request', 'job')");
-      await db.run("DELETE FROM settings WHERE key IN ('register-floor:request','register-floor:job')");
-      await db.run(
-        `INSERT INTO settings(key, payload, revision) VALUES('job-reset', '{}', 1)
-         ON CONFLICT(key) DO UPDATE SET revision = settings.revision + 1`
-      );
-      await event(db, who, 'system', String(current + 1), 'jobs.reset', {removed: removed.changes});
-      return jsonResponse({ok: true, generation: current + 1});
+      return jsonResponse(await resetJobs(db, who, input.generation, input.resetMonthlyStats === true));
     }
 
     if (action === 'checkin') return jsonResponse(await checkin(db, who, input));
@@ -361,7 +348,8 @@ export async function handleGicApi(request, env) {
         });
       }
       const key = 'leave:' + who.id;
-      const oldRow = await db.first('SELECT payload FROM settings WHERE key = ?', [key]);
+      const resetRevision = (await db.first("SELECT revision FROM settings WHERE key='monthly-stats-reset'"))?.revision || 0;
+      const oldRow = await db.first('SELECT payload, revision FROM settings WHERE key = ?', [key]);
       const old = oldRow ? parseJson(oldRow.payload, []) : [];
       let next;
       try {
@@ -369,11 +357,14 @@ export async function handleGicApi(request, env) {
       } catch (e) {
         fail(e.message, 400);
       }
-      await db.run(
-        `INSERT INTO settings(key, payload, revision) VALUES(?, ?, 1)
-         ON CONFLICT(key) DO UPDATE SET payload = excluded.payload, revision = settings.revision + 1`,
-        [key, JSON.stringify(next)]
+      const saved = await db.run(
+        `INSERT INTO settings(key, payload, revision) SELECT ?, ?, 1
+         WHERE COALESCE((SELECT revision FROM settings WHERE key='monthly-stats-reset'),0)=?
+         AND COALESCE((SELECT revision FROM settings WHERE key=?),0)=?
+         ON CONFLICT(key) DO UPDATE SET payload=excluded.payload, revision=settings.revision+1`,
+        [key, JSON.stringify(next), resetRevision, key, oldRow?.revision || 0]
       );
+      if (!saved.changes) fail('ข้อมูลวันลาเปลี่ยนแล้ว กรุณาโหลดหน้าใหม่', 409);
       await event(db, who, 'leave', input.operation === 'cancel' ? input.id : next.at(-1).id, 'leave.' + input.operation);
       return jsonResponse({ok: true});
     }

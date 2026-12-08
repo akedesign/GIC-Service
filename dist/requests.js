@@ -160,14 +160,14 @@ el('confirm-reset').onclick=async()=>{
  if(!canReset()||!resetDialog.open||button.disabled||busy||saving)return;
  button.disabled=cancel.disabled=true;
  try {
-  await GicCloud.api('reset-jobs',{confirmed:true});
+  await GicCloud.api('reset-jobs',{confirmed:true,resetMonthlyStats:true});
  }catch(e){
   resetDialog.close();status.textContent=e.message;button.disabled=cancel.disabled=false;return;
  }
  dirty=false;
  window.resetAuditJob?.();
  resetDialog.close();
- status.textContent='ล้างคำขอและงานจากฐานข้อมูลกลางแล้ว';
+ status.textContent='ล้างงานและสถิติรายเดือนของพนักงานทุกคนแล้ว';
  if(typeof BroadcastChannel!=='undefined'){
   const channel=new BroadcastChannel('gic-data-reset');channel.postMessage('reset');channel.close();
  }
@@ -181,7 +181,7 @@ window.addEventListener('gic-account-ready',()=>{
   sessionStorage.removeItem('gic-jobs-reset-notice');
  }catch{return;}
  showPage('Setting');
- el('reset-message').textContent='ล้างคำขอและงานจากฐานข้อมูลกลางแล้ว • คำขอเริ่ม 270001 • Audit Job เริ่ม 2027-0001';
+ el('reset-message').textContent='ล้างงานและสถิติรายเดือนของพนักงานทุกคนแล้ว • คำขอเริ่ม 270001 • Audit Job เริ่ม 2027-0001';
 },{once:true});
 if(typeof BroadcastChannel!=='undefined'){const channel=new BroadcastChannel('gic-data-reset');channel.onmessage=event=>{if(event.data==='reset'){dirty=false;window.location.reload();}};}
 if(location.hash==='#requests')window.prepareRequest();
