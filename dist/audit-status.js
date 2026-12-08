@@ -79,20 +79,31 @@
   const packTable=document.querySelector('.audit-pack-table');
   let packListJobs=[];
   const packList=GicAuditPackList.create(document.getElementById('audit-pack-panel'),()=>renderAuditJobs(packListJobs,true));
-  let packColumnsCollapsed=false,reportColumnsCollapsed=false;
+  const collapsedRegisters=new Set();
   const collapseButton=document.getElementById('audit-pack-collapse');
-  const isReportTable=()=>['cert:audit-report','status:audit-report'].includes(window.auditPackEntry);
+  function currentRegister(){
+    const entry=window.auditPackEntry;
+    if(entry==='cert:audit-report'||entry==='status:audit-report')return 'audit-report';
+    if(entry==='cert:audit-pack'||entry==='audit-plan')return entry;
+    return null;
+  }
   function updatePackColumns(){
-    const report=isReportTable(),pack=window.auditPackEntry==='cert:audit-pack',available=pack||report;
-    const collapsed=report?reportColumnsCollapsed:packColumnsCollapsed;
-    collapseButton.hidden=!available;
-    packTable.classList.toggle('audit-pack-compact',pack&&collapsed);
+    const register=currentRegister(),report=register==='audit-report';
+    const collapsed=collapsedRegisters.has(register);
+    collapseButton.hidden=!register;
+    packTable.classList.toggle('audit-pack-compact',!report&&collapsed);
     packTable.classList.toggle('audit-report-compact',report&&collapsed);
     collapseButton.textContent=collapsed?'ขยายส่วน':'ย่อส่วน';
     collapseButton.title=(collapsed?'แสดง':'ซ่อน')+'คอลัมน์ ISIC ถึง '+(report?'หมายเหตุ':'Other');
     collapseButton.setAttribute('aria-expanded',String(!collapsed));
   }
-  collapseButton.onclick=()=>{if(isReportTable())reportColumnsCollapsed=!reportColumnsCollapsed;else packColumnsCollapsed=!packColumnsCollapsed;updatePackColumns();};
+  collapseButton.onclick=()=>{
+    const register=currentRegister();
+    if(!register)return;
+    if(collapsedRegisters.has(register))collapsedRegisters.delete(register);
+    else collapsedRegisters.add(register);
+    updatePackColumns();
+  };
   const originalPackHead=packTable.querySelector('thead').innerHTML,originalPackCols=packTable.querySelector('colgroup').innerHTML;
   function configurePackTable(ongoing,table=packTable){
     const head=table.querySelector('thead'),cols=table.querySelector('colgroup');

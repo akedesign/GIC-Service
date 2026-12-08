@@ -1,5 +1,7 @@
 import {randomBytes, randomUUID, createHash, pbkdf2Sync, timingSafeEqual} from 'node:crypto';
 import {apply as updateCertificateCycles, notices as renewalNotices} from '../dist/renewal-model.mjs';
+import {companySettings} from './company-settings.mjs';
+import {clientChanges} from '../dist/company-options.mjs';
 import {annualKpi, recordWithWork} from './annual-kpi.mjs';
 import {checkin} from './checkin.mjs';
 import {archiveDeparting, notificationHistory} from './notification-history.mjs';
@@ -295,6 +297,10 @@ export async function handleGicApi(request, env) {
     }
 
     const who = await actor(request, db);
+    if (action === 'company-settings') {
+      const result = await companySettings(db, who, input, path => getStoredFile(env, path));
+      return result instanceof Response ? result : jsonResponse(result);
+    }
 
     if (action === 'annual-kpi') return jsonResponse(await annualKpi(db, who, input));
 
@@ -311,6 +317,7 @@ export async function handleGicApi(request, env) {
       await db.run('DELETE FROM reads');
       await db.run('DELETE FROM receipts');
       await db.run("DELETE FROM sequences WHERE name IN ('request', 'job')");
+      await db.run("DELETE FROM settings WHERE key IN ('register-floor:request','register-floor:job')");
       await db.run(
         `INSERT INTO settings(key, payload, revision) VALUES('job-reset', '{}', 1)
          ON CONFLICT(key) DO UPDATE SET revision = settings.revision + 1`
@@ -392,6 +399,7 @@ export async function handleGicApi(request, env) {
         : [];
       const readRows = await db.all('SELECT notification_id FROM reads WHERE user_id = ?', [who.id]);
       const cache = {
+        renewalAlerts: P.canRenewals() ? settings.find(s => s.key === 'renewal-alerts')?.payload : undefined,
         clients,
         permissions: settings.find(s => s.key === 'permissions')?.payload || null,
         people: settings.find(s => s.key === 'people')?.payload || [],
@@ -408,6 +416,7 @@ export async function handleGicApi(request, env) {
       return jsonResponse({
         user: who,
         jobGeneration: jobGeneration(settings),
+        registerCounters: Object.fromEntries((await db.all("SELECT name,value FROM sequences WHERE name IN ('request','job')")).filter(r => P.can(r.name==='job'?'jobs':'requests','create')).map(r=>[r.name,r.value])),
         clientSequence: P.can('clients','create') ? (await db.first("SELECT value FROM sequences WHERE name='client'"))?.value || 0 : 0,
         users: users.map(u => (P.can('users', 'view')
           ? u
@@ -590,6 +599,9 @@ export async function handleGicApi(request, env) {
         }
         await event(db, who, 'request', next.id, before ? 'request.updated' : 'request.created', {
           revision,
+          clientId: next.clientId,
+          changes: before && !!before.requestCancellation!==!!next.requestCancellation
+            ? [{field:'สถานะคำขอ',before:before.requestCancellation?'Cancel job':'ใช้งาน',after:next.requestCancellation?'Cancel job':'ใช้งาน'}] : [],
           jobHistory: next.jobHistory.slice((before?.jobHistory || []).length)
         });
         const shownSaved = visible({...next, _cloudRevision: revision}, P);
@@ -678,6 +690,7 @@ export async function handleGicApi(request, env) {
       }
       await event(db, who, 'client', next.id, before ? 'client.updated' : 'client.created', {
         revision,
+        changes: clientChanges(before?.payload,next),
         history: next.history.slice(before?.payload.history?.length || 0)
       });
       return jsonResponse({saved: visibleClient({...next, _cloudRevision: revision})});
@@ -716,7 +729,7 @@ export async function handleGicApi(request, env) {
       if (typeof input.id === 'string' && input.id.startsWith('renewal:')) {
         if (!P.canRenewals()) fail('ไม่มีสิทธิ์ดูรอบตรวจ / ต่ออายุ', 403);
         const row = await db.first("SELECT payload FROM records WHERE kind = 'client' AND id = ?", [input.id.split(':')[1]]);
-        allowed = row && renewalNotices([parseJson(row.payload, {})]).some(item => item.id === input.id);
+        allowed = row && renewalNotices([parseJson(row.payload, {})], new Date(), settings.find(s=>s.key==='renewal-alerts')?.payload, who.id).some(item => item.id === input.id);
       } else {
         allowed = (await notificationIds(db, visibleRecords, who)).has(input.id);
       }

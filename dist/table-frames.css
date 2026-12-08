@@ -15,7 +15,7 @@
     border-radius: var(--gic-table-radius);
   }
 
-  /* Standalone document tables use collapsed borders. Clip their cell backgrounds
+  /* Standalone tables can use collapsed borders. Clip their cell backgrounds
      and draw the curved edge without changing column widths or page layout. */
   table:not(:where(.table-scroll, .today-table-scroll, .tp-scroll, .jc-scroll,
       .user-list-scroll, .jp-scroll, .permission-scroll, .kpi-scroll) > table),
@@ -29,5 +29,20 @@
   /* The A4 editor intentionally lets this wrapper follow the paper layout. */
   .audit-plan-form .table-scroll:has(> table) {
     border: 0;
+  }
+}
+
+/* Paper forms use their printed table borders in the editor and in print. */
+html body :is(.paper, .ap-sheet, .ap-print-page, .ac-sheet, .cl-page, .at-sheet,
+    .dc-sheet, .ar-sheet, .mx-sheet, .ci-sheet, .ph-sheet, .nc-sheet, .gic-a4-page) {
+  --gic-table-radius: 0px;
+
+  & :is(table, .table-scroll) {
+    border-radius: 0;
+  }
+
+  & table {
+    clip-path: none;
+    outline: none;
   }
 }

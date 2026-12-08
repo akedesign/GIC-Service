@@ -1,5 +1,5 @@
 (async () => {
-  const model = await import('./renewal-model.mjs?v=1');
+  const model = await import('./renewal-model.mjs?v=2');
   const $ = id => document.getElementById('rn-'+id);
   const dialog=$('dialog'), form=$('form');
   const permitted = (action='view') => GicPermissions.canRenewals(action);
@@ -157,10 +157,10 @@
   function notices() {
     if(!permitted())return [];
     const reads=JSON.parse(GicCloud.cacheGet(GicPlanNotifications.READ_KEY)||'{}')[GicAccounts.current().id]||{};
-    return model.notices(clients()).map(n=>({...n,read:!!reads[n.id]}));
+    return model.notices(clients(),new Date(),GicCloud.data.cache.renewalAlerts,GicAccounts.current().id).map(n=>({...n,read:!!reads[n.id]}));
   }
   async function openNotice(item) {
-    const row=model.entries(clients(),model.today(),true).find(x=>model.noticeId(x)===item.id);
+    const row=model.entries(clients(),model.today(),true).find(x=>x.client.id===item.clientId&&x.cycle.id===item.cycleId&&x.index===item.index&&x.r.due===item.due);
     if(!row)throw Error('ไม่พบรายการติดตามนี้');
     showPage('renewals');if(document.getElementById('renewals-content').hidden)return false;
     await GicPlanNotifications.markRead(item);detail(row);return true;

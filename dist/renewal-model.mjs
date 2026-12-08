@@ -58,13 +58,17 @@ export function entries(clients, day=today(), history=false) {
   return rows.sort((a,b)=>a.r.due.localeCompare(b.r.due)||a.client.company.localeCompare(b.client.company,'th'));
 }
 export const noticeId = row => ['renewal',row.client.id,row.cycle.id,row.index,row.r.due].join(':');
-export function notices(clients, now=new Date()) {
+export function notices(clients, now=new Date(), options={days:[90]}, actorId) {
+  if(options.recipients && !options.recipients.includes(actorId))return [];
   return entries(clients,today(now),true).flatMap(row=>{
     if (['revoked','cancelled','cancel-job'].includes(row.client.status)) return [];
-    const threshold = stamp(row.r.due)-90*dayMs-7*3600000;
+    // Emit only the most recently reached reminder for each round.
+    const days=options.days.filter(d=>stamp(row.r.due)-d*dayMs-7*3600000<=now.getTime()).sort((a,b)=>a-b);
+    if(!days.length)return [];
+    const threshold = stamp(row.r.due)-days[0]*dayMs-7*3600000;
     const at = Math.max(threshold,Date.parse(row.cycle.createdAt));
     if (at>now.getTime() || [row.r.doneAt,row.cycle.closedAt].some(t=>t && Date.parse(t)<at)) return [];
-    return [{id:noticeId(row),type:'certificate-renewal',clientId:row.client.id,cycleId:row.cycle.id,index:row.index,company:row.client.company,
+    return [{id:noticeId(row)+(days[0]===90?'':':'+days[0]),type:'certificate-renewal',clientId:row.client.id,cycleId:row.cycle.id,index:row.index,company:row.client.company,
       title:rounds[row.index]+' · '+row.cycle.standard,due:row.r.due,createdAt:new Date(at).toISOString()}];
   });
 }
