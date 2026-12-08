@@ -42,7 +42,7 @@ function prepareSave(rows,snapshot,entries,values,indices,confirming,now,contact
  if(confirming&&indices.length!==entries.length)throw Error('ต้องยืนยันทุกมาตรฐานพร้อมกัน');
  if(confirming){const conflicts=window.GicAuditConflicts.find(rows,r.id,entries,values).flat();if(conflicts.length)throw Error('ไม่สามารถยืนยันได้: '+conflicts.map(GicAuditConflicts.describe).join(' • '));}
  for(const i of indices){const error=validate(values[i],confirming);if(error)throw Error('Job '+(i+1)+' • '+entries[i].standard+': '+error);}
- let max=rows.flatMap(row=>[...Object.values(row.auditJobs||{}).map(j=>j.number),...(row.deletedAuditJobNumbers||[])]).reduce((m,n)=>/^2027-\d{4}$/.test(n||'')?Math.max(m,Number(n.slice(5))):m,GicCloud.data.registerCounters?.['job']||0);
+ let max=rows.flatMap(row=>[...Object.values(row.auditJobs||{}).map(j=>j.number),...(row.deletedAuditJobNumbers||[])]).reduce((m,n)=>/^2027-\d{4}$/.test(n||'')?Math.max(m,Number(n.slice(5))):m,GicCloud.data?.registerCounters?.['job']||0);
  const auditJobs={...r.auditJobs},legacyAuditJobSnapshots={...r.legacyAuditJobSnapshots};
  for(const i of indices){
   const entry=entries[i],old=auditJobs[entry.key];
