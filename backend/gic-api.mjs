@@ -303,7 +303,7 @@ export async function handleGicApi(request, env) {
       return result instanceof Response ? result : jsonResponse(result);
     }
 
-    if (action === 'annual-kpi') return jsonResponse(await annualKpi(db, who, input));
+    if (action === 'annual-kpi') return jsonResponse(await annualKpi(db, who, input, P));
 
     if (action === 'reset-jobs') {
       if (who.role !== 'Manager') fail('เฉพาะ Manager เท่านั้นที่ Reset ข้อมูลได้', 403);

@@ -1,11 +1,12 @@
 (() => {
   'use strict';
   const manager=()=>window.GicAccounts?.current()?.role==='Manager';
+  const canView=()=>window.GicPermissions.can('annualKpi');
   const host=document.querySelector('#team-presence .tp-monthly .tp-heading') || document.querySelector('#team-presence .tp-heading');
-  if(!host || !manager())return;
+  if(!host)return;
   const model=GicKpiModel, local=window.GicKpiPreview;
   const el=(tag,text)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;return n;};
-  const entry=el('button','ดู KPI รายปี');entry.type='button';entry.className='kpi-launch';host.append(entry);
+  const entry=el('button','ดู KPI รายปี');entry.type='button';entry.className='kpi-launch';
   const dialog=el('dialog');dialog.className='annual-kpi';dialog.setAttribute('aria-labelledby','kpi-title');document.body.append(dialog);
   const today=()=>model.day(new Date().toISOString());
   const dateText=day=>new Intl.DateTimeFormat('th-TH',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(day+'T00:00Z'));
@@ -15,9 +16,18 @@
   const close=()=>{if(dialog.open)dialog.close();};
   let data,attendance,turn=0,period=0;
   let avatars=new Map(), historyExpanded=false, historyFilter=null;
-  function access(){if(!manager()){close();entry.hidden=true;return false;}return dialog.open;}
+  function sync(){
+    if(canView()){
+      if(!entry.isConnected)host.append(entry);
+    }else{
+      entry.remove();
+      close();
+    }
+  }
+  function access(){sync();return dialog.open && canView();}
   dialog.addEventListener('close',()=>{turn++;period++;data=null;attendance=null;avatars.clear();historyFilter=null;dialog.replaceChildren();entry.focus();});
-  window.addEventListener('storage',()=>{if(!manager()){close();entry.hidden=true;}});
+  for(const event of ['storage','gic-account-ready','gic-permissions-change','focus'])window.addEventListener(event,sync);
+  sync();
   const template=`
     <header class="kpi-head"><div><h2 id="kpi-title">ผลงานทีมประจำปี</h2><p>ผลจากงานที่รับผิดชอบและประวัติการทวนเอกสาร</p></div><button type="button" data-close aria-label="ปิดหน้า KPI">ปิด</button></header>
     <div class="kpi-filters"><label>ปีประเมิน <select data-year></select></label><label class="kpi-person-filter">พนักงาน <select data-person></select></label><button type="button" data-plan>กำหนดแผนงาน</button></div>
@@ -34,7 +44,7 @@
       const next=local?await local.load():await GicCloud.api('annual-kpi',{operation:'list'});
       if(token!==turn || !access())return;
       data=next;
-      avatars=new Map(GicAccounts.list().map(p=>[p.id,p.avatar]));
+      avatars=new Map((manager()?GicAccounts.list():GicAccounts.presenceRoster()).map(p=>[p.id,p.avatar]));
       const year=$('[data-year]'),person=$('[data-person]'),y=year.value,id=person.value;
       const years=new Set([today().slice(0,4),...data.plans.map(p=>p.due.slice(0,4)),...data.events.map(e=>model.day(e.at).slice(0,4)),...(data.years||[])]);
       // Allow looking up attendance-only years even before work histories were introduced.
@@ -135,10 +145,10 @@
     showHistory();
   }
   entry.onclick=()=>{
-    if(!manager())return;dialog.innerHTML=template;dialog.showModal();$('[data-close]').onclick=close;
+    if(!canView())return;dialog.innerHTML=template;dialog.showModal();$('[data-close]').onclick=close;
     $('[data-year]').onchange=refreshYear;$('[data-person]').onchange=render;
-    const f=$('[data-form]');$('[data-plan]').onclick=()=>{f.hidden=!f.hidden;};f.elements.job.onchange=refreshPhases;
-    f.onsubmit=async ev=>{ev.preventDefault();if(!access())return;const input=Object.fromEntries(new FormData(f));f.querySelector('button[type=submit]').disabled=true;try{if(local)await local.assign(input);else await GicCloud.api('annual-kpi',{operation:'assign',...input});if(!access())return;f.hidden=true;await load();}catch(e){if(access()){$('[data-message]').textContent=e.message;refreshPhases();}}};
+    const f=$('[data-form]');$('[data-plan]').hidden=!manager();$('[data-plan]').onclick=()=>{if(manager())f.hidden=!f.hidden;};f.elements.job.onchange=refreshPhases;
+    f.onsubmit=async ev=>{ev.preventDefault();if(!manager()||!access())return;const input=Object.fromEntries(new FormData(f));f.querySelector('button[type=submit]').disabled=true;try{if(local)await local.assign(input);else await GicCloud.api('annual-kpi',{operation:'assign',...input});if(!access())return;f.hidden=true;await load();}catch(e){if(access()){$('[data-message]').textContent=e.message;refreshPhases();}}};
     $('[data-message]').textContent='กำลังโหลดผลงาน…';load();
   };
 })();

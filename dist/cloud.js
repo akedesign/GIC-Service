@@ -13,7 +13,11 @@
   if(!response.ok){const e=Error(result.error||'ไม่สามารถบันทึกข้อมูลได้');e.status=response.status;throw e;}return result;
  }
  async function refresh(){
-  data=await api('bootstrap');
+  const next=await api('bootstrap');
+  const permissionsChanged=data.user && (data.user.role!==next.user?.role ||
+    data.settingsRevisions.permissions!==next.settingsRevisions?.permissions);
+  data=next;
+  if(permissionsChanged)window.dispatchEvent(new Event('gic-permissions-change'));
   pageGeneration??=data.jobGeneration??0;
   return data;
  }

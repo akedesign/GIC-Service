@@ -33,8 +33,11 @@ async function jobRecords(db) {
     json_extract(payload,'$.jobHistory') history FROM records WHERE kind='request'`);
   return rows.map(r=>({...r,auditJobs:JSON.parse(r.jobs||'{}'),jobHistory:JSON.parse(r.history||'[]')}));
 }
-export async function annualKpi(db,actor,input){
-  if(actor.role!=='Manager')fail('เฉพาะ Manager เท่านั้น',403);
+export async function annualKpi(db,actor,input,policy){
+  const readOnly = input.operation === 'list' || input.operation === 'attendance';
+  if(actor.role !== 'Manager' && !(actor.role === 'Admin' && readOnly && policy?.can('annualKpi'))) {
+    fail('ไม่มีสิทธิ์ดำเนินการกับ KPI รายปี',403);
+  }
   if(input.operation==='attendance'){
     if(!/^\d{4}$/.test(input.year))fail('ปีไม่ถูกต้อง');
     const rows=await db.all(`SELECT json_extract(payload,'$.id') id,json_extract(payload,'$.day') day,json_extract(payload,'$.status') status FROM settings WHERE key LIKE ? AND json_extract(payload,'$.status') IN ('office','field')`,['team-presence:'+input.year+'-%']);
