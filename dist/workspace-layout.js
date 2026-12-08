@@ -1,4 +1,10 @@
 (()=>{
- // Keep page-opening actions pointed at the workspace's own scroll region.
- window.GicWorkspace={scrollTo(...args){const content=document.getElementById('workspace-content');if(content)content.scrollTo(...args);else window.scrollTo(...args);}};
+  window.GicWorkspace = {
+    scrollTo(...args) {
+      const content = document.getElementById('workspace-content');
+      const target = content && getComputedStyle(content).overflowY === 'visible'
+        ? content.closest('.app-shell') : content;
+      (target || window).scrollTo(...args);
+    }
+  };
 })();

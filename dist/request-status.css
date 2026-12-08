@@ -1,47 +1,73 @@
-:is(#submitted-requests-panel,#audit-pending-table) .request-workflow-status{width:100%;min-width:210px;box-sizing:border-box;white-space:nowrap;padding:10px 28px 10px 12px;border:1px solid #d4b565;border-radius:12px;background:#fff5dc;color:#775315;font:inherit;font-weight:500;cursor:pointer}
-:is(#submitted-requests-panel,#audit-pending-table) .status-check{background:#e7f1ff;border-color:#99bce8;color:#285386}
-:is(#submitted-requests-panel,#audit-pending-table) .status-review{background:#f0eafd;border-color:#bba6df;color:#65478d}
-:is(#submitted-requests-panel,#audit-pending-table) .status-complete{background:#e1f4e8;border-color:#8cc9a4;color:#206841}
-:is(#submitted-requests-panel,#audit-pending-table) .status-cancelled{background:#f5e5e7;border-color:#d6a5ad;color:#963d4e}
-:is(#submitted-requests-panel,#audit-pending-table) .request-workflow-status:disabled{opacity:1;cursor:default}
-html[data-theme=dark] :is(#submitted-requests-panel,#audit-pending-table) .request-workflow-status{background:#453a24;color:#ffe1a0}
-html[data-theme=dark] :is(#submitted-requests-panel,#audit-pending-table) .status-check{background:#203c57;color:#bfddff}
-html[data-theme=dark] :is(#submitted-requests-panel,#audit-pending-table) .status-review{background:#3c2d50;color:#e3d0ff}
-html[data-theme=dark] :is(#submitted-requests-panel,#audit-pending-table) .status-complete{background:#214631;color:#b5edca}
-html[data-theme=dark] :is(#submitted-requests-panel,#audit-pending-table) .status-cancelled{background:#4c2b33;color:#ffc7d2}
-
-/* Reserve actual table space; the shared dropdown enhancer must not replace this status control. */
-:is(#submitted-requests-panel,#audit-pending-table) .submitted-request-table{min-width:1500px}
-:is(#submitted-requests-panel,#audit-pending-table) .submitted-request-table col:last-child{width:240px!important}
-:is(#submitted-requests-panel,#audit-pending-table) .submitted-request-table td:last-child{padding:10px 12px;overflow:visible}
-:is(#submitted-requests-panel,#audit-pending-table) .request-workflow-status{min-height:44px;font-size:14px;line-height:1.4}
-:is(#submitted-requests-panel,#audit-pending-table) .request-workflow-status:focus-visible{outline:2px solid #b58d35;outline-offset:2px}
-
-:is(#submitted-requests-panel,#audit-pending-table) .submitted-request-table col:last-child {
-  width: var(--status-column-width, 172px) !important;
+:is(#submitted-requests-panel, #audit-pending-table) {
+  --gic-table-radius: 20px;
 }
-:is(#submitted-requests-panel,#audit-pending-table) .submitted-request-table td:last-child {
-  text-align: center;
-}
-:is(#submitted-requests-panel,#audit-pending-table) select.request-workflow-status {
-  appearance: none;
-  min-width: 0;
-  width: var(--status-control-width, 144px);
-  max-width: 100%;
-  padding-inline: 26px;
-  text-align: center;
-  text-align-last: center;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='m2 2 4 4 4-4' fill='none' stroke='%23505c65' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 12px center;
-}
-html[data-theme=dark] :is(#submitted-requests-panel,#audit-pending-table) select.request-workflow-status {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='m2 2 4 4 4-4' fill='none' stroke='%23e2e8ed' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 12px center;
-}
-
 #submitted-requests-panel {
   --status-column-width: 188px;
   --status-control-width: 160px;
+}
+:is(#submitted-requests-panel, #audit-pending-table) .submitted-request-table {
+  min-width: 1500px;
+}
+:is(#submitted-requests-panel, #audit-pending-table) .submitted-request-table col:last-child {
+  width: var(--status-column-width, 172px) !important;
+}
+:is(#submitted-requests-panel, #audit-pending-table) .submitted-request-table td:last-child {
+  padding: 10px 12px;
+  text-align: center;
+  overflow: visible;
+}
+
+[data-workflow-tone] { --workflow-bg: #fff5dc; --workflow-ink: #775315; --workflow-line: #d4b565; }
+[data-workflow-tone="check"] { --workflow-bg: #e7f1ff; --workflow-ink: #285386; --workflow-line: #99bce8; }
+[data-workflow-tone="review"] { --workflow-bg: #f0eafd; --workflow-ink: #65478d; --workflow-line: #bba6df; }
+[data-workflow-tone="complete"] { --workflow-bg: #e1f4e8; --workflow-ink: #206841; --workflow-line: #8cc9a4; }
+[data-workflow-tone="cancelled"] { --workflow-bg: #edf0f2; --workflow-ink: #46515c; --workflow-line: #b8c0c8; }
+
+html[data-theme="dark"] [data-workflow-tone] { --workflow-bg: #453a24; --workflow-ink: #ffe1a0; }
+html[data-theme="dark"] [data-workflow-tone="check"] { --workflow-bg: #203c57; --workflow-ink: #bfddff; }
+html[data-theme="dark"] [data-workflow-tone="review"] { --workflow-bg: #3c2d50; --workflow-ink: #e3d0ff; }
+html[data-theme="dark"] [data-workflow-tone="complete"] { --workflow-bg: #214631; --workflow-ink: #b5edca; }
+html[data-theme="dark"] [data-workflow-tone="cancelled"] { --workflow-bg: #38414a; --workflow-ink: #ebeff3; --workflow-line: #7c8894; }
+
+.gic-select[data-workflow-tone] {
+  width: min(100%, var(--status-control-width, 144px));
+}
+:is(#submitted-requests-panel, #audit-pending-table) .gic-select[data-workflow-tone] > button {
+  min-height: 44px;
+  gap: 6px;
+  padding: 8px 12px !important;
+  border: 1px solid var(--workflow-line) !important;
+  border-radius: 999px !important;
+  background: var(--workflow-bg) !important;
+  color: var(--workflow-ink) !important;
+  font-size: 14px !important;
+  text-align: center;
+  opacity: 1;
+}
+.gic-select[data-workflow-tone] .gic-select-chevron {
+  border-color: currentColor;
+}
+.gic-select[data-workflow-tone] button:disabled .gic-select-chevron {
+  display: none;
+}
+.gic-select-popup.workflow-status-options {
+  box-sizing: border-box;
+  padding: 5px;
+  border-radius: 20px;
+}
+html body .gic-select-popup.workflow-status-options [role="option"].gic-select-option[data-workflow-tone] {
+  min-height: 38px;
+  padding: 8px 4px;
+  border-radius: 15px;
+  background: var(--workflow-bg) !important;
+  color: var(--workflow-ink) !important;
+  font-size: 14px;
+  text-align: center;
+  white-space: nowrap;
+}
+.workflow-status-options .gic-select-option + .gic-select-option {
+  margin-top: 4px;
+}
+.workflow-status-options .gic-select-option:is(:hover, .is-highlighted) {
+  box-shadow: inset 0 0 0 2px var(--workflow-line);
 }

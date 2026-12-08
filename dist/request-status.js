@@ -22,10 +22,10 @@
   return cancelledRecord(r,GicAccounts.current(),new Date().toISOString());
  });}
  function control(r,onChange,onError){
-  const status=derive(r),select=document.createElement('select');select.setAttribute('data-native-select','');select.className='request-workflow-status status-'+status.key;select.setAttribute('aria-label','สถานะคำขอ '+r.id);
+  const status=derive(r),select=document.createElement('select');select.dataset.workflowTone=status.key;select.className='request-workflow-status';select.setAttribute('aria-label','สถานะคำขอ '+r.id);
   select.add(new Option(status.label,status.key));if(status.key!=='cancelled')select.add(new Option('Cancel job','cancelled'));
   select.disabled=status.key==='cancelled'||!GicPermissions.can('requests','edit',r)||Object.values(r.auditJobs||{}).some(j=>j.status!=='cancelled'&&!GicPermissions.can('jobs','edit',r,j));
-  select.onchange=async()=>{if(select.value!=='cancelled')return;if(!await confirmCancel('ยืนยัน Cancel job คำขอ '+r.id+' ทุกมาตรฐาน? ข้อมูลและเอกสารจะยังเก็บไว้')){select.value=status.key;return;}select.disabled=true;try{await cancel(r.id);await onChange();}catch(e){select.disabled=false;select.value=status.key;onError(e);}};
+  select.onchange=async()=>{if(select.value!=='cancelled')return;select.value=status.key;if(!await confirmCancel('ยืนยัน Cancel job คำขอ '+r.id+' ทุกมาตรฐาน? ข้อมูลและเอกสารจะยังเก็บไว้'))return;select.disabled=true;try{await cancel(r.id);await onChange();}catch(e){select.disabled=false;select.value=status.key;onError(e);}};
   return select;
  }
  function confirmCancel(text){return new Promise(resolve=>{

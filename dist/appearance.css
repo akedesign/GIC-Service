@@ -43,6 +43,7 @@
   #appearance-dialog .look-actions button,.appearance-open {padding:10px 16px;border-radius:12px;border:1px solid #aa8c55;font-weight:600;min-height:44px}
   #appearance-dialog .look-cancel {background:#ffffff25}
   #appearance-dialog .look-save,.appearance-open {background:linear-gradient(#ffebbc,#ecc87b);color:#3c2c16;box-shadow:inset 0 1px 0 #fff3ce}
+  html[data-theme="dark"] #appearance-dialog .look-actions .look-save {color:#3c2c16!important}
   #appearance-dialog :is(button:focus-visible,.look-card input:focus-visible~.look-sample,.look-glass input:focus-visible+i){outline:3px solid #49370f;outline-offset:3px}
   .appearance-open{cursor:pointer;font-family:inherit}
   html[data-theme=dark] .theme-settings .appearance-open{color:#382911!important}

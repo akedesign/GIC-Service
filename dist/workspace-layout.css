@@ -16,6 +16,11 @@
   html body .app-shell>main{flex:1 1 auto;padding:12px 16px;min-width:0}
   html body .app-shell>main>header.workspace-header{margin-bottom:16px;padding:12px 16px;gap:8px}
   #workspace-content{padding-right:4px}
+  /* On the mobile dashboard the navigation, header and content scroll together. */
+  html body .app-shell:has(#dashboard-content:not([hidden])){overflow-y:auto}
+  html body .app-shell:has(#dashboard-content:not([hidden]))>aside{max-height:none;overflow:visible}
+  html body .app-shell:has(#dashboard-content:not([hidden]))>main{flex:1 0 auto;overflow:visible}
+  #workspace-content:has(>#dashboard-content:not([hidden])){overflow:visible;scrollbar-gutter:auto}
  }
 }
 @media print{#workspace-content{display:contents}}

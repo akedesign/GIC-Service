@@ -18,3 +18,11 @@ html[data-theme=dark] .annual-kpi{--surface:#203240;--ink:#e5edf3;--muted:#bfced
 .kpi-employee img{width:32px;height:32px;flex:none;border-radius:50%;object-fit:cover}
 .kpi-history-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
 .annual-kpi .kpi-history-heading h3{margin:0}
+
+.annual-kpi .kpi-plan-actions{display:flex;align-items:flex-end;gap:12px;width:min(100%,22rem);align-self:flex-end}
+.kpi-plan-actions label{flex:1;min-width:0}
+.annual-kpi .kpi-plan-actions :is(.gic-date-trigger,button[type=submit]){box-sizing:border-box;height:50px;white-space:nowrap}
+.annual-kpi .kpi-plan-actions button[type=submit]{flex:none;display:inline-flex;align-items:center;justify-content:center}
+@media(max-width:480px){
+ .annual-kpi .kpi-plan-actions{flex-direction:column;align-items:stretch;width:100%}
+}
