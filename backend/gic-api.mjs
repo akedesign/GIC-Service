@@ -303,8 +303,6 @@ export async function handleGicApi(request, env) {
       return result instanceof Response ? result : jsonResponse(result);
     }
 
-    if (action === 'annual-kpi') return jsonResponse(await annualKpi(db, who, input, P));
-
     if (action === 'reset-jobs') {
       if (who.role !== 'Manager') fail('เฉพาะ Manager เท่านั้นที่ Reset ข้อมูลได้', 403);
       if (input.confirmed !== true || !Number.isSafeInteger(input.generation)) {
@@ -315,6 +313,7 @@ export async function handleGicApi(request, env) {
 
     if (action === 'checkin') return jsonResponse(await checkin(db, who, input));
     const {settings, ctx, P} = await state(db, who);
+    if (action === 'annual-kpi') return jsonResponse(await annualKpi(db, who, input, P));
     if (action === 'team-presence') {
       return jsonResponse(await teamPresence(db, who, input, P));
     }
