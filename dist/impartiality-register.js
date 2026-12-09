@@ -1,7 +1,8 @@
 (()=>{
 const company='บริษัท โกลเด้น อินเตอร์เนชั่นแนล เซอร์ติฟิเคชั่น (ไทยแลนด์) จำกัด';
 function documents(record,target){const value=record.impartialityDocuments?.[target.slot];return value?.number===target.number?value.people||{}:{};}
-function year(job){const y=Number(String(job.number).match(/^(\d{4})-/)?.[1]||String(job.startDate||'').slice(0,4));if(!y)throw Error('ไม่พบปีของ Audit Job');return String((y+543)%100).padStart(2,'0');}
+const bangkokYear=new Intl.DateTimeFormat('en-US-u-ca-buddhist',{timeZone:'Asia/Bangkok',year:'2-digit'});
+function issueYear(now){return bangkokYear.formatToParts(new Date(now)).find(part=>part.type==='year').value;}
 // Only issued documents participate in the annual register. Older drafts may have a reserved number.
 function issuedNumbers(all){
  const used=new Set();
@@ -14,14 +15,20 @@ function issuedNumbers(all){
  }
  return used;
 }
+function nextSerial(used,yy,start=1){
+ const prefix='ส-'+yy+'-';
+ let n=start;
+ while(n<=99999&&used.has(prefix+String(n).padStart(5,'0')))n++;
+ return n;
+}
 function numberIssuer(used,yy){
- const prefix='ส-'+yy+'-';let index=0;
+ let next=typeof window!=='undefined'?window.GicCloud?.numberFloor?.('impartiality:'+yy)||1:1;
  return ()=>{
-  while(++index<=99999){
-   const number=prefix+String(index).padStart(5,'0');
-   if(!used.has(number)){used.add(number);return number;}
-  }
-  throw Error('เลขหนังสือประจำปีเต็มแล้ว');
+  next=nextSerial(used,yy,next);
+  if(next>99999)throw Error('เลขหนังสือประจำปีเต็มแล้ว');
+  const number='ส-'+yy+'-'+String(next++).padStart(5,'0');
+  used.add(number);
+  return number;
  };
 }
 function personRef(p){return JSON.stringify([p.key,p.name]);}
@@ -59,7 +66,7 @@ function removeFile(record,target,id){const job=record.auditJobs?.[target.slot];
   delete submissions[target.slot];
  }return {...record,impartialitySubmissions:submissions,auditEvidence:{...record.auditEvidence,[target.slot]:{...e,documents:{...e.documents,impartiality:entries.filter(f=>f.id!==id)}}}};}
 function formatDate(value){if(!/^\d{4}-\d{2}-\d{2}$/.test(value||''))return '';const [y,m,d]=value.split('-');return d+'/'+m+'/'+(Number(y)+543);}
-function submit(record,all,target,people,now,by){const job=record.auditJobs?.[target.slot];if(!job||job.number!==target.number||job.status!=='confirmed')throw Error('ไม่พบงานนี้');if(target.team!==undefined&&JSON.stringify(job.team||{})!==target.team)throw Error('ทีมผู้ตรวจเปลี่ยน กรุณาเปิดงานใหม่');if(JSON.stringify(job.auditImpartiality||{})!==target.document)throw Error('เอกสารเปลี่ยน กรุณาเปิดงานใหม่');const previous=record.impartialitySubmissions?.[target.slot];if(previous?.number===target.number)return record;if(!covered(record,target,people))throw Error('กรุณาอัปโหลดเอกสารให้ครบทุกผู้แสดงตน');if(!job.auditImpartiality?.updatedAt)throw Error('กรุณาบันทึกแบบส่วนได้ส่วนเสียก่อนส่ง');const fields=job.auditImpartiality.fields||{},docs=documents(record,target),date=formatDate(job.startDate),end=formatDate(job.endDate);const issue=numberIssuer(issuedNumbers(all),year(job)),assigned={...docs};
+function submit(record,all,target,people,now,by){const job=record.auditJobs?.[target.slot];if(!job||job.number!==target.number||job.status!=='confirmed')throw Error('ไม่พบงานนี้');if(target.team!==undefined&&JSON.stringify(job.team||{})!==target.team)throw Error('ทีมผู้ตรวจเปลี่ยน กรุณาเปิดงานใหม่');if(JSON.stringify(job.auditImpartiality||{})!==target.document)throw Error('เอกสารเปลี่ยน กรุณาเปิดงานใหม่');const previous=record.impartialitySubmissions?.[target.slot];if(previous?.number===target.number)return record;if(!covered(record,target,people))throw Error('กรุณาอัปโหลดเอกสารให้ครบทุกผู้แสดงตน');if(!job.auditImpartiality?.updatedAt)throw Error('กรุณาบันทึกแบบส่วนได้ส่วนเสียก่อนส่ง');const fields=job.auditImpartiality.fields||{},docs=documents(record,target),date=formatDate(job.startDate),end=formatDate(job.endDate);const issue=numberIssuer(issuedNumbers(all),issueYear(now)),assigned={...docs};
  const numberedFields={...fields};
  for(const p of people){
   const old=docs[p.key],number=issuedFor(record,target,p)||issue();
@@ -119,5 +126,5 @@ let sequence=0;async function refresh(){const seq=++sequence,body=document.query
  }
  tr.firstChild.replaceChildren(badge);
  body.append(tr);}if(!rows.length){const tr=el('tr'),td=el('td','ยังไม่มีหนังสือที่ส่งเข้าทะเบียน');td.colSpan=11;tr.append(td);body.append(tr);}}catch(error){body.replaceChildren();const tr=el('tr'),td=el('td','โหลดทะเบียนไม่สำเร็จ: '+error.message);td.colSpan=11;tr.append(td);body.append(tr);}}
-const api={issueDate,issuedAtFor,registerCompany,auditRow,resolveDocument,removeFile,documents,issuedNumbers,numberIssuer,personRef,issuedFor,files,covered,submit,formatDate,mount,refresh};if(typeof window!=='undefined'){window.GicImpartialityRegister=api;window.addEventListener('gic-sign-change',refresh);}if(typeof module!=='undefined')module.exports=api;
+const api={issueYear,nextSerial,issueDate,issuedAtFor,registerCompany,auditRow,resolveDocument,removeFile,documents,issuedNumbers,numberIssuer,personRef,issuedFor,files,covered,submit,formatDate,mount,refresh};if(typeof window!=='undefined'){window.GicImpartialityRegister=api;window.addEventListener('gic-sign-change',refresh);}if(typeof module!=='undefined')module.exports=api;
 })();

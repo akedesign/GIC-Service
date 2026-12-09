@@ -57,6 +57,41 @@
   return [...days.values()];
  }
  function el(tag,text,cls){const node=document.createElement(tag);if(text!=null)node.textContent=text;if(cls)node.className=cls;return node;}
+ const dateFormat=new Intl.DateTimeFormat('th-TH',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+ function canReadNote(actor,owner){return !!actor?.id&&(actor.role==='Manager'||actor.id===owner);}
+ function leaveBadge(person,row){
+  const label=GicLeave.types[row.type],actor=GicAccounts.current();
+  if(!canReadNote(actor,person.id))return el('span',label,'leave-badge '+row.type);
+  const button=el('button',label,'leave-badge tp-leave-detail '+row.type);
+  button.type='button';button.setAttribute('aria-haspopup','dialog');
+  button.setAttribute('aria-label','ดูรายละเอียด'+label+'ของ '+displayName(person)+(row.hasNote?' มีหมายเหตุ':''));
+  button.onclick=async()=>{
+   button.disabled=true;
+   try{
+    const current=()=>GicAccounts.current();
+    if(!access()||!canReadNote(current(),person.id))return;
+    const detail=await GicCloud.api('leave',{operation:'detail',userId:person.id,id:row.id});
+    if(!button.isConnected||current()?.id!==actor.id||!access()||!canReadNote(current(),person.id))return;
+    const dialog=el('dialog',null,'tp-leave-dialog'),title=el('h3','รายละเอียดการลา');
+    title.id='tp-leave-dialog-title';dialog.setAttribute('aria-labelledby',title.id);
+    const close=el('button','ปิด');close.type='button';close.onclick=()=>dialog.close();
+    const header=el('header');header.append(title,close);
+    const employee=el('p',displayName(person)+(person.auditName?' ('+person.auditName+')':''));
+    const period=el('p',GicLeave.types[detail.type]+' · '+dateFormat.format(new Date(detail.start+'T00:00:00Z'))+
+     (detail.start===detail.end?'':' – '+dateFormat.format(new Date(detail.end+'T00:00:00Z'))));
+    dialog.append(header,employee,period,el('strong','หมายเหตุถึง Manager'),el('p',detail.note?.trim()||'ไม่ได้ระบุหมายเหตุ','tp-leave-note'));
+    const protect=()=>{if(current()?.id!==actor.id||!access()||!canReadNote(current(),person.id))dialog.close();};
+    for(const event of ['storage','focus','gic-permissions-change'])window.addEventListener(event,protect);
+    dialog.onclose=()=>{
+     for(const event of ['storage','focus','gic-permissions-change'])window.removeEventListener(event,protect);
+     dialog.remove();if(button.isConnected)button.focus();
+    };
+    document.body.append(dialog);dialog.showModal();
+   }catch(e){$('tp-message').textContent=e.message;}
+   finally{button.disabled=false;}
+  };
+  return button;
+ }
  function portrait(person){
   const img=el('img');img.alt='';img.src=person.avatar||'assets/profile-presets/default.jpg';return img;
  }
@@ -88,7 +123,7 @@
    const today=dayNow(),dayMonth=day.slice(0,7);
    const schedule=scheduledDays(jobs,people,period,today);
    const assigned=(period===dayMonth?schedule:scheduledDays(jobs,people,dayMonth,today)).get(day)||new Set();
-   const leaveToday=new Map(leaves.filter(row=>row.start<=day&&row.end>=day).map(row=>[row.userId,row.type]));
+   const leaveToday=new Map(leaves.filter(row=>row.start<=day&&row.end>=day).map(row=>[row.userId,row]));
    const absentDays=[],weekends=new Set();
    const last=new Date(Date.UTC(Number(period.slice(0,4)),Number(period.slice(5)),0)).getUTCDate();
    for(let n=1;n<=last;n++){
@@ -133,7 +168,7 @@
 
      };
      card.append(portrait(person),el('span',name,'tp-username'));
-     if(status==='leave')card.append(el('span',GicLeave.types[leaveToday.get(person.id)],'leave-badge '+leaveToday.get(person.id)));
+     if(status==='leave')card.append(leaveBadge(person,leaveToday.get(person.id)));
      else card.append(select);
      const entry=daily.find(row=>row.id===person.id);
      if(status!=='leave'&&entry?.source==='checkin'){

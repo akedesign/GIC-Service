@@ -1,4 +1,9 @@
 export const registers={client:{label:'Client ID',prefix:'27'},request:{label:'เลขคำขอ',prefix:'27'},job:{label:'เลขงานตรวจ',prefix:'2027-'}};
+export function registerFor(kind){
+  if(Object.hasOwn(registers,kind))return registers[kind];
+  const year=/^impartiality:(\d{2})$/.exec(kind)?.[1];
+  if(year)return {label:'เลขหนังสือแสดงความไม่มีส่วนได้ส่วนเสีย',prefix:'ส-'+year+'-',digits:5};
+}
 export const defaults={days:[90],recipients:null};
 export function preferences(input,users){
   if(!Array.isArray(input?.days)||input.days.some(d=>![30,60,90].includes(d)))throw Error('เลือกระยะเตือน 90, 60 หรือ 30 วัน');
@@ -7,9 +12,10 @@ export function preferences(input,users){
   return {days:[...new Set(input.days)].sort((a,b)=>b-a),recipients:input.recipients===null?null:[...new Set(input.recipients)]};
 }
 export function validateNumber(input){
-  if(!Object.hasOwn(registers,input.kind)||!Number.isSafeInteger(input.next)||input.next<1||input.next>9999||!input.reason?.trim()||input.reason.length>300)throw Error('ระบุเลข 1–9999 และเหตุผลไม่เกิน 300 ตัวอักษร');
+  const register=registerFor(input.kind),max=register?.digits===5?99999:9999;
+  if(!register||!Number.isSafeInteger(input.next)||input.next<1||input.next>max||!input.reason?.trim()||input.reason.length>300)throw Error('ระบุเลข 1–'+max+' และเหตุผลไม่เกิน 300 ตัวอักษร');
 }
-export function formatted(kind,n){return n>9999?'เลขทะเบียนเต็ม':registers[kind].prefix+String(n).padStart(4,'0');}
+export function formatted(kind,n){const {prefix,digits=4}=registerFor(kind);return n>=10**digits?'เลขทะเบียนเต็ม':prefix+String(n).padStart(digits,'0');}
 export function expiryChanges(before=[],after=[]){
   const changes=[];
   for(const c of after){

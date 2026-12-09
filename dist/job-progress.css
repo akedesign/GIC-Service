@@ -61,7 +61,7 @@
 [data-theme=dark] .jp-owner-avatar{background:#354555;border-color:#526373;color:#c0cbd4}
 
 /* Compact illustrated status chips, aligned with the current-status text. */
-.jp-table .jp-badge{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:13px;line-height:1.4;--jp-icon-cutout:#fff;vertical-align:middle}
+.jp-table .jp-badge{display:inline-flex;font-weight:400;align-items:center;gap:8px;padding:8px 12px;border-radius:13px;line-height:1.4;--jp-icon-cutout:#fff;vertical-align:middle}
 .jp-badge>svg{width:20px;height:20px;flex:0 0 20px}
 .jp-table .jp-status-pending{background:#fff0da;color:#9b5900}.jp-status-pending>svg{color:#e58a08}
 .jp-table .jp-status-review{background:#def4fc;color:#087ca8}.jp-status-review>svg{color:#079dd7}

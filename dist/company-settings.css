@@ -32,24 +32,99 @@
 .cs-folder-paper{inset:10px 9px 14px;background:var(--cs-paper);border-radius:3px}.cs-folder-front{inset:12px 4px 3px;background:linear-gradient(150deg,#57585a,#303133 72%);clip-path:polygon(0 0,29% 0,39% 15%,100% 15%,100% 100%,0 100%);border-radius:5px}.cs-folder-front:after{content:'';position:absolute;left:9px;bottom:9px;width:14px;height:3px;background:var(--cs-accent);border-radius:2px}
 @media(max-width:640px){.cs-storage-grid{grid-template-columns:1fr}.cs-storage-part{padding:.7rem .85rem}.cs-storage-head{align-items:flex-start;flex-direction:column}}
 
-.settings-accounts-signature{container-type:inline-size;display:grid;gap:14px;margin-bottom:20px}
-.settings-accounts-signature>.client-panel{min-width:0;margin:0;padding:clamp(16px,2vw,22px)}
-.settings-accounts-signature .user-settings-heading{margin:0 0 14px}
-.settings-accounts-signature h2{margin:0 0 .3rem;font-size:clamp(1.15rem,1.6vw,1.4rem);line-height:1.35}
-.settings-accounts-signature .signature-settings>p:not([role=status]),.settings-accounts-signature .user-settings-heading p{margin:0 0 .35rem;font-size:.94rem;line-height:1.5}
-.settings-account-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.settings-account-actions button{margin:0;padding:8px 14px;min-height:40px;border-radius:10px;font:inherit;cursor:pointer}
-.settings-account-actions #open-user-list{border:1px solid #b99a54;background:#21323d;color:#f4d386}
-.settings-signature-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:8px 16px;align-items:end}
-.settings-signature-fields>*{min-width:0}
-.settings-signature-fields label{margin:8px 0 4px;font-size:.9rem}
-.settings-signature-fields .gic-select,.settings-signature-fields select,.settings-signature-fields input{width:100%;max-width:100%;box-sizing:border-box}
-.settings-signature-fields .gic-select-button{min-height:40px!important;padding-block:6px!important}
-.settings-signature-fields input[type=file]{font:inherit;font-size:.87rem;padding-block:4px}
-.settings-signature-fields input::file-selector-button{font:inherit;padding:5px 10px;border-radius:8px;border:1px solid #aa955e80;background:transparent;color:inherit;cursor:pointer}
-.settings-accounts-signature #signature-preview{max-width:min(180px,100%);max-height:60px;margin:10px 0 0}
-.settings-accounts-signature #signature-message:empty{display:none}
-@container(min-width:800px){
- .settings-accounts-signature:has(>#user-settings:not([hidden]))>.user-settings{grid-column:1;grid-row:1}
- .settings-accounts-signature:has(>#user-settings:not([hidden]))>.signature-settings{grid-column:2;grid-row:1}
+.settings-accounts-signature{container-type:inline-size;margin-bottom:20px}
+.settings-management-grid,.settings-management-tools{display:grid;gap:14px;min-width:0}
+.settings-management-tools:not(:has(>.client-panel:not([hidden]))){display:none}
+.settings-management-grid .client-panel{min-width:0;margin:0;padding:clamp(16px,2vw,24px);box-sizing:border-box}
+.settings-management-grid h2{margin:0;font-size:clamp(1.15rem,1.6vw,1.4rem);line-height:1.35}
+.settings-accounts-signature {
+  --account-line: #d4dee2;
+  --account-accent: #345263;
+  --account-chip: #eef3f5;
+  --account-muted: #506673;
+  --account-action: #1c394b;
+  --account-action-text: #fff;
+
+}
+[data-theme=gold] .settings-accounts-signature {
+  --account-line: #e1d1b0;
+  --account-accent: #765518;
+  --account-chip: #f6ebce;
+  --account-muted: #725f43;
+  --account-action: #273542;
+  --account-action-text: #ffe1a1;
+}
+[data-theme=dark] .settings-accounts-signature {
+  --account-line: #475664;
+  --account-accent: #f2d389;
+  --account-chip: #353831;
+  --account-muted: #bdcbd1;
+  --account-action: #edd18c;
+  --account-action-text: #222e37;
+}
+.account-card-summary,.account-card-identity,.account-card-count,.settings-account-actions {
+  display: flex;
+  align-items: center;
+}
+.account-card-summary {justify-content: space-between; flex-wrap: wrap; gap: 12px}
+.account-card-identity {gap: 12px; min-width: 0}
+.account-card-mark {
+  display: grid; place-items: center; flex: 0 0 44px; height: 44px;
+  border-radius: 13px; background: var(--account-chip); color: var(--account-accent);
+}
+.account-card-mark svg {width: 30px; height: 30px}
+#user-settings h2 {margin: 0}
+#user-settings .account-card-identity p {margin: 2px 0 0; font-size: .94rem; color: var(--account-muted)}
+.account-card-count {gap: .4rem; color: var(--account-muted); font-size: .9rem; white-space: nowrap}
+#user-settings #user-list-count {
+  margin: 0; padding: 0; background: transparent !important; color: var(--account-accent) !important;
+  border: 0 !important; font-size: 1.9rem; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.settings-account-actions {gap: 10px; flex-wrap: wrap; border-top: 1px solid var(--account-line); padding-top: 14px; margin-top: 16px}
+#user-settings .settings-account-actions button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 42px; padding: 6px 16px; margin: 0; font: inherit; font-weight: 600;
+  border: 1px solid var(--account-line); border-radius: 11px; cursor: pointer;
+}
+#user-settings #open-user-list {background: var(--account-action) !important; color: var(--account-action-text) !important; border-color: var(--account-action)}
+#user-settings #settings-add-user {background: transparent !important; color: var(--account-accent) !important}
+#user-settings #settings-add-user span {font-size: 1.25em; font-weight: 500; line-height: 1; color: inherit}
+#user-settings .settings-account-actions button[hidden] {display: none}
+#user-settings .settings-account-actions button:is(:hover,:focus-visible) {outline: 2px solid var(--account-accent); outline-offset: 2px}
+.settings-management-grid .permission-settings{flex-wrap:wrap;gap:10px 16px}
+.settings-management-grid .permission-settings p{margin:3px 0;color:var(--account-muted);line-height:1.45}
+.settings-management-grid .permission-settings .overline{font-size:.7rem;letter-spacing:.13em}
+.settings-management-grid .signature-settings{container-type:inline-size;display:flex;flex-direction:column;justify-content:center}
+.signature-settings .signature-instructions{margin:.55rem 0 1rem;color:var(--account-muted);line-height:1.55;font-size:.94rem}
+.signature-workspace{display:grid;gap:16px;border-top:1px solid var(--account-line);padding-top:16px;align-items:center}
+.settings-signature-fields{display:grid;gap:14px;min-width:0}
+.settings-signature-fields label{margin:0 0 5px;font-size:.94rem}
+.settings-signature-fields :is(.gic-select,select){width:100%;max-width:100%;box-sizing:border-box}
+.settings-signature-fields .gic-select-button{min-height:42px!important;padding-block:6px!important}
+.signature-upload-control{display:grid;justify-items:start;gap:6px}
+.signature-upload-control small{font-size:.82rem;color:var(--account-muted)}
+.signature-file-action{position:relative;display:inline-flex;align-items:center;gap:.45rem;border:1px solid var(--account-line);border-radius:11px;padding:8px 14px;min-height:42px;box-sizing:border-box;color:var(--account-accent);background:var(--account-chip);font-weight:600;overflow:hidden}
+.signature-file-action:focus-within{outline:2px solid var(--account-accent);outline-offset:2px}
+.signature-file-action input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.signature-file-action input::file-selector-button{cursor:pointer}
+.signature-specimen{margin:0;min-width:0;background:#fffefa;color:#655d52;border:1px solid var(--account-line);border-radius:14px;padding:12px 16px}
+.signature-specimen figcaption{font-size:.84rem;font-weight:500}
+.signature-paper{position:relative;display:grid;min-height:76px;place-items:center;padding:4px 6px 12px}
+.signature-paper::after{content:"";position:absolute;bottom:8px;inset-inline:6%;border-bottom:1px solid #d6cdbb}
+.signature-settings .signature-paper img{margin:0;max-width:100%;height:64px;object-fit:contain}
+.signature-empty{font-size:.85rem;color:#756f66}
+#signature-preview:not([hidden])+.signature-empty{display:none}
+#signature-message:empty{display:none}
+@container(min-width:32rem){.signature-workspace{grid-template-columns:minmax(0,1fr) minmax(0,.85fr)}}
+@container(min-width:54rem){
+ .settings-management-grid:has(.settings-management-tools>.client-panel:not([hidden])){grid-template-columns:minmax(0,1fr) minmax(0,1.14fr)}
+}
+#settings-content>.reset-panel:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 24px;max-width:none}
+#settings-content>.reset-panel>h2,#settings-content>.reset-panel>p{grid-column:1;margin:0}
+#settings-content>.reset-panel>p{max-width:95ch}
+#settings-content>.reset-panel>#reset-data{grid-column:2;grid-row:1/4;justify-self:end}
+#settings-content>.reset-panel>#reset-message:empty{display:none}
+@media(max-width:700px){
+ #settings-content>.reset-panel:not([hidden]){grid-template-columns:1fr}
+ #settings-content>.reset-panel>#reset-data{grid-column:1;grid-row:auto;justify-self:start;margin-top:8px}
 }

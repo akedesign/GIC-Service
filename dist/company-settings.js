@@ -1,7 +1,7 @@
 (async()=>{
   const host=document.getElementById('settings-content');
   if(!host||GicAccounts.current()?.role!=='Manager')return;
-  const {registers,formatted}=await import('./company-options.mjs');
+  const {registerFor,formatted}=await import('./company-options.mjs');
   async function call(operation,fields={}){
     const input={...fields,operation};
     return GicCloud.api('company-settings',input);
@@ -107,10 +107,11 @@
   }
   function sequences(status){
     body.append(node('p','เลขถัดไปแสดงตามทะเบียนปัจจุบัน การเปลี่ยนเลขมีผลกับรายการที่สร้างใหม่'));
-    for(const [kind,{label}] of Object.entries(registers)){
+    for(const kind of Object.keys(status.numbers)){
+      const {label,digits=4}=registerFor(kind),max=10**digits-1;
       const next=status.numbers[kind],form=node('form'),n=node('input'),reason=node('input');form.className='cs-sequence';
-      n.type='number';n.min=status.minimum[kind];n.max=9999;n.required=true;reason.required=true;reason.maxLength=300;
-      const save=node('button','บันทึกเลข');save.disabled=status.minimum[kind]>9999;
+      n.type='number';n.min=status.minimum[kind];n.max=max;n.required=true;reason.required=true;reason.maxLength=300;
+      const save=node('button','บันทึกเลข');save.disabled=status.minimum[kind]>max;
       form.append(node('strong',label+' · '+formatted(kind,next)),field('เลขลำดับใหม่',n),field('เหตุผล',reason),save);
       form.onsubmit=e=>{e.preventDefault();run(async()=>{await call('sequence',{kind,next:n.valueAsNumber,expected:next,reason:reason.value});await GicCloud.refresh();await render();message('บันทึกเลขถัดไปแล้ว');});};body.append(form);
     }

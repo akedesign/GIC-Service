@@ -2,44 +2,71 @@
   const userId = window.GicAccounts?.current()?.id;
   if (!userId) return;
   const key = 'gic.notification-voice.' + userId;
-  const audio = new Audio('assets/notification-th.mp3?v=483');
+  const leaveKey = key + '.leave';
+  const genericClip = 'assets/notification-th.mp3?v=483';
+  const leaveClips = {
+    sick: 'assets/leave-sick-th.mp3?v=lively-1',
+    personal: 'assets/leave-personal-th.mp3?v=lively-1'
+  };
+  const audio = new Audio();
   audio.preload = 'none';
-  let announced = new Set();
-  let starting = false;
+  let busy = false;
   let needsGesture = false;
+  const heard = new Set();
 
-  function unreadIds() {
-    return (window.GicNotifications?.items() || [])
-      .filter(item => !item.read && item.id)
-      .map(item => item.id);
+  function loadHeard(storage, name) {
+    try {
+      for (const id of JSON.parse(storage.getItem(name) || '[]')) heard.add(id);
+    } catch {}
   }
 
-  function announce(event) {
-    if (document.hidden || starting || !audio.paused || window.GicAccounts.current()?.id !== userId) return;
-    const gesture = event?.type === 'click' || event?.type === 'keydown';
-    if (needsGesture && !gesture) return;
-    const ids = unreadIds();
-    if (!ids.length) return;
-    try {
-      const saved = localStorage.getItem(key);
-      if (saved) announced = new Set(JSON.parse(saved));
-    } catch {}
-    if (ids.every(id => announced.has(id))) return;
+  function playClip(src) {
+    if (audio.getAttribute('src') !== src) audio.src = src;
+    return audio.play();
+  }
 
-    starting = true;
-    audio.play().then(() => {
-      needsGesture = false;
-      announced = new Set(ids);
-      try { localStorage.setItem(key, JSON.stringify(ids)); } catch {}
-    }).catch(error => {
+  async function playNext() {
+    if (document.hidden || !audio.paused || window.GicAccounts.current()?.id !== userId) return;
+    loadHeard(localStorage, key);
+    loadHeard(localStorage, leaveKey);
+    const unread = (window.GicNotifications?.items() || []).filter(item => !item.read && item.id);
+    const fresh = unread.filter(item => !heard.has(item.id));
+    if (!fresh.length) return;
+    const leave = fresh.find(item => item.type === 'employee-leave');
+    if (leave) {
+      if (window.GicAccounts.current()?.role !== 'Manager') return;
+      await playClip(leaveClips[leave.leaveType]);
+      heard.add(leave.id);
+      try {
+        localStorage.setItem(leaveKey, JSON.stringify(unread.filter(n => n.type === 'employee-leave' && heard.has(n.id)).map(n => n.id)));
+      } catch {}
+    } else {
+      await playClip(genericClip);
+      fresh.forEach(item => heard.add(item.id));
+      try { localStorage.setItem(key, JSON.stringify(unread.filter(n => n.type !== 'employee-leave').map(n => n.id))); } catch {}
+    }
+    return true;
+  }
+
+  async function announce(event) {
+    const gesture = event?.type === 'click' || event?.type === 'keydown';
+    if (busy || (needsGesture && !gesture)) return;
+    busy = true;
+    let played = false;
+    try {
+      played = navigator.locks
+        ? await navigator.locks.request(key, playNext)
+        : await playNext();
+      if (played) needsGesture = false;
+    } catch (error) {
       needsGesture = error.name === 'NotAllowedError';
-    }).finally(() => { starting = false; });
+    } finally { busy = false; }
+    if (played && audio.paused) queueMicrotask(announce);
   }
 
   window.addEventListener('gic-notifications-change', announce);
   document.addEventListener('visibilitychange', announce);
   audio.addEventListener('ended', announce);
-  // Call play directly from a gesture when the browser has blocked autoplay.
   document.addEventListener('click', announce, true);
   document.addEventListener('keydown', announce, true);
   announce();

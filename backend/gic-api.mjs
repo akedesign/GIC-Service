@@ -1,13 +1,14 @@
 import {resetJobs} from './reset-jobs.mjs';
 import {randomBytes, randomUUID, createHash, pbkdf2Sync, timingSafeEqual} from 'node:crypto';
 import {apply as updateCertificateCycles, notices as renewalNotices} from '../dist/renewal-model.mjs';
+import {assignIssuedNumbers} from './annual-documents.mjs';
 import {companySettings} from './company-settings.mjs';
 import {clientChanges} from '../dist/company-options.mjs';
 import {annualKpi, recordWithWork} from './annual-kpi.mjs';
 import {checkin} from './checkin.mjs';
 import {archiveDeparting, notificationHistory} from './notification-history.mjs';
 import {teamPresence} from './team-presence.mjs';
-import {changeLeave} from '../dist/leave-rules.mjs';
+import {changeLeave, canReadLeaveNote, leaveListEntry, leaveNotices} from '../dist/leave-rules.mjs';
 import {headObject as headR2Signed, getObject as getR2Signed, r2Config} from './r2.mjs';
 import {assignmentNotificationIds} from './assignment-notifications.mjs';
 import {createDb, parseJson, isoNow, isoOffset, isUniqueConstraintError} from './d1-db.mjs';
@@ -321,7 +322,16 @@ export async function handleGicApi(request, env) {
     if (action === 'leave') {
       const internal = user => ['Manager', 'Admin', 'Staff'].includes(user.role);
       if (!internal(who)) fail('สำหรับพนักงานภายในเท่านั้น', 403);
+      if (input.operation === 'detail') {
+        if (!P.can('teamPresence') || !canReadLeaveNote(who, input.userId)) fail('ไม่มีสิทธิ์ดูหมายเหตุการลา', 403);
+        const record = await db.first('SELECT payload FROM settings WHERE key = ?', ['leave:' + input.userId]);
+        const row = parseJson(record?.payload, []).find(item => item.id === input.id);
+        if (!row) fail('ไม่พบรายการลานี้ อาจถูกยกเลิกแล้ว', 404);
+        return jsonResponse({id: row.id, type: row.type, start: row.start, end: row.end, note: row.note || ''});
+      }
       if (input.operation === 'list') {
+        const notices = input.scope === 'notices';
+        if (notices) P.manager();
         const presence = input.scope === 'presence';
         if (presence && !P.can('teamPresence')) fail('ไม่มีสิทธิ์ดูสถานะทีม', 403);
         const team = presence || input.scope === 'team';
@@ -330,19 +340,15 @@ export async function handleGicApi(request, env) {
           `SELECT u.id, u.username, u.profile, s.payload FROM users u
            JOIN settings s ON s.key = 'leave:' || u.id
            WHERE (? = 1 OR u.id = ?) AND u.role IN ('Manager', 'Admin', 'Staff')`,
-          [team ? 1 : 0, who.id]
+          [team || notices ? 1 : 0, who.id]
         );
         return jsonResponse({
           rows: list.flatMap(u => {
             const prof = parseJson(u.profile, {});
             const items = parseJson(u.payload, []);
-            return items.map(({note, ...row}) => ({
-              ...row,
-              userId: u.id,
-              username: u.username,
-              auditName: prof?.auditName || '',
-              ...(team ? {} : {note})
-            }));
+            if (notices) return leaveNotices(items, u);
+            const scope = presence ? 'presence' : team ? 'team' : 'mine';
+            return items.map(row => leaveListEntry(row, {...u, auditName: prof?.auditName}, who, scope));
           })
         });
       }
@@ -569,6 +575,7 @@ export async function handleGicApi(request, env) {
             n.sender = ctx.GicSigningIdentity.name(who);
           }
         }
+        await assignIssuedNumbers(db, before, next, all, now);
         // Lifecycle events are produced on the server; client history cannot overwrite them.
         next.jobHistory = before?.jobHistory || [];
         next = ctx.GicJobHistory.capture(before || {}, next, who, now);
@@ -720,6 +727,11 @@ export async function handleGicApi(request, env) {
         if (!P.canRenewals()) fail('ไม่มีสิทธิ์ดูรอบตรวจ / ต่ออายุ', 403);
         const row = await db.first("SELECT payload FROM records WHERE kind = 'client' AND id = ?", [input.id.split(':')[1]]);
         allowed = row && renewalNotices([parseJson(row.payload, {})], new Date(), settings.find(s=>s.key==='renewal-alerts')?.payload, who.id).some(item => item.id === input.id);
+      } else if (typeof input.id === 'string' && input.id.startsWith('leave:')) {
+        P.manager();
+        const [, ownerId] = input.id.split(':');
+        const record = await db.first('SELECT payload FROM settings WHERE key = ?', ['leave:' + ownerId]);
+        allowed = leaveNotices(parseJson(record?.payload, []), {id: ownerId}).some(item => item.id === input.id);
       } else {
         allowed = (await notificationIds(db, visibleRecords, who)).has(input.id);
       }

@@ -72,7 +72,8 @@
   html[data-theme=gold] aside .nav-item:is(:hover,.active){color:#fff8df;background:#f2cc7c26}
   html[data-theme=gold] aside .nav-item.active{box-shadow:inset 3px 0 #f6d185}
   html[data-theme=gold] .app-shell>main>header.workspace-header {background:#fffaf0;border:1px solid #dccaa7;box-shadow:0 8px 24px #7653270c}
-  html[data-theme=gold] .workspace-heading #page-title {color:#855e22}
+  html[data-theme=gold] .workspace-heading #page-title,
+  html[data-theme=gold] .workspace-header .header-clock time {color:#855e22}
   html[data-theme=gold] :is(.header-actions,.header-search-field){background:#f0e5cf}
   html[data-theme=gold] .header-actions button {background:#fffbf0;color:#6a5028}
   html[data-theme=gold] #dashboard-content .welcome {background:linear-gradient(125deg,#ecd7ad,#f5e8cc);border-color:#d9c39a}

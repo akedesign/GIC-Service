@@ -12,8 +12,7 @@ function build(all,id,expected,data,now,actor){
  let number=old?.documentNumber;
  if(!number){
   const used=GicImpartialityRegister.issuedNumbers(all);
-  let yy=String((Number(data.date.slice(0,4))+543)%100).padStart(2,'0');
-  for(const value of used){const match=/^ส-(\d{2})-\d{5}$/.exec(value);if(match&&match[1]>yy)yy=match[1];}
+  const yy=GicImpartialityRegister.issueYear(now);
   number=GicImpartialityRegister.numberIssuer(used,yy)();
  }
  fields.declarant_documentNumber=number;for(const key of ['signedDate','witness1Date','witness2Date'])fields['declarant_'+key]=date;

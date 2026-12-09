@@ -1,5 +1,7 @@
 import {defaults,preferences,registers,validateNumber,formatted} from '../dist/company-options.mjs';
 
+import {annualKey,highestIssued} from './annual-documents.mjs';
+
 function reject(message,status=400){throw Object.assign(new Error(message),{status});}
 const tables={
   users:'SELECT id,username,role,profile,disabled,created_at FROM users',
@@ -24,7 +26,14 @@ async function registerState(db){
     numbers[kind]=counter;
     minimum[kind]=Math.max(1+(used[kind]||0),saved?.next===counter?saved.minimum:counter);
   }
-  return {numbers,minimum};
+  const key=annualKey(Date.now());
+  const documents=await db.all("SELECT payload FROM records WHERE kind='request' AND (json_type(payload,'$.impartialitySubmissions') IS NOT NULL OR json_type(payload,'$.impartialityDocuments') IS NOT NULL OR json_extract(payload,'$.kind')='impartiality-meeting')");
+  const high=highestIssued(documents.map(r=>JSON.parse(r.payload)),key);
+  const allocated=seq.find(r=>r.name===key)?.value||0;
+  const floor=JSON.parse(overrides.find(r=>r.key==='register-floor:'+key)?.payload||'null');
+  numbers[key]=Math.max(high,allocated)+1;
+  minimum[key]=Math.max(high+1,floor?.next===numbers[key]?floor.minimum:numbers[key]);
+  return {numbers,minimum,annualAllocated:allocated};
 }
 export async function companySettings(db,who,input,readFile){
   if(who.role!=='Manager')reject('เฉพาะ Manager เท่านั้น',403);
@@ -58,7 +67,7 @@ export async function companySettings(db,who,input,readFile){
       const state=await registerState(db);
       const pref=await db.first("SELECT payload,revision FROM settings WHERE key='renewal-alerts'");
       const latest=await db.all("SELECT event_type,MAX(occurred_at) AS at,payload FROM events WHERE entity_kind='company-setting' AND event_type IN ('backup.created','backup.tested') GROUP BY event_type");
-      return {...state,alerts:pref?JSON.parse(pref.payload):defaults,revision:pref?.revision||0,latest};
+      return {numbers:state.numbers,minimum:state.minimum,alerts:pref?JSON.parse(pref.payload):defaults,revision:pref?.revision||0,latest};
     }
     case 'backup.created':case 'backup.tested':{
       if(!Number.isFinite(Date.parse(input.snapshot))||!Number.isSafeInteger(input.files)||input.files<0||!Number.isSafeInteger(input.records)||input.records<0)reject('ข้อมูลสรุปสำเนาไม่ถูกต้อง');
@@ -78,10 +87,10 @@ export async function companySettings(db,who,input,readFile){
       try{validateNumber(input);}catch(e){reject(e.message);}
       // Do not recycle numbers allocated by another pending write or a deleted job.
       const state=await registerState(db),minimum=state.minimum[input.kind];
-      if(input.expected!==state.numbers[input.kind])reject('เลขทะเบียนเปลี่ยนไปแล้ว กรุณาเปิดใหม่',409);
+      if(!Object.hasOwn(state.numbers,input.kind)||input.expected!==state.numbers[input.kind])reject('เลขทะเบียนเปลี่ยนไปแล้ว กรุณาเปิดใหม่',409);
       if(input.next===input.expected||input.next<minimum)reject('เลขนี้ถูกใช้หรือถูกจัดสรรแล้ว กรุณาเลือกเลขใหม่');
       const [result]=await db.raw.batch([
-        stmt("INSERT INTO sequences(name,value) SELECT ?,? WHERE COALESCE((SELECT value FROM sequences WHERE name=?),0)=? ON CONFLICT(name) DO UPDATE SET value=excluded.value",input.kind,input.next-1,input.kind,input.expected-1),
+        stmt("INSERT INTO sequences(name,value) SELECT ?,? WHERE COALESCE((SELECT value FROM sequences WHERE name=?),0)=? ON CONFLICT(name) DO UPDATE SET value=excluded.value",input.kind,input.next-1,input.kind,input.kind.startsWith('impartiality:')?state.annualAllocated:input.expected-1),
         stmt("INSERT INTO settings(key,payload,revision) SELECT ?,?,1 WHERE changes()=1 ON CONFLICT(key) DO UPDATE SET payload=excluded.payload,revision=revision+1",'register-floor:'+input.kind,JSON.stringify({next:input.next,minimum})),
         log('sequence.updated',input.kind,{before:formatted(input.kind,input.expected),after:formatted(input.kind,input.next),reason:input.reason.trim()},true)
       ]);

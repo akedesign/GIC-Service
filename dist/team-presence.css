@@ -81,3 +81,14 @@ html[data-theme=dark] #team-presence .tp-counts strong {
 #team-presence .tp-counts>.tp-holiday-count[hidden]{display:none}
 #team-presence .holiday .tp-person img{border-color:#839ab1}
 html[data-theme=dark] #team-presence .tp-counts>.tp-holiday-count{background:#304254;--tp-status-fg:#dae8f7}
+
+.tp-person button.tp-leave-detail{border:0;font-family:inherit;cursor:pointer}
+.tp-leave-detail:is(:hover,:focus-visible){outline:2px solid currentColor;outline-offset:2px}
+.tp-leave-dialog{box-sizing:border-box;width:min(25rem,calc(100% - 2rem));max-height:85vh;overflow:auto;padding:1.35rem;border:1px solid #c8d3db;border-radius:18px;background:white;color:#203440;font:inherit;box-shadow:0 16px 48px #142d3a32}
+.tp-leave-dialog::backdrop{background:#14273566}
+.tp-leave-dialog header{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.tp-leave-dialog h3{margin:0}.tp-leave-dialog p{margin:.6rem 0;overflow-wrap:anywhere}
+.tp-leave-dialog header button{font:inherit;color:inherit;border:1px solid currentColor;background:transparent;border-radius:8px;padding:.3rem .75rem;cursor:pointer}
+.tp-leave-dialog strong{display:block;margin-top:1rem}.tp-leave-dialog .tp-leave-note{white-space:pre-wrap}
+html[data-theme=gold] .tp-leave-dialog{background:#fffbf2;color:#48351e;border-color:#dec798}
+html[data-theme=dark] .tp-leave-dialog{background:#202c37;color:#e9eff4;border-color:#546879}
