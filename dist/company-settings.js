@@ -29,6 +29,11 @@
   function checklist(text,checked){const input=node('input');input.type='checkbox';input.checked=checked;const label=node('label');label.className='cs-check';label.append(input,document.createTextNode(text));return {label,input};}
   function download(blob,name){const link=node('a');link.download=name;link.href=URL.createObjectURL(blob);document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),60000);}
   function renderBackup(status){
+    const storage=node('section');storage.className='cs-storage';storage.setAttribute('aria-label','พื้นที่จัดเก็บ');
+    body.append(storage);
+    import('./company-storage.mjs').then(({showStorage})=>{
+      if(storage.isConnected)showStorage(storage,()=>call('storage'),false);
+    }).catch(()=>{storage.textContent='โหลดการ์ดพื้นที่จัดเก็บไม่สำเร็จ';});
     body.append(node('p','ดาวน์โหลดทะเบียนลูกค้า คำขอ งานตรวจ การตั้งค่า ประวัติ และไฟล์เอกสารจากระบบบริษัทลงเครื่อง'));
     const last=type=>status.latest.find(e=>e.event_type===type);
     const info=node('dl');info.className='cs-summary';

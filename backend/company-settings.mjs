@@ -34,6 +34,14 @@ export async function companySettings(db,who,input,readFile){
     "INSERT INTO events(id,entity_kind,entity_id,event_type,actor_id,occurred_at,payload) SELECT ?, 'company-setting', ?, ?, ?, ?, ?"+(onlyOnChange?' WHERE changes()=1':''),
     crypto.randomUUID(),ref,kind,who.id,at,JSON.stringify(detail));
   switch(input.operation){
+    case 'storage':{
+      const result=await db.raw.prepare(
+        'SELECT COUNT(*) AS fileCount, COALESCE(SUM(size),0) AS fileBytes FROM files WHERE verified=1'
+      ).all();
+      const databaseBytes=result.meta?.size_after;
+      if(!Number.isSafeInteger(databaseBytes)||databaseBytes<=0)reject('อ่านขนาดฐานข้อมูลไม่สำเร็จ',503);
+      return {databaseBytes,...result.results[0],at};
+    }
     case 'snapshot':{
       const results=await db.raw.batch(Object.values(tables).map(sql=>db.raw.prepare(sql)));
       const data=Object.fromEntries(Object.keys(tables).map((key,i)=>[key,results[i].results]));

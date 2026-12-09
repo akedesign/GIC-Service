@@ -607,14 +607,13 @@ html[data-theme="dark"] body .job-counter-card{background:#1c2834!important;bord
 #audit-content .audit-request-picker-field{width:50%;min-width:0}
 @media(max-width:650px){#audit-content .audit-request-picker-field{width:100%}}
 
-/* Compact user creation: credentials first, contact and role second. */
-#create-user-form .user-profile-layout>.client-fields{grid-template-columns:repeat(6,minmax(0,1fr));gap:20px;align-content:start}
-#create-user-form .user-profile-layout>.client-fields>div{grid-column:span 2;min-width:0}
-#create-user-form .user-profile-layout>.client-fields>div:nth-child(-n+2){grid-column:span 3}
+/* Add User pairs credentials and contact fields above the access role. */
+#create-user-form .user-profile-layout>.client-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-content:start}
+#create-user-form .user-profile-layout>.client-fields>div{min-width:0}
+#create-user-form .user-role-field{grid-column:1 / -1}
 #create-user-form .user-profile-layout>.client-fields input{min-width:0;width:100%;box-sizing:border-box}
 @media(max-width:700px){
 #create-user-form .user-profile-layout>.client-fields{grid-template-columns:minmax(0,1fr)}
-#create-user-form .user-profile-layout>.client-fields>div,#create-user-form .user-profile-layout>.client-fields>div:nth-child(-n+2){grid-column:auto}
 }
 
 .nc-follow-up-panel{padding:28px;box-sizing:border-box}
