@@ -1,0 +1,56 @@
+/* A recessed surround and charcoal face, shared by all dismiss controls.
+   The layer gives the component priority over legacy per-dialog button themes. */
+@layer gic-close {
+  button[data-ui-close] {
+    --close-well: #f0efed;
+    --close-face: #454442;
+    --close-edge: #363533;
+    --close-light: rgba(255,255,255,.88);
+    --close-shade: rgba(76,69,60,.14);
+    appearance: none !important;
+    box-sizing: border-box !important;
+    width: 44px !important;
+    min-width: 44px !important;
+    max-width: 44px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    max-height: 44px !important;
+    flex: 0 0 auto !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 50% !important;
+    font-size: 0 !important;
+    line-height: 0 !important;
+    color: transparent !important;
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m4.5 4.5 11 11m0-11-11 11' fill='none' stroke='%23fff' stroke-width='2.8' stroke-linecap='round'/%3E%3C/svg%3E") center / 18px 18px no-repeat,
+      radial-gradient(circle at center, var(--close-face) 13.7px, var(--close-edge) 14.5px, transparent 15.3px),
+      radial-gradient(circle at 50% 55%, rgba(0,0,0,.24) 13px, transparent 18px),
+      var(--close-well) !important;
+    box-shadow: inset 1px 2px 4px var(--close-shade), inset -2px -2px 4px var(--close-light) !important;
+    cursor: pointer;
+    vertical-align: middle;
+  }
+  /* The button retains its existing accessible name, element and handlers. */
+  button[data-ui-close] > svg { display: none !important; }
+  html[data-theme="dark"] button[data-ui-close] {
+    --close-well: #2f383f;
+    --close-face: #494c4e;
+    --close-edge: #686c6e;
+    --close-light: rgba(255,255,255,.1);
+    --close-shade: rgba(0,0,0,.45);
+  }
+  @media (hover: hover) {
+    button[data-ui-close]:enabled:hover { --close-face: #292a2b; }
+  }
+  button[data-ui-close]:enabled:active { --close-face: #202123; }
+  button[data-ui-close]:focus-visible {
+    outline: 2px solid var(--text,#385574) !important;
+    outline-offset: 2px !important;
+  }
+  @media (forced-colors: active) {
+    button[data-ui-close] { forced-color-adjust: none; background: ButtonFace !important; border: 1px solid ButtonText !important; box-shadow: none !important; }
+    button[data-ui-close]::after { content: '×'; color: ButtonText; font: 24px/1 sans-serif; }
+    button[data-ui-close]:focus-visible { outline-color: Highlight !important; }
+  }
+}

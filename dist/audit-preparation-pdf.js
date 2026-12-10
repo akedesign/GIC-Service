@@ -18,6 +18,7 @@
   const send=document.createElement('button');
   send.type='button';
   send.dataset.acSend='';
+  send.dataset.gicAction='';
   send.textContent=editable?'ส่งตรวจ':'ส่งตรวจแล้ว';
   const permitted=()=>!window.GicPermissions||GicPermissions.can('pack','edit',record,job);
   state.refresh=()=>{

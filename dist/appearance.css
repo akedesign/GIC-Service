@@ -88,7 +88,14 @@
   html[data-theme=gold] :is(.table-scroll,.jp-scroll,.permission-scroll,.tp-scroll,.user-list-scroll,.kpi-scroll,.today-table-scroll) thead th {background:#614b2c;color:#fff0c9;border-color:#826b49}
   html[data-theme=gold] .app-shell .theme-control .appearance-open{border-color:#b49660}
   html[data-theme=gold] .annual-kpi {--surface:#fffaf0;--ink:#3f3426;--line:#dfcda9;--wash:#f5ecda}
-  html[data-glass-sidebar] body .app-shell>aside {background:linear-gradient(150deg,#243748e8,#263748cf)!important;backdrop-filter:blur(14px)}
+  html[data-theme=light] { --light-sidebar-fill: #1e2e3a; }
+  html[data-theme=light][data-glass-sidebar] { --light-sidebar-fill: linear-gradient(150deg,#243748e8,#263748cf); }
+  html[data-theme=light] .app-shell>aside,
+  html[data-theme=light] #clients-content .client-summary { background: var(--light-sidebar-fill); }
+  html[data-theme=light] #clients-content .client-summary {
+    border-radius: calc(var(--workspace-panel-radius) - 4px);
+  }
+  html[data-glass-sidebar] body .app-shell>aside {backdrop-filter:blur(14px)}
   html[data-glass-sidebar][data-theme=dark] body .app-shell>aside{background:linear-gradient(150deg,#101a25d9,#243344bf)!important}
   html[data-glass-sidebar][data-theme=gold] body .app-shell>aside{background:linear-gradient(150deg,#71532ad9,#534028d9)!important}
   @media(max-width:400px){.look-options{gap:8px}.look-label{font-size:12px}#appearance-dialog{padding:19px}.look-label i{font-size:11px}}

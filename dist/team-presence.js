@@ -74,7 +74,7 @@
     if(!button.isConnected||current()?.id!==actor.id||!access()||!canReadNote(current(),person.id))return;
     const dialog=el('dialog',null,'tp-leave-dialog'),title=el('h3','รายละเอียดการลา');
     title.id='tp-leave-dialog-title';dialog.setAttribute('aria-labelledby',title.id);
-    const close=el('button','ปิด');close.type='button';close.onclick=()=>dialog.close();
+    const close=el('button','ปิด');close.type='button';close.dataset.uiClose='';close.onclick=()=>dialog.close();
     const header=el('header');header.append(title,close);
     const employee=el('p',displayName(person)+(person.auditName?' ('+person.auditName+')':''));
     const period=el('p',GicLeave.types[detail.type]+' · '+dateFormat.format(new Date(detail.start+'T00:00:00Z'))+

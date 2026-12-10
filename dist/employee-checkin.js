@@ -15,7 +15,7 @@
   dialog.id='ci-dialog';
   dialog.setAttribute('aria-labelledby','ci-title');
   dialog.innerHTML=`<form id="ci-form">
-    <header><div><h2 id="ci-title">เช็กอินวันนี้</h2><span id="ci-date"></span></div><button type="button" id="ci-close" aria-label="ปิด">×</button></header>
+    <header><div><h2 id="ci-title">เช็กอินวันนี้</h2><span id="ci-date"></span></div><button data-ui-close type="button" id="ci-close" aria-label="ปิด">×</button></header>
     <img class="ci-panorama" src="assets/checkin-office.webp" width="489" height="158" alt="">
     <p id="ci-message" role="status"></p>
     <fieldset hidden id="ci-fields"><legend>วันนี้ทำงานที่ไหน</legend>

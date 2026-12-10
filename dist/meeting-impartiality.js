@@ -28,7 +28,7 @@ function viewIssued(record){
  const dialog=document.createElement('dialog');
  dialog.className='meeting-impartiality-dialog';
  dialog.setAttribute('aria-label','หนังสือ '+record.documentNumber);
- dialog.innerHTML='<div class="meeting-controls"><h2></h2><button type="button" data-close>ปิด</button><div class="declaration-activity-controls"><strong data-kind></strong><span data-detail></span></div></div><div data-form></div>';
+ dialog.innerHTML='<div class="meeting-controls"><h2></h2><button data-ui-close type="button" data-close>ปิด</button><div class="declaration-activity-controls"><strong data-kind></strong><span data-detail></span></div></div><div data-form></div>';
  dialog.querySelector('h2').textContent='หนังสือ '+record.documentNumber;
  dialog.querySelector('[data-kind]').textContent=label;
  const date=row.date||(record.date?thaiDate(record.date):'');
@@ -48,7 +48,7 @@ function open(record){
  if(!window.GicAuditImpartiality.canLeave())return;window.GicPermissions?.assert('impartiality','edit');let saved=null;
  const dialog=document.createElement('dialog');dialog.className='meeting-impartiality-dialog';dialog.setAttribute('aria-label','หนังสือแสดงความไม่มีส่วนได้ส่วนเสีย');
  dialog.innerHTML=`<div class="meeting-controls">
-  <h2>หนังสือแสดงความไม่มีส่วนได้ส่วนเสีย</h2><button type="button" data-close>ปิด</button>
+  <h2>หนังสือแสดงความไม่มีส่วนได้ส่วนเสีย</h2><button data-ui-close type="button" data-close>ปิด</button>
   <div class="declaration-activity-controls">
    <div class="declaration-activities" role="group" aria-label="ประเภทกิจกรรม">
     ${Object.entries(activities).map(([key,label])=>`<button type="button" data-activity="${key}">${label}</button>`).join('')}

@@ -23,14 +23,36 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#1e2e3a">
 <link rel="stylesheet" href="fonts.css?v=310"><link rel="stylesheet" href="theme.css?v=177"><script src="theme.js?v=503"></script><link rel="stylesheet" href="dark-components.css?v=181"><style>
-/* Primary entry action — navy and gold, with a clear centered label. */
-#login-form .login{height:60px;border:1px solid #c5a052;border-radius:14px;background:linear-gradient(135deg,#294453,#192d39);color:#f5d786;font-size:18px;font-weight:600;letter-spacing:1.8px;line-height:1;box-shadow:0 7px 16px #1c32431a,inset 0 1px 0 #ffffff12;transition:background .18s,box-shadow .18s,transform .18s}
-#login-form .login:hover:not(:disabled){background:linear-gradient(135deg,#345464,#223d4c);box-shadow:0 10px 22px #1c324326;transform:translateY(-1px)}
-#login-form .login:active:not(:disabled){transform:translateY(0);box-shadow:0 3px 8px #1c32431a}
-#login-form .login:focus-visible{outline:3px solid #d8b45d;outline-offset:4px}
-#login-form .login:disabled{opacity:.65;box-shadow:none;transform:none}
-html[data-theme="dark"] main[aria-label="GIC Service login"] #login-form .login{background:linear-gradient(135deg,#294453,#192d39)!important;color:#f5d786!important;border-color:#c5a052!important}
-html[data-theme="dark"] main[aria-label="GIC Service login"] #login-form .login:hover:not(:disabled){background:linear-gradient(135deg,#345464,#223d4c)!important}
+/* GIC primary button treatment: rounded inset face, outer rim and trailing arrow. */
+#login-form .login {
+  --login-fill: linear-gradient(180deg, #294453, #192d39);
+  --login-rim: 0 0 0 3px rgb(197 160 82 / .23);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .65em;
+  height: 60px;
+  border: 1px solid #c5a052;
+  border-radius: 20px;
+  background: var(--login-fill);
+  color: #f5d786;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 1.8px;
+  line-height: 1;
+  box-shadow: inset 0 1.5px 1px rgb(255 255 255 / .32), inset 0 -1.5px 1px rgb(0 0 0 / .13),
+              var(--login-rim), 0 3px 5px rgb(28 38 45 / .13);
+}
+#login-form .login svg { width: 1.05em; height: 1.05em; flex: none; color: inherit !important; }
+#login-form .login:hover:not(:disabled) { --login-fill: linear-gradient(180deg, #345464, #223d4c); }
+#login-form .login:active:not(:disabled) { box-shadow: inset 0 2px 3px rgb(0 0 0 / .2), var(--login-rim); }
+#login-form .login:focus-visible { outline: 3px solid #d8b45d; outline-offset: 4px; }
+#login-form .login:disabled { opacity: .65; box-shadow: none; cursor: wait; }
+html[data-theme="dark"] main[aria-label="GIC Service login"] #login-form .login {
+  background: var(--login-fill) !important;
+  color: #f5d786 !important;
+  border-color: #c5a052 !important;
+}
 /* Match the illustration's 24px corners on the dark login form. */
 html[data-theme="dark"] main[aria-label="GIC Service login"] > .form-side{border-radius:24px 0 0 24px}
 html[data-theme="dark"] main[aria-label="GIC Service login"] > .visual{border-radius:0 24px 24px 0}
@@ -44,7 +66,7 @@ html[data-theme="dark"] main[aria-label="GIC Service login"] > .visual{border-ra
 <form id="login-form">
 <label for="username">Username</label><div class="field"><svg class="ui-icon" data-icon="user-round" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><input id="username" name="username" autocomplete="username" placeholder="Enter your username" required autocapitalize="none" spellcheck="false" aria-describedby="message"></div>
 <label for="password">Password</label><div class="field"><svg class="ui-icon" data-icon="lock-keyhole" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0v4M12 14v3"/></svg><input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required aria-describedby="message"><button class="eye" id="toggle-password" type="button" aria-label="Show password" aria-pressed="false"><svg class="ui-icon" data-icon="eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path id="eye-slash" d="m3 3 18 18" hidden/></svg></button></div>
-<p class="message" id="message" role="alert"></p><button type="submit" class="login">LOGIN</button>
+<p class="message" id="message" role="alert"></p><button type="submit" class="login">LOGIN<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></button>
 </form></div>
 <div class="success" id="success-view" hidden tabindex="-1"><div class="success-icon" aria-hidden="true">✓</div><p class="eyebrow">GIC SERVICE</p><h1>Welcome, admin.</h1><p class="subtitle" role="status">You have logged in successfully.</p><button class="login" type="button" id="logout">Back to login</button></div>
 </div><footer class="footer"><span>© 2026 GIC Service</span><span>All rights reserved.</span></footer>

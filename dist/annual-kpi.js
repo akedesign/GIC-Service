@@ -29,7 +29,7 @@
   for(const event of ['storage','gic-account-ready','gic-permissions-change','focus'])window.addEventListener(event,sync);
   sync();
   const template=`
-    <header class="kpi-head"><div><h2 id="kpi-title">ผลงานทีมประจำปี</h2><p>ผลจากงานที่รับผิดชอบและประวัติการทวนเอกสาร</p></div><button type="button" data-close aria-label="ปิดหน้า KPI">ปิด</button></header>
+    <header class="kpi-head"><div><h2 id="kpi-title">ผลงานทีมประจำปี</h2><p>ผลจากงานที่รับผิดชอบและประวัติการทวนเอกสาร</p></div><button data-ui-close type="button" data-close aria-label="ปิดหน้า KPI">ปิด</button></header>
     <div class="kpi-filters"><label>ปีประเมิน <select data-year></select></label><label class="kpi-person-filter">พนักงาน <select data-person></select></label><button type="button" data-plan>กำหนดแผนงาน</button></div>
     <p data-message role="status"></p>
     <form data-form hidden><h3>กำหนดผู้รับผิดชอบและวันส่ง</h3><label>งานตรวจ <select name="job" required></select></label><label>ขั้นตอน <select name="phase" required></select></label><label>ผู้รับผิดชอบ <select name="employee" required></select></label><div class="kpi-plan-actions"><label>กำหนดส่ง <input name="due" type="date" data-calendar-picker aria-label="กำหนดส่ง" required></label><button type="submit">บันทึกแผน</button></div></form>

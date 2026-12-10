@@ -1,36 +1,23 @@
 #job-progress-content{--jp-panel:#fff;--jp-border:#dbe3e9;--jp-muted:#6c7c88;--jp-green:#148244;--jp-red:#b73343;--jp-gold:#a77b17;color:var(--text,#1d303d)}
-.jp-heading{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:24px}.jp-heading h2{font-size:28px;margin:6px 0}.jp-heading p{color:var(--jp-muted)}.jp-summary{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}.jp-summary>div{background:var(--jp-panel);border:1px solid var(--jp-border);border-top:3px solid #c69b36;border-radius:14px;padding:20px}.jp-summary strong{display:block;font-size:32px;margin-top:8px}.jp-filters{display:flex;align-items:end;gap:16px;flex-wrap:wrap;margin:20px 0}.jp-filters>:is(label,.jp-select-field){display:flex;flex-direction:column;gap:8px;flex:1;min-width:180px;font-size:14px}.jp-filters input,.jp-filters select{width:100%;min-height:46px}.jp-filters .jp-check{flex-direction:row;align-items:center;min-height:46px}.jp-check input{width:18px;min-height:18px}.jp-stages{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;border-block:1px solid var(--jp-border);padding:16px 0}.jp-scroll{overflow-x:auto;border:1px solid var(--jp-border);border-radius:12px;background:var(--jp-panel)}.jp-table{width:100%;min-width:1180px;border-collapse:collapse;table-layout:auto}.jp-table th{background:#1d303d;color:#f5d280;padding:16px;text-align:left;font-size:14px}.jp-table td{padding:18px 16px;border-bottom:1px solid var(--jp-border);font-size:14px;vertical-align:middle}.jp-table td:first-child{min-width:200px}.jp-table small{color:var(--jp-muted);display:block;margin-top:4px}.jp-number{font-weight:700!important;border:0!important;background:transparent!important;padding:0!important;color:inherit!important;font-size:17px!important;margin-bottom:6px}.jp-progress{display:flex;align-items:center;min-width:310px}.jp-progress span{position:relative;flex-shrink:0;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:1px solid #c9d1d8;background:#e9edf0;color:#65727d;font-weight:700}.jp-progress span+span{margin-left:14px}.jp-progress span+span:before{content:'';position:absolute;width:15px;height:2px;left:-16px;background:#c9d1d8}.jp-progress .done{background:#148244;color:white;border-color:#148244}.jp-progress .done:before{background:#148244}.jp-progress .current{background:#fff6d9;color:#805b0b;border:3px solid #c69b36}.jp-progress .current.rejected{background:#b73343;color:white;border-color:#b73343}.jp-table tr[data-tone=rejected],.jp-table tr[data-tone=attention]{background:#fff1f2}.jp-badge{display:inline-block;border-radius:20px;padding:6px 12px;background:#fff3d3;color:#775512;font-weight:600}.jp-badge.rejected,.jp-badge.attention{background:#fbd8de;color:#922237}.jp-detail{display:flex;align-items:center;justify-content:space-between;gap:24px;margin-top:20px;padding:24px;background:var(--jp-panel);border:1px solid var(--jp-border);border-left:4px solid #c69b36;border-radius:12px}.jp-detail[hidden]{display:none}.jp-reason{white-space:pre-wrap}.jp-legend{padding:24px 0 8px;color:var(--jp-green);font-size:14px}.jp-legend span{color:var(--jp-gold)}.jp-legend b{color:var(--jp-red)}.jp-note{font-size:13px;color:var(--jp-muted)}
+.jp-heading{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:24px}.jp-heading h2{font-size:28px;margin:6px 0}.jp-heading p{color:var(--jp-muted)}.jp-summary{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}.jp-summary>div{background:var(--jp-panel);border:1px solid var(--jp-border);border-top:3px solid #c69b36;border-radius:14px;padding:20px}.jp-summary strong{display:block;font-size:32px;margin-top:8px}.jp-filters{display:flex;align-items:end;gap:16px;flex-wrap:wrap;margin:20px 0}.jp-filters>:is(label,.jp-select-field){display:flex;flex-direction:column;gap:8px;flex:1;min-width:180px;font-size:14px}.jp-filters input,.jp-filters select{width:100%;min-height:46px}.jp-filters .jp-check{flex-direction:row;align-items:center;min-height:46px}.jp-check input{width:18px;min-height:18px}.jp-stages{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;border-block:1px solid var(--jp-border);padding:16px 0}.jp-scroll{overflow-x:auto;border:1px solid var(--jp-border);border-radius:12px;background:var(--jp-panel)}.jp-table{width:100%;min-width:1180px;border-collapse:collapse;table-layout:auto}.jp-table th{background:#1d303d;color:#f5d280;padding:16px;text-align:left;font-size:14px}.jp-table td{padding:18px 16px;border-bottom:1px solid var(--jp-border);font-size:14px;vertical-align:middle}.jp-table td:first-child{min-width:200px}.jp-table small{color:var(--jp-muted);display:block;margin-top:4px}.jp-number{font-weight:700!important;border:0!important;background:transparent!important;padding:0!important;color:inherit!important;font-size:17px!important;margin-bottom:6px}.jp-table tr[data-tone=rejected],.jp-table tr[data-tone=attention]{background:#fff1f2}.jp-badge{display:inline-block;border-radius:20px;padding:6px 12px;background:#fff3d3;color:#775512;font-weight:600}.jp-badge.rejected,.jp-badge.attention{background:#fbd8de;color:#922237}.jp-detail{display:flex;align-items:center;justify-content:space-between;gap:24px;margin-top:20px;padding:24px;background:var(--jp-panel);border:1px solid var(--jp-border);border-left:4px solid #c69b36;border-radius:12px}.jp-detail[hidden]{display:none}.jp-reason{white-space:pre-wrap}.jp-legend{padding:24px 0 8px;color:var(--jp-green);font-size:14px}.jp-legend span{color:var(--jp-gold)}.jp-legend b{color:var(--jp-red)}.jp-note{font-size:13px;color:var(--jp-muted)}
 [data-theme=dark] #job-progress-content{--jp-panel:#1b2a36;--jp-border:#405465;--jp-muted:#aab9c6;color:#edf3f8}[data-theme=dark] .jp-table tr[data-tone=rejected],[data-theme=dark] .jp-table tr[data-tone=attention]{background:#483039}[data-theme=dark] .jp-badge{background:#544522;color:#ffe19a}[data-theme=dark] .jp-badge.rejected,[data-theme=dark] .jp-badge.attention{background:#633c44;color:#ffcad1}
 @media(max-width:760px){.jp-summary{grid-template-columns:repeat(2,1fr)}.jp-heading{align-items:start}.jp-heading h2{font-size:23px}.jp-detail{align-items:stretch;flex-direction:column}.jp-summary>div{padding:14px}}
 
 /* Summary cards follow the Client Register visual style. */
 .jp-summary{grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;margin-bottom:28px}
-.jp-summary>.jp-summary-card{position:relative;isolation:isolate;overflow:hidden;min-height:134px;padding:16px 30px;border:1px solid var(--jp-border);border-radius:24px;background:var(--jp-panel);box-shadow:0 3px 6px #1d303d04,0 12px 24px #1d303d03}
+.jp-summary>.jp-summary-card{display:grid;grid-template-columns:minmax(0,1fr) min(38%,130px);grid-template-rows:auto auto;align-content:center;column-gap:8px;position:relative;isolation:isolate;overflow:hidden;min-height:134px;padding:16px 30px;border:1px solid var(--jp-border);border-radius:24px;background:var(--jp-panel);box-shadow:0 3px 6px #1d303d04,0 12px 24px #1d303d03}
 .jp-summary-card>span{position:relative;z-index:1;display:block;font-size:16px;font-weight:600;line-height:1.5}
-.jp-summary .jp-summary-count{position:relative;z-index:1;display:flex;align-items:baseline;gap:10px;margin-top:12px;max-width:calc(100% - 92px)}
+.jp-summary .jp-summary-count{position:relative;z-index:1;display:flex;align-items:baseline;gap:10px;margin-top:12px}
 .jp-summary-count strong{font-size:50px;line-height:1.1;letter-spacing:-1.5px;margin:0;overflow-wrap:anywhere}
 .jp-summary-count small{font-size:15px;color:var(--jp-muted)}
-.jp-summary-art{position:absolute;z-index:0;width:108px;height:101px;right:12px;bottom:6px;fill:none;stroke:#a3a6a8;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
-[data-theme=dark] .jp-summary-art{stroke:#80909d}
+.jp-summary-art{grid-column:2;grid-row:1 / 3;align-self:center;justify-self:end;display:block;width:100%;height:auto;max-height:105px;object-fit:contain;filter:drop-shadow(0 2px 2px #172a3b21);pointer-events:none}
 @media(min-width:761px) and (max-width:1250px){.jp-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:760px){.jp-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.jp-summary>.jp-summary-card{min-height:118px;padding:12px 20px;border-radius:20px}.jp-summary-count strong{font-size:40px}.jp-summary .jp-summary-count{max-width:calc(100% - 64px);gap:6px}.jp-summary-art{width:78px;height:73px;right:6px}.jp-summary-card>span{font-size:15px}}
-@media(max-width:420px){.jp-summary{grid-template-columns:1fr}.jp-summary-art{width:94px;height:88px;right:16px}.jp-summary>.jp-summary-card{min-height:115px}.jp-summary .jp-summary-count{max-width:calc(100% - 110px)}}
+@media(max-width:760px){.jp-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.jp-summary>.jp-summary-card{min-height:118px;padding:12px 20px;border-radius:20px}.jp-summary-count strong{font-size:40px}.jp-summary .jp-summary-count{gap:6px}.jp-summary-art{max-height:80px}.jp-summary-card>span{font-size:15px}}
+@media(max-width:420px){.jp-summary{grid-template-columns:1fr}.jp-summary-art{max-height:92px}.jp-summary>.jp-summary-card{min-height:115px}}
 
 /* Distinct stage icons remain visible in every status. */
-.jp-progress{min-width:420px;isolation:isolate;padding:8px 4px}
-.jp-progress span{width:38px;height:38px;border-width:1px;box-sizing:border-box;background:#edf0f3;color:#7a8792}
-.jp-progress span+span{margin-left:16px}
-.jp-progress span+span:before{width:18px;left:-18px;height:3px;z-index:-1}
-.jp-progress svg,.jp-stages svg{width:22px;height:22px;fill:currentColor;stroke:none;display:block}
-.jp-progress .done{background:#148244;border-color:#148244;color:#fff}
-.jp-progress .current{border:2px solid #c69b36;color:#a77b17;background:#fff8e5;box-shadow:0 0 0 4px #c69b361c}
-.jp-progress .current:before{background:#148244}
-.jp-progress .current.rejected{background:#b73343;color:white;border-color:#b73343;box-shadow:0 0 0 4px #b733431c}
+.jp-stages svg{width:22px;height:22px;fill:currentColor;stroke:none;display:block}
 .jp-stages>span{display:inline-flex;gap:8px;align-items:center}.jp-stages svg{color:var(--jp-muted);flex-shrink:0}
-[data-theme=dark] .jp-progress span{background:#354555;border-color:#526373;color:#afbac5}
-[data-theme=dark] .jp-progress .done{background:#16844d;border-color:#16844d;color:#fff}
-[data-theme=dark] .jp-progress .current{background:#4e421f;border-color:#e1bb63;color:#ffe3a0}
-[data-theme=dark] .jp-progress .current.rejected{background:#b73343;border-color:#ed94a0;color:#fff}
 
 /* Use the application's shared rounded dropdown controls. */
 .jp-filters>:is(label,.jp-select-field){font-size:16px;font-weight:600;min-width:0}
@@ -76,9 +63,7 @@
   color:var(--jp-badge-ink)!important;
   --jp-icon-cutout:var(--jp-badge-surface);
  }
- html[data-theme=dark] #job-progress-content .jp-badge *,
- html[data-theme=dark] #job-progress-content .jp-progress .current svg,
- html[data-theme=dark] #job-progress-content .jp-progress .current svg * {
+ html[data-theme=dark] #job-progress-content .jp-badge * {
   color:inherit!important;
  }
  [data-theme=dark] .jp-status-pending{--jp-badge-surface:#ffdc89;--jp-badge-ink:#422e09}
@@ -104,16 +89,79 @@
 [data-theme=dark] .jp-table .jp-details-button:hover:not(:disabled){background:#3d463d;border-color:#c49b42}
 @media(prefers-reduced-motion:reduce){.jp-table .jp-details-button{transition:none}}
 
-/* Progress discs use the same symbols as the stage legend. */
-.jp-progress span{background:linear-gradient(150deg,#fff,#e7eef5);border-color:#ced9e3;color:#74889b;box-shadow:inset 0 1px 0 #fff,0 2px 3px #2034400b}
-.jp-progress svg{width:26px;height:26px}
-.jp-progress .done{background:linear-gradient(145deg,#2aa768,#11814a);border-color:#16864f;color:#fff;box-shadow:inset 0 1px 1px #ffffff55,0 2px 4px #1375421c}
-.jp-progress .current{background:linear-gradient(145deg,#fffdf5,#ffedba);color:#a4710c;border-color:#d4a538;box-shadow:0 0 0 4px #d4a53818,inset 0 1px 1px #fff,0 2px 4px #aa791a16}
-.jp-progress .current.rejected{background:linear-gradient(145deg,#e5677d,#c63c57);border-color:#c6445d;color:#fff;box-shadow:0 0 0 4px #d64a621b,inset 0 1px 1px #ffffff55}
-[data-theme=dark] .jp-progress span{background:linear-gradient(145deg,#3e5265,#2a3e50);border-color:#597086;color:#c6d6e4;box-shadow:inset 0 1px 1px #ffffff15}
-[data-theme=dark] .jp-progress .done{background:linear-gradient(145deg,#2b9f68,#167a49);color:#fff;border-color:#36a572}
-html[data-theme=dark] #job-progress-content .jp-progress .current{background:linear-gradient(145deg,#ffedb8,#e7bc5b);color:#493208!important;border-color:#edc76c}
-html[data-theme=dark] #job-progress-content .jp-progress .current.rejected{background:linear-gradient(145deg,#a33a51,#842d42);color:#fff!important;border-color:#e87f92}
+/* The tracker occupies only the progress cell; each step keeps its native tooltip. */
+.jp-progress {
+  --rail: #cbd1d7;
+  --rim: #fff;
+  --shell: linear-gradient(#fcfcfd, #f1f2f4);
+  display: flex;
+  position: relative;
+  isolation: isolate;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--rim);
+  border-radius: 999px;
+  background: var(--shell);
+  box-shadow: inset 0 0 0 1px #d9dce155, 0 2px 5px #1d303d14;
+}
+.jp-progress::before {
+  content: "";
+  position: absolute;
+  inset-inline: 28px;
+  top: 50%;
+  height: 3px;
+  transform: translateY(-50%);
+  background: var(--rail);
+  z-index: -1;
+}
+.jp-progress > span {
+  --disc-top: #f5f7fa;
+  --disc-bottom: #e0e6ec;
+  --edge: #ccd5dc;
+  --ink: #607486;
+  display: grid;
+  place-items: center;
+  flex: 0 0 38px;
+  height: 38px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 1px solid var(--edge);
+  background: linear-gradient(160deg, var(--disc-top) 12%, var(--disc-bottom));
+  box-shadow: 0 0 0 1.5px var(--rim), inset 0 1px 2px #ffffff80, inset 0 -2px 3px #273d5010, 0 2px 3px #263b4a20;
+}
+.jp-progress > .done, .jp-progress > .current.completed {
+  --disc-top: #e5faee;
+  --disc-bottom: #b5e5ca;
+  --edge: #a6d6b9;
+  --ink: #176e41;
+}
+.jp-progress > .current {
+  --disc-top: #fff3e4;
+  --disc-bottom: #ffdbb4;
+  --edge: #ed9d4c;
+  --ink: #b95308;
+}
+.jp-progress > .current.rejected {
+  --disc-top: #ffe9ed;
+  --disc-bottom: #f7c1cb;
+  --edge: #ce6079;
+  --ink: #aa234a;
+}
+#job-progress-content .jp-progress svg {
+  display: block;
+  width: 23px;
+  height: 23px;
+  fill: var(--ink);
+  color: var(--ink) !important;
+}
+[data-theme=dark] .jp-progress {
+  --shell: linear-gradient(#32414e, #273541);
+  --rim: #43515d;
+  --rail: #637482;
+}
 
 /* Pagination follows the existing filters; summary cards keep their full counts. */
 .jp-pagination{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:20px;padding-top:18px;border-top:1px solid #dce3e8;color:#748593;font-size:14px}

@@ -38,8 +38,19 @@ function bindJobLink(button,row){
   window.auditPackEntry=entry;await window.openAuditPack(row.record.id,row.slot,row.tab);
  }catch(error){$('jp-message').textContent='เปิดงานไม่สำเร็จ: '+error.message;}};
 }
-const summaryIcons=[`<rect x="30" y="30" width="85" height="105" rx="12"/><path d="M48 57h48M48 77h48M48 97h26"/><path d="M44 17h65a12 12 0 0 1 12 12v83"/><circle cx="112" cy="111" r="24" fill="#bf9743" stroke="white"/><path d="M101 111l8 8 14-16" stroke="white"/>`, `<circle cx="79" cy="80" r="48"/><path d="M79 47v34l22 14" stroke="#bf9743"/><path d="M116 27l15 4-3-16M129 30a62 62 0 0 0-87-2" stroke="#bf9743"/><path d="M43 132l-15-4 3 16M29 129a62 62 0 0 0 87 2"/>`, `<rect x="32" y="24" width="83" height="112" rx="12"/><path d="M52 47h43M52 66h31M52 85h20"/><circle cx="113" cy="109" r="27" fill="#ec8175" stroke="white"/><path d="M113 94v18M113 123v1" stroke="white" stroke-width="6"/>`, `<rect x="25" y="26" width="106" height="86" rx="12"/><path d="M45 47h64M45 64h42"/><circle cx="96" cy="96" r="23" fill="#bf9743" stroke="white"/><path d="m83 115-5 28 18-9 18 9-5-28" stroke="#bf9743"/><path d="m86 96 7 7 13-15" stroke="white"/>`];
-function summaryCard(label,value,index){const card=el('div',undefined,'jp-summary-card');const count=el('div',undefined,'jp-summary-count');count.append(el('strong',String(value)),el('small','งาน'));const art=document.createElementNS('http://www.w3.org/2000/svg','svg');art.setAttribute('viewBox','0 0 160 150');art.setAttribute('aria-hidden','true');art.setAttribute('class','jp-summary-art');art.innerHTML=summaryIcons[index];card.append(el('span',label),count,art);return card;}
+const summaryIcons = ['all', 'active', 'followup', 'certificate'];
+function summaryCard(label, value, index) {
+  const card = el('div', undefined, 'jp-summary-card');
+  const count = el('div', undefined, 'jp-summary-count');
+  count.append(el('strong', String(value)), el('small', 'งาน'));
+  const art = el('img', undefined, 'jp-summary-art');
+  art.src = 'assets/job-summary-' + summaryIcons[index] + '.webp';
+  art.alt = '';
+  art.width = 300;
+  art.height = 270;
+  card.append(el('span', label), count, art);
+  return card;
+}
 function ownerAvatar(name,contacts){
  const normalize=value=>(window.GicAuditPeople?.fullName(value)||String(value||'')).normalize('NFC').replace(/\s+/g,' ').trim();
  const person=contacts.find(p=>normalize(p.name)===normalize(name));

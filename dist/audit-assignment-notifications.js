@@ -78,7 +78,7 @@ async function open(item){
  const latest=collect(rows).find(n=>n.id===item.id);
  if(!latest)throw Error('งานนี้เปลี่ยนแปลงแล้ว หรือคุณไม่ได้รับมอบหมายงานนี้');
  if(!dialog){dialog=el('dialog','assignment-ticket');dialog.setAttribute('aria-label','ได้รับมอบหมายงานตรวจประเมิน');document.body.append(dialog);}
- const close=el('button','assignment-ticket-close','×');close.type='button';close.setAttribute('aria-label','ปิด');close.onclick=()=>dialog.close();
+ const close=el('button','assignment-ticket-close','×');close.type='button';close.dataset.uiClose='';close.setAttribute('aria-label','ปิด');close.onclick=()=>dialog.close();
  dialog.replaceChildren(close,...latest.jobs.map(job=>ticket(job,latest)));dialog.showModal();dialog.scrollTop=0;
  await GicPlanNotifications.markRead(latest);await window.refreshNotifications?.();return true;
 }
