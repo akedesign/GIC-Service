@@ -26,11 +26,11 @@
       <p id="ci-office-note" class="ci-position-note" hidden></p>
       <div id="ci-field" hidden>
         <p class="ci-position-note">ระบบจะเก็บพิกัดครั้งเดียวเมื่อกดยืนยัน เพื่อให้ผู้มีสิทธิ์ดูสถานะทีมตรวจสอบจุดเช็กอินได้</p>
-        <label id="ci-job-label">งานจาก Job Calendar<select id="ci-job" data-native-select></select></label>
+        <div id="ci-job-label"><label for="ci-job">งานจาก Job Calendar</label><select id="ci-job"></select></div>
         <label id="ci-location-label">สถานที่ปฏิบัติงาน<input id="ci-location" maxlength="180" placeholder="ชื่อบริษัทหรือไซต์งาน"></label>
       </div>
     </fieldset>
-    <button type="submit" id="ci-submit" hidden>ยืนยันเช็กอิน</button>
+    <button type="submit" id="ci-submit" data-gic-action hidden>ยืนยันเช็กอิน</button>
     <button type="button" id="ci-retry" hidden>โหลดอีกครั้ง</button>
     </form>`;
   document.body.append(dialog);

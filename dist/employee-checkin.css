@@ -34,18 +34,29 @@
 #ci-dialog #ci-form .ci-blocked{color:var(--ci-error)!important;font-weight:600}
 #ci-fields{padding:0;border:0;margin:0;min-width:0}
 #ci-fields legend{font-size:1.1rem;font-weight:650;line-height:1.4;margin-bottom:8px}
-#ci-form .ci-segments{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:3px;border:1px solid var(--line);border-radius:14px;background:var(--rail)}
+#ci-form .ci-segments{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:9px;padding:3px;border:1px solid var(--line);border-radius:14px;background:var(--rail)}
+#ci-form .ci-segments::after{
+  content:"";position:absolute;inset-block:12px;inset-inline-start:calc(50% - .5px);
+  width:1px;background:color-mix(in srgb,var(--ink) 26%,var(--rail));pointer-events:none;
+}
 #ci-form .ci-option{position:relative;display:flex;align-items:center;justify-content:center;gap:7px;min-height:47px;padding:6px 3px;box-sizing:border-box;border-radius:11px;color:var(--ink);font-weight:600;cursor:pointer}
-#ci-form .ci-option:has(:checked){background:var(--active);color:#fff;box-shadow:0 2px 4px #11273d22}
+@media (hover:hover){
+  #ci-form .ci-option:hover{background:color-mix(in srgb,var(--ink) 6%,var(--rail))}
+}
+#ci-form .ci-option:has(:checked){
+  color:#fff;background:linear-gradient(180deg,#ffffff14,transparent 65%),var(--active);
+  box-shadow:inset 0 1px 1px #ffffff38,0 2px 4px #11273d22;
+}
 #ci-form .ci-option:has(:focus-visible){outline:2px solid #4584ad;outline-offset:1px}
 #ci-form .ci-option input{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
 #ci-form .ci-option svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #ci-form .ci-option span{font-size:clamp(.875rem,3.8vw,1rem);line-height:1.35}
 #ci-field label{display:grid;gap:5px;margin-top:10px;color:var(--ink)}
-#ci-field select,#ci-location{box-sizing:border-box;width:100%;min-width:0;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;font-size:1rem}
+#ci-job-label .gic-select{display:block;margin-top:5px}
+#ci-location{box-sizing:border-box;width:100%;min-width:0;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;font-size:1rem}
 #ci-form .ci-position-note{margin:9px 0 0;color:var(--muted);font-size:.875rem;line-height:1.5}
 #ci-form #ci-submit{display:flex;align-items:center;justify-content:center;gap:10px;min-height:48px;
-  background:linear-gradient(110deg,#ffd14e,#f6bc26);color:#102e45;border-color:#dcac34;font-weight:700;line-height:1.35}
+  background-color:#f6c43d;color:#102e45;border-color:#dcac34;font-weight:700;line-height:1.35}
 #ci-submit::before{content:"";width:20px;height:24px;flex:none;background:currentColor;
   mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 28'%3E%3Cpath fill-rule='evenodd' d='M12 1C6.3 1 2 5.2 2 10.6c0 6.2 8.1 14.7 9.4 16a.85.85 0 0 0 1.2 0c1.3-1.3 9.4-9.8 9.4-16C22 5.2 17.7 1 12 1Zm-5.2 9.7 1.8-1.8 2.4 2.4 4.7-4.7 1.8 1.8-6.5 6.5Z'/%3E%3C/svg%3E") center / contain no-repeat}
 #ci-form button:disabled{opacity:.65}

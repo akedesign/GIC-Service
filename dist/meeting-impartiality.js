@@ -53,7 +53,7 @@ function open(record){
    <div class="declaration-activities" role="group" aria-label="ประเภทกิจกรรม">
     ${Object.entries(activities).map(([key,label])=>`<button type="button" data-activity="${key}">${label}</button>`).join('')}
    </div>
-   <label data-meeting-field>วันที่ประชุม <input type="date" data-date required></label>
+   <div data-meeting-field><label for="declaration-meeting-date">วันที่ประชุม</label> <input id="declaration-meeting-date" type="date" data-date data-calendar-picker aria-label="วันที่ประชุม" required></div>
    <label data-other-field>รายละเอียด <input type="text" data-notes placeholder="ระบุรายละเอียดกิจกรรม"></label>
   </div></div><div data-form></div>`;
  document.body.append(dialog);

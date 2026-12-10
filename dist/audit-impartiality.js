@@ -96,7 +96,9 @@ const pages=people.map((p,index)=>{
  ${input(get('declaration')==='conflict'?'conflictCompany':'company','company','บริษัทลูกค้า')}
  ${input('details','details','รายละเอียดส่วนได้ส่วนเสีย')}${signature}${witnesses}</article>`;
 }).join('');
-host.innerHTML=`<form class="ci-form"><div class="ci-toolbar"><span>ส่วนได้ส่วนเสีย · A4 · ${people.length} ฉบับ</span><div><button type="button" data-ci-pdf>${options.readOnly?'บันทึกเป็น PDF':'บันทึก PDF'}${people.length>1?' รวมทุกคน':''}</button>${options.readOnly?'':`<button type="submit">${options.meeting&&!options.documentNumber?'ส่งเข้าทะเบียน':'บันทึก'}</button>`}</div><span data-ci-message role="status"></span></div><div class="ci-workspace">${pages}</div></form>`;
+const actionStyle=options.meeting?' data-gic-action':'';
+const registerArrow=options.meeting?'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>':'';
+host.innerHTML=`<form class="ci-form"><div class="ci-toolbar"><span>ส่วนได้ส่วนเสีย · A4 · ${people.length} ฉบับ</span><div><button type="button" data-ci-pdf${actionStyle}>${options.readOnly?'บันทึกเป็น PDF':'บันทึก PDF'}${people.length>1?' รวมทุกคน':''}</button>${options.readOnly?'':`<button type="submit"${actionStyle}>${options.meeting&&!options.documentNumber?'ส่งเข้าทะเบียน':'บันทึก'}${registerArrow}</button>`}</div><span data-ci-message role="status"></span></div><div class="ci-workspace">${pages}</div></form>`;
 host.querySelectorAll('[data-ci-field]').forEach(n=>{if(n.dataset.ciField.endsWith('_documentNumber'))n.placeholder='รอส่งเข้าทะเบียน';if(/_(documentNumber|signedDate|witness[12]Date)$/.test(n.dataset.ciField))n.readOnly=true;});const form=host.querySelector('form'),message=host.querySelector('[data-ci-message]');form.querySelector('[data-ci-pdf]').onclick=event=>{
  if(!options.readOnly&&options.meeting&&!options.isSaved()){message.textContent='กรุณาส่งเข้าทะเบียนเพื่อรับเลขหนังสือก่อนดาวน์โหลด PDF';return;}
  downloadDocument(event.currentTarget);

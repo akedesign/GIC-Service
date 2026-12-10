@@ -20,16 +20,22 @@ html[data-theme=dark] .gic-date-popover[data-picker-type=month] .gdp-months .sel
 
 .gic-date-popover .gdp-days button:disabled{opacity:.35;cursor:default;background:transparent}
 
-:is(#rn-form,#leave-form,.kpi-plan-actions) .gic-date-trigger{
+:is(#rn-form,#leave-form,.kpi-plan-actions,[data-meeting-field]) .gic-date-trigger{
   display:flex;align-items:center;gap:12px;width:100%;min-height:50px;box-sizing:border-box;
   padding:10px 22px;border:2px solid #dfc782;border-radius:28px;background:var(--rn-surface,var(--leave-surface,var(--surface)));
   color:var(--rn-text,var(--ink,inherit));font:inherit;font-size:16px;text-align:start;box-shadow:0 5px 15px #25374308;
 }
-:is(#rn-form,#leave-form,.kpi-plan-actions) .gic-date-trigger span{flex:1;min-width:0}
-:is(#rn-form,#leave-form,.kpi-plan-actions) .gic-date-trigger b{
+:is(#rn-form,#leave-form,.kpi-plan-actions,[data-meeting-field]) .gic-date-trigger span{flex:1;min-width:0}
+:is(#rn-form,#leave-form,.kpi-plan-actions,[data-meeting-field]) .gic-date-trigger b{
   width:9px;height:9px;flex:0 0 9px;box-sizing:border-box;margin:-5px 2px 0 0;
   border-right:2px solid currentColor;border-bottom:2px solid currentColor;font-size:0;transform:rotate(45deg)
 }
-:is(#rn-form,#leave-form,.kpi-plan-actions) .gic-date-trigger[aria-expanded=true] b{transform:rotate(225deg);margin-top:4px}
-:is(#rn-form,#leave-form,.kpi-plan-actions) .gic-date-trigger:focus-visible{outline:2px solid var(--rn-accent,#b68d32);outline-offset:2px}
-:is(#rn-form,#leave-form,.kpi-plan-actions) .gic-date-trigger:disabled{opacity:.65;cursor:default}
+:is(#rn-form,#leave-form,.kpi-plan-actions,[data-meeting-field]) .gic-date-trigger[aria-expanded=true] b{transform:rotate(225deg);margin-top:4px}
+:is(#rn-form,#leave-form,.kpi-plan-actions,[data-meeting-field]) .gic-date-trigger:focus-visible{outline:2px solid var(--rn-accent,#b68d32);outline-offset:2px}
+:is(#rn-form,#leave-form,.kpi-plan-actions,[data-meeting-field]) .gic-date-trigger:disabled{opacity:.65;cursor:default}
+
+.declaration-activity-controls [data-meeting-field]:not([hidden]){
+  display:flex;align-items:center;gap:8px;max-width:100%;flex-wrap:wrap;
+}
+[data-meeting-field] label{white-space:nowrap}
+.meeting-controls [data-meeting-field] button.gic-date-trigger{width:auto!important;flex:1 0 auto;max-width:100%}

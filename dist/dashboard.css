@@ -211,13 +211,24 @@ button.profile:focus-visible{outline:2px solid #bb943b;outline-offset:4px}
 .client-actions .row-action::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--action-bg);clip-path:polygon(7px 0,calc(100% - 7px) 0,100% 7px,100% calc(100% - 7px),calc(100% - 7px) 100%,7px 100%,0 calc(100% - 7px),0 7px);transition:background-color .15s}
 .client-actions .row-action:last-child{margin-right:0}
 .client-actions .row-action svg{width:20px;height:20px;flex-shrink:0;pointer-events:none;color:var(--action-icon);stroke-width:2}
-.client-actions .action-edit{--action-bg:#eaeaea;--action-icon:#85878b}
+.client-actions .action-edit {
+  --action-bg: #fafbfc;
+  --action-icon: #536878;
+  --edit-edge: #d6dfe5;
+}
+html[data-theme="gold"] .client-actions .action-edit {
+  --action-bg: #fff5dc;
+  --action-icon: #916622;
+  --edit-edge: #ddc58f;
+}
+html[data-theme="dark"] .client-actions .action-edit { --edit-edge: #587080; }
 .client-actions .action-active{--action-bg:#e2f4e7;--action-icon:#20b957}
 .client-actions .action-cancelled{--action-bg:#fbe4e0;--action-icon:#ec7365}
 .client-actions .action-active.selected{--action-bg:#cdefd8}
 .client-actions .action-cancelled.selected{--action-bg:#f6d5cf}
 .client-actions .action-active.selected,.client-actions .action-cancelled.selected,.client-actions .row-action:hover{color:#252b39;background:transparent;border-color:transparent}
-.client-actions .action-edit:hover{--action-bg:#dcdde0}
+.client-actions .action-edit:hover:enabled { --action-bg: #eef3f6; }
+html[data-theme="gold"] .client-actions .action-edit:hover:enabled { --action-bg: #f9e9bf; }
 .client-actions .action-active:hover{--action-bg:#bce7ca}
 .client-actions .action-cancelled:hover{--action-bg:#f4cbc4}
 .client-actions .row-action.selected span{text-decoration:underline;text-decoration-color:var(--action-icon);text-underline-offset:4px;text-decoration-thickness:2px}
@@ -530,7 +541,21 @@ html[data-theme="dark"] #today-overview :is(.today-time,.today-standard,#today-c
 /* Equal-height, vertically aligned client actions with breathing room. */
 .client-actions>.row-action.action-edit,
 .client-actions>.client-status-trigger{box-sizing:border-box;height:44px;min-height:44px;vertical-align:middle;line-height:20px}
-.client-actions>.row-action.action-edit{margin:0 12px 0 0;padding:10px 12px}
+.client-actions > .row-action.action-edit {
+  margin: 0 12px 0 0;
+  padding: 10px 15px;
+  border-radius: 18px;
+}
+.client-actions > .action-edit::before {
+  clip-path: none;
+  border-radius: inherit;
+  border: 1px solid var(--edit-edge);
+  background: linear-gradient(180deg, #ffffff18, transparent 55%, #00000008), var(--action-bg);
+  box-shadow: inset 0 1px 1px #ffffff32, 0 1px 2px #243b4712;
+}
+.client-actions > .action-edit:enabled:active::before {
+  box-shadow: inset 0 1px 2px #243b471b;
+}
 .client-actions>.client-status-trigger{margin:0;padding:10px 12px}
 .registry .client-register-table th:last-child,
 .registry .client-register-table td.client-actions{width:260px}
@@ -856,14 +881,14 @@ article.notification-card{cursor:default}
                 0 0 0 3px color-mix(in srgb, currentColor 15%, transparent) !important;
   }
   /* A lighter edge keeps the pale secondary actions distinct on a white card. */
-  html:not([data-theme="dark"]) :is(#settings-add-user, .signature-file-action)[data-gic-action] {
+  html:not([data-theme="dark"]) :is(#settings-add-user, .signature-file-action, .meeting-impartiality-dialog [data-ci-pdf])[data-gic-action] {
     --pale-action-rim: 0 0 0 2px rgb(43 57 65 / .055);
     background-image: linear-gradient(180deg, rgb(255 255 255 / .12), transparent 60%, rgb(0 0 0 / .025)) !important;
     box-shadow: inset 0 1px 1px rgb(255 255 255 / .32),
                 inset 0 -1px 1px rgb(0 0 0 / .045),
                 var(--pale-action-rim), 0 2px 4px rgb(28 38 45 / .055) !important;
   }
-  html:not([data-theme="dark"]) #settings-add-user[data-gic-action]:enabled:active,
+  html:not([data-theme="dark"]) :is(#settings-add-user, .meeting-impartiality-dialog [data-ci-pdf])[data-gic-action]:enabled:active,
   html:not([data-theme="dark"]) .signature-file-action[data-gic-action]:has(input:enabled):active {
     box-shadow: inset 0 1px 2px rgb(0 0 0 / .09), var(--pale-action-rim) !important;
   }
@@ -889,3 +914,16 @@ article.notification-card{cursor:default}
 #confirm-delete-client{background:#a4312d;color:#fff;border-color:#a4312d}
 #delete-client-error{color:#b33933}
 html[data-theme="dark"] #delete-client{background:#492e33;color:#ffb8b2;border-color:#935952}
+
+@layer gic-action {
+  .request-save [data-gic-action]:disabled {
+    background-image: none !important;
+    box-shadow: none !important;
+  }
+}
+.request-save #save-request.gic-save-action::before {
+  margin-inline-end: 0;
+}
+
+.meeting-impartiality-dialog .ci-toolbar > div { flex-wrap: wrap; }
+.meeting-impartiality-dialog [data-ci-pdf].gic-save-action::before { margin-inline-end: 0; }
