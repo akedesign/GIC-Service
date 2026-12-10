@@ -51,7 +51,11 @@
  const reason=el('p',String(review.note||'').trim()||'รายการนี้ไม่ได้บันทึกเหตุผลที่ไม่อนุมัติไว้','ap-rejection-reason');
  const at=review.decisionDate?review.decisionDate+'T12:00:00+07:00':review.at;
  const meta=el('p','ผู้พิจารณา: '+(review.by||'ไม่ระบุ')+(at&&!Number.isNaN(Date.parse(at))?' • '+date(at):''),'ap-rejection-meta');
- const ok=el('button','ตกลง','ap-review-submit');ok.type='button';close.onclick=ok.onclick=()=>dialog.close();
+ const ok=el('button',undefined,'ap-review-submit');
+ ok.type='button';
+ ok.dataset.gicAction='';
+ ok.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg><span>ตกลง</span>';
+ close.onclick=ok.onclick=()=>dialog.close();
  dialog.onclose=()=>{dialog.remove();if(trigger.isConnected)trigger.focus();};
  dialog.append(top,heading,jobLabel,el('strong','ความคิดเห็น / สิ่งที่ต้องแก้ไข'),reason,meta,ok);document.body.append(dialog);dialog.showModal();ok.focus();
  }

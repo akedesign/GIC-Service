@@ -1,5 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import test from 'node:test';
+import {requestPeriod} from '../../dist/request-series.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
@@ -218,7 +219,8 @@ test('Cloudflare Worker end-to-end: health, setup, login, client, request commit
   });
   assert.equal(commitRes.status, 200);
   const committed = await commitRes.json();
-  assert.equal(committed.saved[0].id, '270001');
+  assert.equal(committed.saved[0].id, requestPeriod(new Date(committed.saved[0].createdAt))+'001');
+  assert.equal(committed.saved[0].clientId,client.id);
   assert.equal(committed.saved[0]._cloudRevision, 1);
 
   // 7. Download the verified file through /api/gic?action=file&id=...

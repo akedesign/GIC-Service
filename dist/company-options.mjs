@@ -1,6 +1,8 @@
 export const registers={client:{label:'Client ID',prefix:'27'},request:{label:'เลขคำขอ',prefix:'27'},job:{label:'เลขงานตรวจ',prefix:'2027-'}};
 export function registerFor(kind){
   if(Object.hasOwn(registers,kind))return registers[kind];
+  const period=/^request:(\d{2}(?:0[1-9]|1[0-2]))$/.exec(kind)?.[1];
+  if(period)return {label:'เลขคำขอ',prefix:period,digits:3};
   const year=/^impartiality:(\d{2})$/.exec(kind)?.[1];
   if(year)return {label:'เลขหนังสือแสดงความไม่มีส่วนได้ส่วนเสีย',prefix:'ส-'+year+'-',digits:5};
 }
@@ -12,7 +14,7 @@ export function preferences(input,users){
   return {days:[...new Set(input.days)].sort((a,b)=>b-a),recipients:input.recipients===null?null:[...new Set(input.recipients)]};
 }
 export function validateNumber(input){
-  const register=registerFor(input.kind),max=register?.digits===5?99999:9999;
+  const register=registerFor(input.kind),max=10**(register?.digits??4)-1;
   if(!register||!Number.isSafeInteger(input.next)||input.next<1||input.next>max||!input.reason?.trim()||input.reason.length>300)throw Error('ระบุเลข 1–'+max+' และเหตุผลไม่เกิน 300 ตัวอักษร');
 }
 export function formatted(kind,n){const {prefix,digits=4}=registerFor(kind);return n>=10**digits?'เลขทะเบียนเต็ม':prefix+String(n).padStart(digits,'0');}

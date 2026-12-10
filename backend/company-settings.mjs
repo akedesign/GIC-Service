@@ -1,3 +1,4 @@
+import {requestPeriod} from '../dist/request-series.mjs';
 import {defaults,preferences,registers,validateNumber,formatted} from '../dist/company-options.mjs';
 
 import {annualKey,highestIssued} from './annual-documents.mjs';
@@ -10,21 +11,23 @@ const tables={
   files:'SELECT * FROM files WHERE verified=1'
 };
 async function registerState(db){
+  const period=requestPeriod(),requestKey='request:'+period;
   const seq=await db.all('SELECT name,value FROM sequences');
   const used=await db.first(`SELECT
     (SELECT MAX(CAST(substr(id,3) AS INTEGER)) FROM records WHERE kind='client' AND id GLOB '27[0-9][0-9][0-9][0-9]') client,
-    (SELECT MAX(CAST(substr(id,3) AS INTEGER)) FROM records WHERE kind='request' AND id GLOB '27[0-9][0-9][0-9][0-9]') request,
+    (SELECT MAX(CAST(substr(id,5) AS INTEGER)) FROM records WHERE kind='request' AND id GLOB ?) request,
     (SELECT MAX(CAST(substr(number,6) AS INTEGER)) FROM (
       SELECT json_extract(j.value,'$.number') number FROM records r,json_each(r.payload,'$.auditJobs') j WHERE r.kind='request'
       UNION ALL SELECT j.value FROM records r,json_each(r.payload,'$.deletedAuditJobNumbers') j WHERE r.kind='request'
-    ) WHERE number GLOB '2027-[0-9][0-9][0-9][0-9]') job`);
+    ) WHERE number GLOB '2027-[0-9][0-9][0-9][0-9]') job`,[period+'[0-9][0-9][0-9]']);
   const overrides=await db.all("SELECT key,payload FROM settings WHERE key LIKE 'register-floor:%'");
   const numbers={},minimum={};
-  for(const kind of Object.keys(registers)){
+  for(const family of Object.keys(registers)){
+    const kind=family==='request'?requestKey:family;
     const counter=1+(seq.find(r=>r.name===kind)?.value||0);
     const saved=JSON.parse(overrides.find(r=>r.key==='register-floor:'+kind)?.payload||'null');
     numbers[kind]=counter;
-    minimum[kind]=Math.max(1+(used[kind]||0),saved?.next===counter?saved.minimum:counter);
+    minimum[kind]=Math.max(1+(used[family]||0),saved?.next===counter?saved.minimum:counter);
   }
   const key=annualKey(Date.now());
   const documents=await db.all("SELECT payload FROM records WHERE kind='request' AND (json_type(payload,'$.impartialitySubmissions') IS NOT NULL OR json_type(payload,'$.impartialityDocuments') IS NOT NULL OR json_extract(payload,'$.kind')='impartiality-meeting')");

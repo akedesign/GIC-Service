@@ -1,7 +1,7 @@
 (async()=>{
   const host=document.getElementById('settings-content');
   if(!host||GicAccounts.current()?.role!=='Manager')return;
-  const {registerFor,formatted}=await import('./company-options.mjs');
+  const {registerFor,formatted}=await import('./company-options.mjs?v=request-series-1');
   async function call(operation,fields={}){
     const input={...fields,operation};
     return GicCloud.api('company-settings',input);
@@ -100,10 +100,13 @@
     const all=checklist('Admin และ Manager ทุกคน',status.alerts.recipients===null);people.append(all.label);
     const users=GicAccounts.list().filter(u=>['Manager','Admin'].includes(u.role)).map(u=>{const c=checklist(u.username+' · '+u.role,status.alerts.recipients?.includes(u.id));people.append(c.label);c.input.disabled=all.input.checked;return [u.id,c.input];});
     all.input.onchange=()=>users.forEach(([,i])=>{i.disabled=all.input.checked;});
-    body.append(days,people,btn('บันทึกการแจ้งเตือน',()=>run(async()=>{
+    const save=btn('บันทึกการแจ้งเตือน',()=>run(async()=>{
       await call('alerts',{expected:status.revision,days:choices.filter(([,i])=>i.checked).map(([d])=>d),recipients:all.input.checked?null:users.filter(([,i])=>i.checked).map(([id])=>id)});
       await GicCloud.refresh();await window.refreshNotifications?.();await render();message('บันทึกการแจ้งเตือนแล้ว');
-    })));
+    }));
+    save.id='cs-save-alerts';
+    save.dataset.gicAction='';
+    body.append(days,people,save);
   }
   function sequences(status){
     body.append(node('p','เลขถัดไปแสดงตามทะเบียนปัจจุบัน การเปลี่ยนเลขมีผลกับรายการที่สร้างใหม่'));
@@ -111,7 +114,10 @@
       const {label,digits=4}=registerFor(kind),max=10**digits-1;
       const next=status.numbers[kind],form=node('form'),n=node('input'),reason=node('input');form.className='cs-sequence';
       n.type='number';n.min=status.minimum[kind];n.max=max;n.required=true;reason.required=true;reason.maxLength=300;
-      const save=node('button','บันทึกเลข');save.disabled=status.minimum[kind]>max;
+      const save=node('button','บันทึกเลข');
+      save.type='submit';
+      save.dataset.gicAction='';
+      save.disabled=status.minimum[kind]>max;
       form.append(node('strong',label+' · '+formatted(kind,next)),field('เลขลำดับใหม่',n),field('เหตุผล',reason),save);
       form.onsubmit=e=>{e.preventDefault();run(async()=>{await call('sequence',{kind,next:n.valueAsNumber,expected:next,reason:reason.value});await GicCloud.refresh();await render();message('บันทึกเลขถัดไปแล้ว');});};body.append(form);
     }

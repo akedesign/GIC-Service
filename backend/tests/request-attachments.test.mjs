@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {JSDOM} from 'jsdom';
-const script=readFileSync('dist/requests.js','utf8');
+// JSDOM evaluates the classic script here, so resolve its module from the app directory.
+const seriesUrl=new URL('../../dist/request-series.mjs',import.meta.url).href;
+const script=readFileSync('dist/requests.js','utf8').replace("'./request-series.mjs'",JSON.stringify(seriesUrl));
 function fixture(records=[]){
  const dom=new JSDOM(readFileSync('dist/dashboard.html','utf8'),{url:'https://example.test/dashboard.html',runScripts:'outside-only'}),w=dom.window;
  const client={id:'270001',company:'Example',address:'Bangkok'};

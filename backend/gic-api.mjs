@@ -1,3 +1,4 @@
+import {requestPeriod,requestNumber} from '../dist/request-series.mjs';
 import {resetJobs} from './reset-jobs.mjs';
 import {randomBytes, randomUUID, createHash, pbkdf2Sync, timingSafeEqual} from 'node:crypto';
 import {apply as updateCertificateCycles, notices as renewalNotices} from '../dist/renewal-model.mjs';
@@ -412,7 +413,7 @@ export async function handleGicApi(request, env) {
       return jsonResponse({
         user: who,
         jobGeneration: jobGeneration(settings),
-        registerCounters: Object.fromEntries((await db.all("SELECT name,value FROM sequences WHERE name IN ('request','job')")).filter(r => P.can(r.name==='job'?'jobs':'requests','create')).map(r=>[r.name,r.value])),
+        registerCounters: Object.fromEntries((await db.all("SELECT name,value FROM sequences WHERE name='job' OR name GLOB 'request:[0-9][0-9][0-9][0-9]'")).filter(r => P.can(r.name==='job'?'jobs':'requests','create')).map(r=>[r.name,r.value])),
         clientSequence: P.can('clients','create') ? (await db.first("SELECT value FROM sequences WHERE name='client'"))?.value || 0 : 0,
         users: users.map(u => (P.can('users', 'view')
           ? u
@@ -489,8 +490,17 @@ export async function handleGicApi(request, env) {
             }
           } else {
             const old = next.id;
-            next.id = await sequence(db, 'request', '27');
+            const period = requestPeriod(new Date(now));
+            const serial = await db.first(
+              `INSERT INTO sequences(name,value) VALUES(?,1)
+               ON CONFLICT(name) DO UPDATE SET value=value+1 WHERE value<999 RETURNING value`,
+              ['request:'+period]
+            );
+            if (!serial) fail('เลขคำขอเดือนนี้ครบ 999 รายการแล้ว',409);
+            next.id = requestNumber(period,serial.value);
+            const clientId = next.clientId;
             next = replaceExact(next, old, next.id);
+            next.clientId = clientId;
           }
           next.createdAt = now;
           next.createdById = who.id;
@@ -761,7 +771,7 @@ export async function handleGicApi(request, env) {
       let data = structuredClone(input.data);
       delete data._cloudRevision;
       if (input.kind === 'client' && !/^27\d{4}$/.test(data.id)) fail('Client ID ไม่ถูกต้อง');
-      if (input.kind === 'request' && data.kind !== 'impartiality-meeting' && !/^27\d{4}$/.test(data.id)) {
+      if (input.kind === 'request' && data.kind !== 'impartiality-meeting' && !/^(?:27\d{4}|\d{2}(?:0[1-9]|1[0-2])\d{3})$/.test(data.id)) {
         fail('เลขคำขอไม่ถูกต้อง');
       }
       if (input.kind === 'request') {
@@ -807,6 +817,7 @@ export async function handleGicApi(request, env) {
       const numbers = [];
       if (/^27\d{4}$/.test(data.id)) numbers.push([input.kind === 'client' ? 'client' : 'request', Number(data.id.slice(2))]);
       if (input.kind === 'request') {
+        if (/^\d{7}$/.test(data.id)) numbers.push(['request:'+data.id.slice(0,4),Number(data.id.slice(4))]);
         for (const job of Object.values(data.auditJobs || {})) {
           if (/^2027-\d{4}$/.test(job.number || '')) numbers.push(['job', Number(job.number.slice(5))]);
         }

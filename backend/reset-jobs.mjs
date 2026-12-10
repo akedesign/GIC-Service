@@ -14,8 +14,8 @@ export async function resetJobs(db, who, generation, monthly, now = new Date()) 
     statement(`DELETE FROM events WHERE entity_kind IN ('request','notification-history') AND ${matches}`),
     statement(`DELETE FROM reads WHERE ${matches}`),
     statement(`DELETE FROM receipts WHERE ${matches}`),
-    statement(`DELETE FROM sequences WHERE name IN ('request','job') AND ${matches}`),
-    statement(`DELETE FROM settings WHERE key IN ('register-floor:request','register-floor:job') AND ${matches}`)
+    statement(`DELETE FROM sequences WHERE (name IN ('request','job') OR name GLOB 'request:[0-9][0-9][0-9][0-9]') AND ${matches}`),
+    statement(`DELETE FROM settings WHERE (key IN ('register-floor:request','register-floor:job') OR key GLOB 'register-floor:request:[0-9][0-9][0-9][0-9]') AND ${matches}`)
   ];
   if (monthly) {
     const day = new Intl.DateTimeFormat('sv-SE', {timeZone:'Asia/Bangkok'}).format(now);

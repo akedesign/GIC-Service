@@ -105,6 +105,7 @@
       catch(e){msg.textContent=e.message;}
       finally{saving=false;b.disabled=false;}
     };
+    return b;
   }
   async function persist(client,action) {
     if(!permitted('edit'))throw Error('ไม่มีสิทธิ์แก้ไขรอบตรวจ / ต่ออายุ');
@@ -130,12 +131,13 @@
     issue.onchange=()=>{expiry.value=model.anniversary(issue.value,3);expiry.dispatchEvent(new Event('input',{bubbles:true}));};
     const owner=ownerField(row?.r.owner);
     form.append(el('p','ระบบตั้งรอบตรวจปีที่ 1 และ 2 จากวันออกใบรับรอง และเสนอวันหมดอายุในปีที่ 3 ปรับวันหมดอายุให้ตรงกับใบจริงได้','rn-muted'));
-    submit('บันทึกใบรับรอง',async()=>{
+    const saveButton=submit('บันทึกใบรับรอง',async()=>{
       const client=row?.client||available.find(c=>c.id===company.value);
       if(!client)throw Error('กรุณาเลือกบริษัท');
       await persist(client,{type:row?'renew':'add',id:row?.cycle.id,standard:standard.value,number:number.value,issue:issue.value,expiry:expiry.value,owner:owner.value});
       period='all';$('message').textContent='บันทึกใบรับรองแล้ว';
     });
+    saveButton.dataset.gicAction='';
   }
   function detail(row) {
     if(!permitted())return;
