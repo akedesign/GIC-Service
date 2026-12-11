@@ -49,9 +49,10 @@ function day(value){
  return Number.isNaN(+date)?'—':date.toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Bangkok'});
 }
 function ticket(job,item){
- const card=el('article','assignment-ticket-card'),head=el('header','assignment-ticket-head'),heading=el('h2','assignment-ticket-title','ได้รับมอบหมายงานตรวจประเมิน');
- heading.prepend(icon('clipboard'));
- head.append(heading,el('strong','assignment-ticket-number','JOB '+job.number),el('span','assignment-ticket-role',job.assignedRoles.join(', ')),el('p','assignment-ticket-company',job.company||item.company));
+ const card=el('article','assignment-ticket-card'),head=el('div','assignment-ticket-head');
+ const identity=el('div','assignment-ticket-identity');
+ identity.append(el('h3','assignment-ticket-number','JOB '+job.number),el('span','assignment-ticket-role',job.assignedRoles.join(', ')));
+ head.append(identity,el('p','assignment-ticket-company',job.company||item.company));
  const when=el('div','assignment-ticket-when');
  const range=day(job.startDate)+(job.endDate&&job.endDate!==job.startDate?' – '+day(job.endDate):'');
  for(const [symbol,value] of [['calendar',range],['clock',job.mode==='timed'?(job.startTime||'—')+' – '+(job.endTime||'—'):'เต็มวัน']]){
@@ -59,14 +60,24 @@ function ticket(job,item){
  }
  head.append(when);
  const body=el('div','assignment-ticket-body');
- body.append(el('h3','','รายละเอียดงาน'),fields([['ประเภทการตรวจ',GicAuditEmail.auditTypeLabel(job)],['มาตรฐาน',(job.standards||[]).join(' / ')],['ที่อยู่',job.address],['ขอบข่าย',job.scope],['Man Day',job.manday!=null&&job.manday!==''?job.manday+' MD':'—'],['ISIC',job.isic],['Accredited',job.accredit],['Client ID',job.clientId],['เลขคำขอ',job.requestId||item.requestId]]),el('h3','','ทีมตรวจประเมิน'));
+ const info=el('section','assignment-ticket-info'),people=el('section','assignment-ticket-team');
+ info.append(el('h4','','รายละเอียดงาน'),fields([
+  ['ประเภทการตรวจ',GicAuditEmail.auditTypeLabel(job)],['มาตรฐาน',(job.standards||[]).join(' / ')],
+  ['ขอบข่าย',job.scope],['Man Day',job.manday!=null&&job.manday!==''?job.manday+' MD':'—']
+ ]));
+ const extra=el('details','assignment-ticket-extra');
+ extra.append(el('summary','','ที่อยู่และเลขอ้างอิง'),fields([
+  ['ที่อยู่',job.address],['Client ID',job.clientId],['เลขคำขอ',job.requestId||item.requestId],['ISIC',job.isic],['Accredited',job.accredit]
+ ]));
+ info.append(extra);
+ people.append(el('h4','','ทีมตรวจประเมิน'));
  for(const [role,name] of Object.entries(job.team||{})){
   if(!name)continue;
-  const row=el('div','assignment-ticket-person');row.append(icon('person'),el('span','',norm(name)+(job.teamStars?.[role]?' *':'')),el('small','',role));body.append(row);
+  const row=el('div','assignment-ticket-person');row.append(icon('person'),el('span','',norm(name)+(job.teamStars?.[role]?' *':'')),el('small','',role));people.append(row);
  }
  const contact=el('div','assignment-ticket-contact');
- contact.append(el('h3','','การเดินทางและผู้ประสานงาน'),fields([['การเดินทาง',job.travel],['ผู้ประสานงาน',job.contact],['โทรศัพท์',job.phone],['อีเมล',job.contactEmail]]));
- body.append(contact);
+ contact.append(el('h4','','การเดินทางและผู้ประสานงาน'),fields([['การเดินทาง',job.travel],['ผู้ประสานงาน',job.contact],['โทรศัพท์',job.phone],['อีเมล',job.contactEmail]]));
+ body.append(info,people,contact);
  const sent=new Date(item.createdAt);
  if(item.createdAt&&!Number.isNaN(+sent))body.append(el('small','assignment-ticket-sent','แจ้งเมื่อ '+sent.toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Bangkok'})+' น.'));
  card.append(head,body);return card;
@@ -79,7 +90,11 @@ async function open(item){
  if(!latest)throw Error('งานนี้เปลี่ยนแปลงแล้ว หรือคุณไม่ได้รับมอบหมายงานนี้');
  if(!dialog){dialog=el('dialog','assignment-ticket');dialog.setAttribute('aria-label','ได้รับมอบหมายงานตรวจประเมิน');document.body.append(dialog);}
  const close=el('button','assignment-ticket-close','×');close.type='button';close.dataset.uiClose='';close.setAttribute('aria-label','ปิด');close.onclick=()=>dialog.close();
- dialog.replaceChildren(close,...latest.jobs.map(job=>ticket(job,latest)));dialog.showModal();dialog.scrollTop=0;
+ const bar=el('div','assignment-ticket-bar'),heading=el('h2','assignment-ticket-title','ได้รับมอบหมายงานตรวจประเมิน');
+ heading.prepend(icon('clipboard'));bar.append(heading,close);
+ const list=el('div','assignment-ticket-list');
+ list.append(...latest.jobs.map(job=>ticket(job,latest)));
+ dialog.replaceChildren(bar,list);dialog.showModal();list.scrollTop=0;
  await GicPlanNotifications.markRead(latest);await window.refreshNotifications?.();return true;
 }
 window.GicAssignmentNotifications={collect,roles,open};

@@ -1,29 +1,47 @@
-dialog.assignment-ticket{
- --paper:#fff;--ink:#192f40;--muted:#596978;--gold:#9a6811;--cream:#faf4e8;--line:#dae2e8;
- width:min(450px,calc(100vw - 28px));max-width:none;max-height:90dvh;box-sizing:border-box;
- border:0;padding:0;border-radius:18px;background:transparent;color:var(--ink);overflow:auto;overscroll-behavior:contain;
+dialog.assignment-ticket {
+  --paper:#fff; --ink:#192f40; --muted:#566876; --gold:#936313; --cream:#faf4e8; --line:#dae2e8;
+  width:min(700px,calc(100vw - 24px)); max-width:none; max-height:min(90dvh,860px);
+  box-sizing:border-box; padding:0; border:1px solid var(--line); border-radius:16px;
+  background:var(--paper); color:var(--ink); overflow:hidden;
 }
-.assignment-ticket::backdrop{background:#12273bb3}
-.assignment-ticket-card{background:var(--paper);border-radius:18px;overflow:hidden;overflow-wrap:anywhere;mask:radial-gradient(circle 10px at left 179px,transparent 98%,black) left/51% 100% no-repeat,radial-gradient(circle 10px at right 179px,transparent 98%,black) right/51% 100% no-repeat}
-.assignment-ticket-card+.assignment-ticket-card{margin-top:14px}
-.assignment-ticket-head{display:block;padding:22px 24px 14px}
-.assignment-ticket-title{display:flex;align-items:center;gap:10px;margin:0 25px 12px 0;font-size:19px;line-height:1.4}
-.assignment-ticket-title .assignment-ticket-icon{color:var(--gold);width:26px;height:26px}
-.assignment-ticket-icon{display:inline-flex;width:19px;height:19px;flex:none}.assignment-ticket-icon svg{width:100%;height:100%}
-.assignment-ticket-number{display:block;font-size:clamp(26px,6vw,34px);line-height:1.25}
-.assignment-ticket-role{display:inline-block;padding:2px 11px;background:var(--cream);color:var(--gold);border-radius:20px;font-weight:600;margin-top:5px}
-.assignment-ticket-company{margin:5px 0 12px;font-size:18px}
-.assignment-ticket-when,.assignment-ticket-when>span{display:flex;align-items:center;gap:7px}.assignment-ticket-when{flex-wrap:wrap;gap:6px 18px;font-size:15px}
-.assignment-ticket-body{margin:0 18px;padding:0 5px 17px;border-top:1px dashed var(--line)}
-.assignment-ticket-body h3{font-size:17px;line-height:1.4;margin:16px 0 7px;border-inline-start:3px solid var(--gold);padding-inline-start:9px}
-.assignment-ticket-fields{display:grid;grid-template-columns:minmax(85px,.72fr) minmax(0,1.4fr);margin:0}
-.assignment-ticket-fields>*{margin:0;border-bottom:1px solid var(--line);padding:5px 0;font-size:15px;line-height:1.5}
-.assignment-ticket-fields dt,.assignment-ticket-person small,.assignment-ticket-sent{color:var(--muted)}
-.assignment-ticket-fields dd{font-weight:500}
-.assignment-ticket-person{display:flex;align-items:center;gap:9px;border-bottom:1px solid var(--line);padding:7px 0}
-.assignment-ticket-person .assignment-ticket-icon{color:var(--gold)}.assignment-ticket-person small{margin-inline-start:auto}
-.assignment-ticket-contact{background:var(--cream);border-radius:12px;margin-top:14px;padding:12px}
-.assignment-ticket-contact h3{margin-top:0}.assignment-ticket-contact .assignment-ticket-fields>:nth-last-child(-n+2){border-bottom:0}
-.assignment-ticket-sent{display:block;margin-top:12px}
-.assignment-ticket .assignment-ticket-close{position:absolute;right:8px;top:8px;z-index:1;border:0;border-radius:50%;width:34px;height:34px;background:var(--paper);color:var(--ink);font:24px/1 sans-serif;cursor:pointer}
-html[data-theme=dark] .assignment-ticket{--paper:#203240;--ink:#f1f5fa;--muted:#c1ceda;--cream:#393629;--gold:#f4cd79;--line:#526271}
+dialog.assignment-ticket[open] { display:flex; flex-direction:column; }
+.assignment-ticket::backdrop { background:#12273bb3; }
+.assignment-ticket-bar,.assignment-ticket-identity,.assignment-ticket-title,
+.assignment-ticket-when,.assignment-ticket-when>span,.assignment-ticket-person { display:flex; align-items:center; }
+.assignment-ticket-bar { flex:none; justify-content:space-between; gap:8px; padding:5px 10px 5px 18px; border-bottom:1px solid var(--line); }
+.assignment-ticket .assignment-ticket-title { gap:8px; margin:0; padding:0; font-size:17px; font-weight:500; line-height:1.4; }
+.assignment-ticket-icon { display:inline-flex; flex:none; width:17px; height:17px; }
+.assignment-ticket-icon svg { width:100%; height:100%; }
+.assignment-ticket-title .assignment-ticket-icon,.assignment-ticket-person .assignment-ticket-icon { color:var(--gold); }
+.assignment-ticket-list { overflow:auto; overscroll-behavior:contain; min-height:0; }
+.assignment-ticket-card { padding:14px 18px; overflow-wrap:anywhere; }
+.assignment-ticket-card + .assignment-ticket-card { border-top:3px solid var(--line); }
+.assignment-ticket-head { display:grid; gap:4px; }
+.assignment-ticket-identity,.assignment-ticket-when { flex-wrap:wrap; gap:5px 10px; }
+.assignment-ticket .assignment-ticket-number { margin:0; padding:0; min-height:0; border:0; font-size:23px; line-height:1.3; }
+.assignment-ticket-role { padding:2px 8px; background:var(--cream); color:var(--gold); border-radius:6px; font-size:14px; font-weight:500; }
+.assignment-ticket-company { margin:0; font-weight:500; font-size:16px; line-height:1.45; }
+.assignment-ticket-when { font-size:14px; color:var(--muted); }
+.assignment-ticket-when>span { gap:5px; }
+.assignment-ticket-body { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:12px 20px; margin-top:12px; padding-top:12px; border-top:1px solid var(--line); }
+.assignment-ticket-body section { min-width:0; }
+.assignment-ticket-body h4 { margin:0 0 5px; font-size:16px; line-height:1.45; font-weight:600; }
+.assignment-ticket-fields { display:grid; grid-template-columns:minmax(5rem,max-content) minmax(0,1fr); gap:4px 10px; border:0; padding:0; margin:0; font-size:14px; line-height:1.5; }
+.assignment-ticket-fields :is(dt,dd) { margin:0; padding:0; border:0; white-space:normal; }
+.assignment-ticket-fields dt,.assignment-ticket-person small,.assignment-ticket-sent { color:var(--muted); }
+.assignment-ticket-fields dd { font-weight:500; }
+.assignment-ticket-info { grid-row:span 2; }
+.assignment-ticket-extra { margin-top:7px; }
+.assignment-ticket-extra summary { width:fit-content; padding:3px 0; cursor:pointer; color:var(--gold); font-size:14px; font-weight:500; }
+.assignment-ticket-extra[open] summary { margin-bottom:4px; }
+.assignment-ticket-person { gap:6px; padding:4px 0; border-bottom:1px solid var(--line); font-size:14px; line-height:1.45; }
+.assignment-ticket-person:last-child { border-bottom:0; }
+.assignment-ticket-person small { margin-inline-start:auto; text-align:end; font-size:13px; }
+.assignment-ticket-contact { border-radius:9px; padding:9px 11px; background:var(--cream); }
+.assignment-ticket-sent { grid-column:1/-1; font-size:13px; }
+html[data-theme=dark] .assignment-ticket { --paper:#203240; --ink:#f1f5fa; --muted:#c1ceda; --cream:#393629; --gold:#f4cd79; --line:#526271; }
+@media(max-width:600px) {
+  .assignment-ticket-card { padding:12px 14px; }
+  .assignment-ticket-body { grid-template-columns:minmax(0,1fr); gap:10px; }
+  .assignment-ticket-info { grid-row:auto; }
+}

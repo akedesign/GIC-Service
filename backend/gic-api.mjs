@@ -866,7 +866,8 @@ export async function handleGicApi(request, env) {
         await db.run('UPDATE users SET profile = ? WHERE id = ?', [JSON.stringify(nextProfile), old.id]);
         return jsonResponse({ok: true});
       }
-      if (who.role !== 'Manager' && (!['Staff', 'Freelance'].includes(input.role || old?.role) || (old && !['Staff', 'Freelance'].includes(old.role)))) {
+      const creatingAdmin = who.role === 'Admin' && input.operation === 'create' && !old && input.role === 'Admin';
+      if (who.role !== 'Manager' && !creatingAdmin && (!['Staff', 'Freelance'].includes(input.role || old?.role) || (old && !['Staff', 'Freelance'].includes(old.role)))) {
         fail('เฉพาะ Manager จัดการสิทธิ์ระดับนี้ได้', 403);
       }
       if (input.operation === 'remove') {

@@ -25,6 +25,10 @@ const norm=v=>String(v||'').normalize('NFC').replace(/\s+/g,' ').trim().toLowerC
 function assigned(record,job){const u=actor();if(!u)return false;const item=job||record;if(item?.createdById===u.id||(item?.assignedUserIds||[]).includes(u.id))return true;const names=new Set([u.auditName,u.username].filter(Boolean).map(norm));const match=j=>Object.values(j?.team||{}).some(n=>names.has(norm(n)))||(j?.assignedUserIds||[]).includes(u.id)||j?.createdById===u.id;return job?match(job):match(record)||Object.values(record?.auditJobs||{}).some(match);}
 function can(id,action='view',record,job){const u=actor();if(!u||!modules.some(m=>m.id===id))return false;if(['users','teamPresence','annualKpi'].includes(id)&&!['Manager','Admin'].includes(u.role))return false;const permissions=read().roles[u.role];if(id==='annualKpi'&&!permissions?.teamPresence?.view)return false;const rule=permissions?.[id];return !!rule?.view&&!!rule[action]&&(!record&&!job||rule.scope==='all'||assigned(record,job));}
 // Staff may start an approved job within their schedule scope without editing its documents.
+function selfApprovalBlocked(job,u){
+ return u.role!=='Admin'&&read().noSelfApproval&&[job.auditPlanSubmittedBy,job.auditPlan?.savedBy,job.auditConfirmation?.savedBy].filter(Boolean).some(n=>norm(n)===norm(u.username));
+}
+function canReviewPlan(record,job){return can('plan','approve',record,job)&&!selfApprovalBlocked(job,actor());}
 function canBeginSchedule(record,job){
  return can('schedule',actor()?.role==='Staff'?'view':'edit',record,job);
 }
@@ -48,7 +52,7 @@ function assertMutation(before,after){
    if(same(expected.auditJobs[slot],b))continue;
   }
   const decision=b.documentReviews?.['audit-plan']||b.auditPlanReview;
-  if(!same(a.documentReviews,b.documentReviews)||!same(a.auditPlanReview,b.auditPlanReview)||a.auditPackStatus!==b.auditPackStatus){if(['approved','rejected'].includes(decision?.status||b.auditPackStatus)){assert('plan','approve',before,a);if(u.role!=='Admin'&&read().noSelfApproval&&[a.auditPlanSubmittedBy,a.auditPlan?.savedBy,a.auditConfirmation?.savedBy].filter(Boolean).some(n=>norm(n)===norm(u.username)))throw Error('ไม่สามารถพิจารณาเอกสารที่ตนเองจัดทำหรือส่งตรวจได้');}else assert('pack','edit',before,a);}
+  if(!same(a.documentReviews,b.documentReviews)||!same(a.auditPlanReview,b.auditPlanReview)||a.auditPackStatus!==b.auditPackStatus){if(['approved','rejected'].includes(decision?.status||b.auditPackStatus)){assert('plan','approve',before,a);if(selfApprovalBlocked(a,u))throw Error('ไม่สามารถพิจารณาเอกสารที่ตนเองจัดทำหรือส่งตรวจได้');}else assert('pack','edit',before,a);}
   if(a.inProgressAt!==b.inProgressAt)assert('schedule','edit',before,a);
   for(const key of ['auditPlan','auditConfirmation','auditChecklist','auditAttendance','auditDataConfirmation','auditReport','auditMatrix','auditImpartiality','auditPhotoPermission','auditMajorNC'])if(!same(a[key],b[key])){const m=key==='auditReport'?'reports':'pack';assert(m,'edit',before,a);if(entry&&entry!=='plan'&&entry!=='pack')assert(entry,'edit',before,a);if(['audit-plan','status:schedule'].includes(window.auditPackEntry)&&['auditPlan','auditConfirmation'].includes(key))throw Error('หน้านี้ใช้ตรวจสอบเอกสารเท่านั้น');}
   if(a.auditPlanSubmittedAt!==b.auditPlanSubmittedAt)assert('pack','edit',before,a);
@@ -62,5 +66,5 @@ function assertMutation(before,after){
  if(before.removedFromRequestQueueAt!==after.removedFromRequestQueueAt)manager();
 }
 function canViewDataOverview(){return ['Manager','Admin','Staff'].includes(window.GicAccounts.current()?.role);}
-window.GicPermissions=Object.freeze({canRenewals,canViewDataOverview,KEY,roles,modules,pages,settings,save,currentPage:()=>currentPage,can,canBeginSchedule,assert,assigned,canPage,beforePage,moduleForPage,filterRecords,assertMutation,manager});
+window.GicPermissions=Object.freeze({canRenewals,canViewDataOverview,KEY,roles,modules,pages,settings,save,currentPage:()=>currentPage,can,canReviewPlan,canBeginSchedule,assert,assigned,canPage,beforePage,moduleForPage,filterRecords,assertMutation,manager});
 })();

@@ -135,10 +135,46 @@ async function refresh(){
  }catch(e){if(!stale())$('notification-message').textContent=e.message;}
 }
 const planDialog=document.createElement('dialog');planDialog.className='notification-dialog plan-notification-dialog';
-const planTitle=document.createElement('h2'),planDetail=document.createElement('p'),planMessage=document.createElement('p'),planActions=document.createElement('div'),planClose=document.createElement('button'),planOpen=document.createElement('button');
-planTitle.textContent='Audit Plan ถูก Reject';planTitle.id='plan-notification-title';planDialog.setAttribute('aria-labelledby',planTitle.id);planDetail.style.whiteSpace='pre-line';planDetail.style.lineHeight='1.8';planMessage.setAttribute('role','status');planActions.className='edit-buttons';planClose.type=planOpen.type='button';planClose.textContent='ปิด';planClose.dataset.uiClose='';planOpen.textContent='เปิด Audit Plan ของงานนี้';planOpen.className='continue-btn';planClose.onclick=()=>planDialog.close();planActions.append(planClose,planOpen);planDialog.append(planTitle,planDetail,planMessage,planActions);document.body.append(planDialog);
+const planTitle=document.createElement('h2'),planHeader=document.createElement('div');
+const planCompany=document.createElement('div'),planIds=document.createElement('div');
+const planReason=document.createElement('div'),reasonLabel=document.createElement('b'),reasonNote=document.createElement('div');
+const planFooter=document.createElement('div'),planMeta=document.createElement('div');
+const planBy=document.createElement('div'),planDate=document.createElement('time'),planMessage=document.createElement('p');
+const planClose=document.createElement('button'),planOpen=document.createElement('button');
+planTitle.textContent='Audit Plan ถูก Reject';
+planTitle.id='plan-notification-title';
+planDialog.setAttribute('aria-labelledby',planTitle.id);
+planHeader.className='plan-notice-header';
+planCompany.className='plan-notice-company';
+planIds.className='plan-notice-ids';
+planReason.className='plan-notice-reason';
+reasonLabel.textContent='เหตุผลที่ Reject';
+planReason.append(reasonLabel,reasonNote);
+planMessage.setAttribute('role','status');
+planFooter.className='plan-notice-footer';
+planMeta.className='plan-notice-meta';
+planClose.type=planOpen.type='button';
+planClose.textContent='ปิด';
+planClose.dataset.uiClose='';
+planClose.onclick=()=>planDialog.close();
+planOpen.textContent='เปิด Audit Plan';
+planOpen.className='continue-btn';
+planHeader.append(planTitle,planClose);
+planMeta.append(planBy,planDate);
+planFooter.append(planMeta,planOpen);
+planDialog.append(planHeader,planCompany,planIds,planReason,planMessage,planFooter);
+document.body.append(planDialog);
+function displayPlanRejection(item){
+ planCompany.textContent=item.company;
+ planIds.textContent='Job '+item.number+' · คำขอ '+item.requestId;
+ reasonNote.textContent=item.note || 'ไม่ได้ระบุเหตุผล';
+ planBy.textContent='ผู้พิจารณา · '+(item.by || '—');
+ const sent=new Date(item.createdAt);
+ planDate.textContent=Number.isNaN(sent.getTime())?'—':sent.toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'medium',timeZone:'Asia/Bangkok'})+' น.';
+ if(Number.isNaN(sent.getTime()))planDate.removeAttribute('datetime');else planDate.dateTime=sent.toISOString();
+}
 async function resolvePlanItem(item){const rows=await S.all();const found=GicPlanNotifications.collect(rows).find(n=>n.id===item.id);if(!found)throw Error('ไม่พบแจ้งเตือนนี้ หรือคุณไม่ได้เป็นหัวหน้าทีมตรวจของงานนี้แล้ว');return {item:found,record:rows.find(r=>String(r.id)===String(found.requestId))};}
-async function openPlanItem(n,direct=false){try{const {item,record}=await resolvePlanItem(n);if(direct){window.GicPermissions?.assert('pack','view',record,record.auditJobs[item.slot]);const previous=window.auditPackEntry;window.auditPackEntry='cert:audit-pack';const success=await window.openAuditPack(item.requestId,item.slot,0);if(!success){window.auditPackEntry=previous;throw Error($('audit-pack-message')?.textContent||'ยังไม่ได้เปิดงาน กรุณาบันทึกการแก้ไขก่อน');}await GicPlanNotifications.markRead(item);await refresh();return true;}await GicPlanNotifications.markRead(item);planDetail.textContent='Job '+item.number+'\n'+item.company+'\nคำขอ '+item.requestId+'\n\nเหตุผลที่ Reject:\n'+item.note+'\n\nผู้พิจารณา: '+item.by+'\nวันที่: '+new Date(item.createdAt).toLocaleString('th-TH',{timeZone:'Asia/Bangkok'});planMessage.textContent='';planOpen.disabled=false;planOpen.onclick=async()=>{planOpen.disabled=true;try{const latest=await resolvePlanItem(item);window.GicPermissions?.assert('pack','view',latest.record,latest.record.auditJobs[item.slot]);window.auditPackEntry='cert:audit-pack';planDialog.close();await window.openAuditPack(item.requestId,item.slot,0);}catch(e){planMessage.textContent=e.message;if(!planDialog.open)planDialog.showModal();}finally{planOpen.disabled=false;}};planDialog.showModal();await refresh();}catch(e){$('notification-message').textContent=e.message;if(direct)throw e;}}
+async function openPlanItem(n,direct=false){try{const {item,record}=await resolvePlanItem(n);if(direct){window.GicPermissions?.assert('pack','view',record,record.auditJobs[item.slot]);const previous=window.auditPackEntry;window.auditPackEntry='cert:audit-pack';const success=await window.openAuditPack(item.requestId,item.slot,0);if(!success){window.auditPackEntry=previous;throw Error($('audit-pack-message')?.textContent||'ยังไม่ได้เปิดงาน กรุณาบันทึกการแก้ไขก่อน');}await GicPlanNotifications.markRead(item);await refresh();return true;}await GicPlanNotifications.markRead(item);displayPlanRejection(item);planMessage.textContent='';planOpen.disabled=false;planOpen.onclick=async()=>{planOpen.disabled=true;try{const latest=await resolvePlanItem(item);window.GicPermissions?.assert('pack','view',latest.record,latest.record.auditJobs[item.slot]);window.auditPackEntry='cert:audit-pack';planDialog.close();await window.openAuditPack(item.requestId,item.slot,0);}catch(e){planMessage.textContent=e.message;if(!planDialog.open)planDialog.showModal();}finally{planOpen.disabled=false;}};planDialog.showModal();await refresh();}catch(e){$('notification-message').textContent=e.message;if(direct)throw e;}}
 // Customer files stay inside the signature notification, with no editing controls.
 const documentLink=$('notification-document'),documentActions=document.createElement('div'),filesButton=document.createElement('button'),filesPanel=document.createElement('section');
 let attachmentUrls=[];

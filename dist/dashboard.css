@@ -927,3 +927,149 @@ html[data-theme="dark"] #delete-client{background:#492e33;color:#ffb8b2;border-c
 
 .meeting-impartiality-dialog .ci-toolbar > div { flex-wrap: wrap; }
 .meeting-impartiality-dialog [data-ci-pdf].gic-save-action::before { margin-inline-end: 0; }
+
+/* Today's agenda follows its own content height within the overview grid. */
+#dashboard-content .overview-grid > #today-overview {
+  align-self: start;
+  height: auto;
+  padding: 14px 18px;
+  container-type: inline-size;
+}
+#today-overview .today-heading {
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 4px 14px;
+  margin: 0 0 10px;
+}
+#today-overview .today-title { display: flex; align-items: center; gap: 8px; }
+#today-overview .today-title h3 { min-height: 0; margin: 0; font-size: 20px; line-height: 1.4; }
+#today-overview #today-count { padding: 2px 9px; font-size: 14px; }
+#today-overview #today-date { font-size: 14px; }
+#today-overview .today-table { min-width: 0; margin: 0; }
+#today-overview .today-table th {
+  width: auto;
+  padding: 6px 10px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+#today-overview .today-table th:first-child { width: 8.5rem; }
+#today-overview .today-table th:last-child { width: clamp(8rem,22%,12rem); }
+#today-overview .today-table td { padding: 8px 10px; vertical-align: middle; white-space: normal; line-height: 1.4; }
+#today-overview .today-table tbody tr:last-child td { border-bottom: 0; }
+#today-overview .today-time { padding: 3px 7px; font-size: 14px; line-height: 1.5; }
+#today-overview .today-company { font-size: 16px; line-height: 1.45; }
+.today-meta { display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 8px; margin-top: 2px; }
+#today-overview .today-job { margin: 0; font-size: 14px; }
+#today-overview .today-standard { padding: 1px 7px; line-height: 1.5; overflow-wrap: anywhere; }
+#today-overview .today-team-wrap { align-items: center; gap: 4px; }
+#today-overview .today-team-toggle { height: 32px; }
+#today-overview :is(.today-team-avatar,.today-team-more) { width: 30px; height: 30px; flex-basis: 30px; }
+#today-overview .today-person { margin: 0; font-size: 14px; }
+#today-overview [hidden] { display: none; }
+#dashboard-content .overview-grid #today-overview .today-footer { margin: 0; padding: 9px 0 0; gap: 6px 12px; }
+#today-overview #today-calendar { padding: 4px 10px; font-size: 14px; }
+#today-overview #today-empty { margin: 0; padding: 8px 0; text-align: start; }
+#today-overview .today-table-scroll:not(:has(tbody tr)) { display: none; }
+
+@container (max-width: 30rem) {
+  #today-overview .today-table { display: block; }
+  #today-overview .today-table thead {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+  }
+  #today-overview .today-table tbody { display: block; }
+  #today-overview .today-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto;
+    align-items: center;
+    gap: 4px 8px;
+    padding: 8px 10px;
+  }
+  #today-overview .today-table tbody tr + tr { border-top: 1px solid var(--gic-table-line,#dce2e7); }
+  #today-overview .today-table td { padding: 0; border: 0; }
+  #today-overview .today-table td:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+  #today-overview .today-table td:last-child { grid-column: 2; grid-row: 1; max-width: 10rem; }
+}
+
+/* In-app inbox: one clickable row per notification. */
+#notifications-content .client-panel {
+  container-type: inline-size;
+  padding: clamp(14px, 2vw, 24px);
+}
+#notifications-content h2 {
+  margin: 0 0 12px;
+  font-size: clamp(20px, 2vw, 25px);
+  line-height: 1.35;
+}
+#notification-message:empty { margin: 0; }
+#notification-list { border-radius: 12px; }
+#notification-list:has(.notification-card) { border: 1px solid var(--gic-table-line, #dce2e7); }
+#notification-list .notification-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) auto;
+  grid-template-areas: "title detail time" "company detail time";
+  align-items: center;
+  gap: 2px clamp(12px, 2vw, 28px);
+  box-sizing: border-box;
+  margin: 0;
+  padding: 9px 14px;
+  border: 0;
+  border-inline-start: 3px solid transparent;
+  border-radius: 0;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+#notification-list .notification-card:first-child { border-start-start-radius: 11px; border-start-end-radius: 11px; }
+#notification-list .notification-card:last-child { border-end-start-radius: 11px; border-end-end-radius: 11px; }
+#notification-list .notification-card + .notification-card { border-block-start: 1px solid var(--gic-table-line, #dce2e7); }
+#notification-list .notification-card.unread { border-inline-start-color: #d83243; }
+#notification-list .notification-card:is(:hover,:focus-visible) { box-shadow: inset 0 0 0 1px #b69754; }
+#notification-list .notification-card:focus-visible { position: relative; z-index: 1; outline-offset: 0; }
+#notification-list .notification-card strong { grid-area: title; font-size: 16px; font-weight: 600; }
+#notification-list .notification-card > span { grid-area: company; font-size: 14px; color: var(--muted,#526676); }
+#notification-list .notification-card small { grid-area: detail; font-size: 14px; }
+#notification-list .notification-sent-at { grid-area: time; justify-self: end; margin: 0; font-size: 13px; font-variant-numeric: tabular-nums; }
+#notification-list .notification-empty { margin: 0; padding: 12px 0; text-align: start; }
+@container (max-width: 52rem) {
+  #notification-list .notification-card {
+    grid-template-columns: minmax(0,1fr) auto;
+    grid-template-areas: "title time" "company company" "detail detail";
+  }
+}
+@container (max-width: 36rem) {
+  #notification-list .notification-card {
+    grid-template-columns: minmax(0,1fr);
+    grid-template-areas: "title" "company" "detail" "time";
+    padding: 8px 10px;
+  }
+  #notification-list .notification-sent-at { justify-self: start; }
+}
+
+dialog.plan-notification-dialog {
+  --reject-ink: #a92233;
+  --reject-bg: #fff2f2;
+  width: min(450px,calc(100vw - 24px));
+  max-height: 90dvh;
+  box-sizing: border-box;
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  padding: 12px 18px 16px;
+  border-radius: 15px;
+}
+.plan-notice-header,.plan-notice-footer { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.plan-notice-header h2 { margin:0; font-size:20px; line-height:1.35; font-weight:600; }
+.plan-notice-company { font-size:16px; line-height:1.45; font-weight:500; }
+.plan-notice-ids,.plan-notice-meta { font-size:14px; line-height:1.45; color:var(--muted,#516476); }
+.plan-notice-reason {
+  padding:8px 10px; margin:10px 0;
+  border-inline-start:3px solid var(--reject-ink); border-radius:6px;
+  background:var(--reject-bg); color:var(--reject-ink);
+  font-size:15px; line-height:1.45;
+}
+.plan-notice-reason b { display:block; font-weight:600; font-size:14px; margin-bottom:2px; }
+.plan-notice-reason div { white-space:pre-wrap; }
+.plan-notification-dialog [role=status]:empty { display:none; }
+.plan-notice-footer { flex-wrap:wrap; }
+.plan-notice-footer .continue-btn { margin:0; padding:7px 12px; width:auto; min-height:36px; font-size:14px; }
+html[data-theme=dark] dialog.plan-notification-dialog { --reject-ink:#ffacb5; --reject-bg:#40262d; }
+html[data-theme=dark] .plan-notification-dialog .plan-notice-reason > * { color:var(--reject-ink)!important; }

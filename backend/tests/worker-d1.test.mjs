@@ -133,6 +133,21 @@ test('Cloudflare Worker end-to-end: health, setup, login, client, request commit
   assert.equal(boot.user.username, 'akedesign');
   assert.equal(boot.jobGeneration, 0);
 
+  const adminPassword = randomUUID();
+  const userPath = '/api/gic?action=user';
+  assert.equal((await post(userPath, {
+    operation: 'create', username: 'role-admin', password: adminPassword, role: 'Admin'
+  })).status, 200);
+  const adminLogin = await post('/api/gic?action=login', {username: 'role-admin', password: adminPassword});
+  const adminCookie = adminLogin.headers.get('set-cookie').split(';')[0];
+  for (const role of ['Manager', 'Staff', 'Freelance', 'Admin']) {
+    const response = await worker.fetch(new Request(base + userPath, {
+      method: 'POST', headers: {'Content-Type': 'application/json', Origin: base, Cookie: adminCookie},
+      body: JSON.stringify({operation: 'create', username: 'test-' + role, password: randomUUID(), role})
+    }), env);
+    assert.equal(response.status, role === 'Manager' ? 403 : 200);
+  }
+
   // Exercise the production check-in adapter with an isolated D1 database.
   const point = {latitude: 13.75, longitude: 100.5, accuracy: 5};
   const office = {latitude: point.latitude, longitude: point.longitude, radius: 100};

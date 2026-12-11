@@ -18,7 +18,10 @@
   return matches.length===1?matches[0].id:null;
  }
  window.GicAccounts={presenceRoster,correctionRecipientId,ready,current,login,logout,list,officeContacts,auditContacts,names:()=>all().map(u=>u.username),
-  create:(username,password,role,avatar,email,auditName)=>mutation('create',{username,password,role,avatar,email,auditName}),
+  async create(username,password,role,avatar,email,auditName){
+   await mutation('create',{username,password,role,avatar,email,auditName});
+   return {username,role};
+  },
   edit:(id,fields)=>mutation('edit',{id,...fields}),remove:id=>mutation('remove',{id}),setAvatar:(id,avatar)=>mutation('avatar',{id,avatar}),
   changePassword:(oldPassword,password)=>mutation('password',{id:current()?.id,oldPassword,password}),reset:async()=>{throw Error('ไม่สามารถล้างบัญชีกลางจากเมนูนี้');}
  };

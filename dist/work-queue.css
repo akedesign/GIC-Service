@@ -1,0 +1,143 @@
+.work-queue{--wq-panel:#fff;--wq-ink:#18344c;--wq-muted:#536778;--wq-line:#dce4e9;--wq-soft:#f5f7f9;box-sizing:border-box;margin:20px 0;padding:clamp(16px,2.2vw,30px);border:1px solid var(--wq-line);border-radius:18px;background:var(--wq-panel);color:var(--wq-ink)}
+.work-queue[hidden]{display:none}.work-queue>header,.work-queue h2,.work-queue nav,.wq-task{display:flex;align-items:center;gap:12px}.work-queue>header,.wq-task{justify-content:space-between}.work-queue>header{flex-wrap:wrap}.work-queue h2{margin:0;font-size:clamp(20px,2vw,27px)}.wq-count{font-size:16px;border-radius:20px;padding:2px 10px;background:#f3e7c7;color:#6e4a0c}.work-queue h3{font-size:16px;border-inline-start:3px solid #bf9846;padding-inline-start:10px;margin:20px 0 6px}.wq-task{padding:14px 0;border-bottom:1px solid var(--wq-line)}.wq-task:last-child{border:0}.work-queue small,.wq-message{display:block;color:var(--wq-muted);font-size:14px}.work-queue small{margin-top:3px}.wq-message:empty{display:none}.wq-note,.wq-overdue,.wq-due{display:inline-block;border-radius:8px;padding:2px 8px;background:#fff0ce;color:#704500}.wq-note{margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere}.wq-overdue{background:#ffe2e5;color:#8a2835}.work-queue button,.work-queue select{font:inherit;cursor:pointer}.work-queue .wq-open,.work-queue nav button{border:0;border-radius:9px;padding:9px 15px;background:#203d55;color:white;white-space:nowrap}.work-queue select{max-width:100%;padding:8px 12px;color:inherit;background:var(--wq-panel);border:1px solid var(--wq-line);border-radius:10px}.wq-scroll{overflow-x:auto;padding-top:16px}.wq-scroll table{border-collapse:collapse;text-align:left;width:100%;min-width:640px}.wq-scroll th,.wq-scroll td{padding:11px 12px;border-bottom:1px solid var(--wq-line);font-size:15px}.wq-scroll th{background:var(--wq-soft)}.work-queue .wq-link{font-weight:700;border:0;background:none;color:inherit;padding:4px 0;text-decoration:underline;text-underline-offset:3px}.work-queue nav{justify-content:flex-end;margin-top:12px}.work-queue button:disabled{opacity:.45;cursor:default}[data-theme=dark] .work-queue{--wq-panel:#1b2a36;--wq-ink:#edf3f8;--wq-muted:#bdcbd6;--wq-line:#405465;--wq-soft:#233747}[data-theme=dark] .work-queue .wq-open{background:#364f62}@media(max-width:540px){.wq-task{align-items:flex-start;flex-direction:column}.work-queue .wq-open{align-self:flex-end}}
+
+
+/* Keep this list independent of the customer registry's table column rules. */
+#job-progress-content .work-queue {
+  min-width: 0;
+  max-width: 100%;
+}
+.work-queue > header > .gic-select,
+.work-queue > header > select {
+  width: 13.5rem;
+  max-width: 100%;
+}
+.work-queue > header .gic-select-button {
+  min-height: 38px;
+  padding: 6px 15px !important;
+}
+.work-queue .wq-scroll {
+  margin-top: 14px;
+  padding: 0;
+  border: 1px solid var(--wq-line);
+  border-radius: 12px;
+}
+.work-queue .wq-scroll table {
+  width: 100%;
+  min-width: 54rem;
+  margin: 0;
+  table-layout: fixed;
+  outline: none;
+  clip-path: none;
+}
+.wq-col-job { width: 14%; }
+.wq-col-company { width: 27%; }
+.wq-col-stage { width: 23%; }
+.wq-col-owner { width: 17%; }
+.wq-col-age { width: 9%; }
+.wq-col-due { width: 10%; }
+.work-queue .wq-scroll th,
+.work-queue .wq-scroll td {
+  width: auto;
+  padding: 9px 12px;
+  vertical-align: middle;
+  white-space: normal;
+  line-height: 1.45;
+}
+.work-queue .wq-scroll th { color: var(--wq-muted); white-space: nowrap; }
+.work-queue .wq-scroll td { overflow-wrap: break-word; }
+.work-queue .wq-scroll :is(th,td):nth-last-child(-n+2) {
+  text-align: center;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.wq-scroll tr:last-child td { border-bottom: 0; }
+.work-queue .wq-link {
+  display: inline-block;
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 3px 9px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+  border-radius: 6px;
+  background: var(--wq-soft);
+  color: var(--wq-ink);
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+}
+.work-queue .wq-link:is(:hover,:focus-visible) { text-decoration: underline; }
+.wq-company {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-weight: 600;
+}
+
+/* Personal queue on the dashboard */
+#dashboard-content .wq-personal {
+  container-type: inline-size;
+  padding: 14px 18px;
+  margin-block: 14px;
+}
+.wq-personal > header { margin: 0; }
+.wq-personal > header h2 {
+  gap: 8px;
+  font-size: 20px;
+  line-height: 1.4;
+}
+.wq-personal .wq-count { font-size: 14px; }
+.wq-personal-list {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 8px 12px;
+}
+.wq-personal-list:not(:empty) { margin-top: 10px; }
+.wq-item {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  gap: 5px 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--wq-line);
+  border-radius: 10px;
+  background: var(--wq-panel);
+  align-content: center;
+}
+.wq-item-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 8px; }
+.wq-item-heading strong { font-size: 16px; line-height: 1.45; overflow-wrap: anywhere; }
+.wq-item small { margin-top: 2px; line-height: 1.45; overflow-wrap: anywhere; }
+.wq-tag {
+  padding: 1px 7px;
+  border-radius: 5px;
+  background: var(--wq-soft);
+  color: var(--wq-muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.wq-tag[data-tone=returned] { background: #fff0d6; color: #784a0a; }
+.wq-tag[data-tone=review] { background: #e5eff8; color: #245172; }
+.wq-item-note {
+  grid-column: 1 / -1;
+  padding-inline-start: 8px;
+  border-inline-start: 2px solid #c89a49;
+  color: var(--wq-muted);
+  font-size: 14px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.wq-personal .wq-open { align-self: center; font-size: 14px; line-height: 1.45; padding: 7px 10px; }
+.wq-personal .wq-expand { border: 0; padding: 4px 6px; background: transparent; color: var(--wq-ink); text-decoration: underline; text-underline-offset: 3px; }
+.wq-personal .wq-expand[hidden], .wq-personal-list:not(.is-expanded) .wq-extra { display: none; }
+.wq-personal .wq-message:not(:empty) { margin: 6px 0 0; }
+@container (max-width: 52rem) {
+  .wq-personal-list { grid-template-columns: minmax(0,1fr); }
+}
+@container (max-width: 24rem) {
+  .wq-item { padding: 8px; gap: 4px 7px; }
+  .wq-item-heading { display: grid; justify-items: start; }
+  .wq-personal .wq-open { padding: 7px 8px; }
+}

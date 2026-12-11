@@ -26,8 +26,10 @@ async function refresh(){if(!window.GicPermissions.canViewDataOverview())return;
  for(const j of jobs){
  const tr=el('tr'),time=el('td'),company=el('td'),team=el('td');
  time.append(el('span',timeLabel(j),'today-time'));
- company.append(el('strong',j.company,'today-company'),el('span','Job ID: '+(j.number||'—'),'today-job'));
- const standards=el('div',undefined,'today-standards');for(const s of j.standards||[])standards.append(el('span',s,'today-standard'));company.append(standards);
+ const meta=el('div',undefined,'today-meta');
+ meta.append(el('span','Job ID: '+(j.number||'—'),'today-job'));
+ for(const standard of j.standards||[])meta.append(el('span',standard,'today-standard'));
+ company.append(el('strong',j.company,'today-company'),meta);
  if(j.team.length){
  const wrap=el('div',undefined,'today-team-wrap'),toggle=el('button','⋮','today-team-toggle'),stack=el('div',undefined,'today-avatar-stack'),names=el('div',undefined,'today-team-names');
  toggle.type='button';const namesId='today-team-'+encodeURIComponent(j.key);names.id=namesId;toggle.setAttribute('aria-controls',namesId);

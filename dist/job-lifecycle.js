@@ -25,5 +25,5 @@ function derive(record,job,slot){
  return {id:record.id+'|'+slot,record,job,slot,number:job.number||'ยังไม่ยืนยัน',company:job.company||record.company||'—',stage,label,tone,detail,entry,tab,owner:job.team?.['Lead Auditor']||'ยังไม่ระบุ',updatedAt:latest([job.delivery?.at,job.updatedAt,job.confirmedAt,job.inProgressAt,route.submittedAt,route.correctedAt,closure.updatedAt,...Object.values(reviews).map(r=>r?.at),...Object.values(job).filter(v=>v&&typeof v==='object').map(v=>v.updatedAt)])};
 }
 
-const api={derive,stages,delivered};if(typeof module!=='undefined')module.exports=api;if(typeof window!=='undefined')window.GicJobLifecycle=api;
+const api={derive,stages,delivered,documents};if(typeof module!=='undefined')module.exports=api;if(typeof window!=='undefined')window.GicJobLifecycle=api;
 })();

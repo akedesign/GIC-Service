@@ -25,8 +25,45 @@ html[data-theme=dark] #renewals-content{--rn-surface:#1b2b3a;--rn-page:#142332;-
 .rn-stat svg{float:left;margin:4px 14px 0 0;padding:8px;width:40px;height:40px;box-sizing:border-box;border-radius:12px;background:color-mix(in srgb,var(--rn-band) 19%,var(--rn-surface));color:var(--rn-band);fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8}.rn-person{display:inline-flex;align-items:center;gap:7px}.rn-person img{width:24px;height:24px;object-fit:cover;border-radius:50%}
 @media(max-width:540px){.rn-stat svg{width:29px;height:29px;padding:5px;margin:2px 7px 0 0}}
 
-#renewals-content .rn-scroll table{table-layout:auto}
-.rn-scroll th:first-child,.rn-scroll tbody td:first-child:not([colspan]){
-  min-width:clamp(18rem,29vw,32rem);padding-inline-end:clamp(32px,3vw,60px);white-space:nowrap
+.rn-plan h3 {
+  min-height: 0;
+  margin-bottom: .65rem;
 }
-.rn-scroll td:first-child small{display:inline}
+#renewals-content .rn-plan table {
+  table-layout: auto;
+  min-width: 64rem;
+}
+.rn-plan :is(th, td) {
+  padding: .55rem .6rem;
+  line-height: 1.45;
+  vertical-align: middle;
+}
+.rn-plan th {
+  font-size: .8125rem;
+  white-space: nowrap;
+}
+.rn-plan th:nth-child(1) { width: 23%; }
+.rn-plan th:nth-child(2) { width: 13%; }
+.rn-plan th:nth-child(3) { width: 11%; }
+.rn-plan th:nth-child(4) { width: 8%; }
+.rn-plan th:nth-child(5) { width: 13%; }
+.rn-plan th:nth-child(6) { width: 13%; }
+.rn-plan th:nth-child(7) { width: 11%; }
+.rn-plan th:nth-child(8) { width: 8%; }
+.rn-plan td { font-size: .875rem; }
+.rn-plan td:first-child:not([colspan]), .rn-plan .rn-person {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.rn-plan td small {
+  color: var(--rn-muted);
+  font-size: .8125rem;
+}
+.rn-plan td:is(:nth-child(2), :nth-child(3), :nth-child(7)),
+#renewals-content .rn-plan .rn-outline { white-space: nowrap; }
+.rn-plan .rn-person img { flex-shrink: 0; }
+#renewals-content .rn-plan .rn-outline {
+  padding: .35rem .65rem;
+  font-size: .8125rem;
+}
+.rn-plan .rn-empty { padding: 1.2rem .75rem; }
