@@ -46,7 +46,7 @@
   sort.add(new Option('รอนานที่สุดก่อน', 'oldest'));
   sort.add(new Option('ใกล้กำหนดส่งก่อน', 'due'));
   team.header.append(sort);
-  let sequence = 0, page = 1, managerTasks = [];
+  let sequence = 0, page = 1, teamTasks = [];
   const normalized = name => (window.GicAuditPeople?.fullName(name) || String(name || '')).normalize('NFC').trim().toLowerCase();
   function mine(task, actor) {
     if (!P.can(P.moduleForPage(task.entry), 'view', task.record, task.job)) return false;
@@ -63,15 +63,23 @@
     return [actor.auditName, actor.username].some(n => n && normalized(n) === owner);
   }
 
+  function canViewTeam(actor,record,job) {
+    return ['Admin','Manager'].includes(actor?.role) && P.can('progress','view',record,job);
+  }
+
   async function openTask(task, manager) {
     const view = manager ? team : personal;
     try {
       const all = await GicSigning.all(), actor = GicAccounts.current();
       const live = model.collect(all).find(t => t.key === task.key && t.record.id === task.record.id &&
         t.slot === task.slot && t.number === task.number && t.entry === task.entry);
-      if (!live || !actor || !(manager ? actor.role === 'Manager' && P.can('progress','view',live.record,live.job) : mine(live,actor))) {
+      if (!live || !actor || !(manager ? canViewTeam(actor,live.record,live.job) : mine(live,actor))) {
         await refresh();
         view.message.textContent = 'รายการงานเปลี่ยนแล้ว กรุณาตรวจสอบรายการล่าสุด';
+        return;
+      }
+      if (manager && !P.can(P.moduleForPage(live.entry),'view',live.record,live.job)) {
+        view.message.textContent = 'คุณไม่มีสิทธิ์เปิดรายละเอียดของงานนี้';
         return;
       }
       if (live.sign && live.sign.recipient === GicSigning.user()) {
@@ -123,10 +131,10 @@
   }
   function paintTeam() {
     team.body.replaceChildren();
-    team.count.textContent = managerTasks.length;
-    team.message.textContent = managerTasks.length ? '' : 'ยังไม่มีงานค้าง';
-    if (!managerTasks.length) return;
-    const ordered = managerTasks.slice().sort((a,b) => {
+    team.count.textContent = teamTasks.length;
+    team.message.textContent = teamTasks.length ? '' : 'ยังไม่มีงานค้าง';
+    if (!teamTasks.length) return;
+    const ordered = teamTasks.slice().sort((a,b) => {
       if (sort.value === 'due') {
         const delta = (a.deadline ?? Infinity) - (b.deadline ?? Infinity);
         if (delta) return delta;
@@ -151,7 +159,7 @@
       head.append(cell);
     }
     const body = table.createTBody();
-    const accounts = GicAccounts.list();
+    const accounts = P.can('users','view') ? GicAccounts.list() : GicAccounts.auditContacts();
     for (const task of result.items) {
       const row = body.insertRow(), identity = row.insertCell();
       identity.append(openButton(task,true));
@@ -160,7 +168,7 @@
       row.insertCell().append(company);
       row.insertCell().textContent = task.title;
       const account = task.accountId && accounts.find(a => a.id === task.accountId);
-      row.insertCell().textContent = account?.auditName || account?.username || task.owner || task.pool || 'ยังไม่ระบุ';
+      row.insertCell().textContent = account?.auditName || account?.username || account?.name || task.owner || task.pool || 'ยังไม่ระบุ';
       const days = model.waitDays(task);
       row.insertCell().textContent = days == null ? '—' : days + ' วัน';
       const due = row.insertCell();
@@ -187,19 +195,19 @@
   async function refresh() {
     const turn = ++sequence, actor = GicAccounts.current();
     personal.section.hidden = !actor || dashboard.hidden;
-    team.section.hidden = actor?.role !== 'Manager' || progress.hidden || !P.can('progress','view');
-    if (team.section.hidden) {managerTasks = [];team.body.replaceChildren();}
+    team.section.hidden = progress.hidden || !canViewTeam(actor);
+    if (team.section.hidden) {teamTasks = [];team.body.replaceChildren();}
     const view = !personal.section.hidden ? personal : !team.section.hidden ? team : null;
     if (!view) return;
     try {
       const tasks = model.collect(await GicSigning.all());
       if (turn !== sequence || actor.id !== GicAccounts.current()?.id) return;
       if (view === personal) paintPersonal(tasks.filter(task => mine(task,actor)));
-      else {managerTasks = tasks.filter(t => P.can('progress','view',t.record,t.job)); paintTeam();}
+      else {teamTasks = tasks.filter(t => P.can('progress','view',t.record,t.job)); paintTeam();}
     } catch (err) {
       if (turn !== sequence) return;
       if (view === personal) expand.hidden = true;
-      managerTasks = []; view.body.replaceChildren(); view.count.textContent = '—';
+      teamTasks = []; view.body.replaceChildren(); view.count.textContent = '—';
       view.message.textContent = 'โหลดรายการงานไม่สำเร็จ · ' + err.message;
     }
   }

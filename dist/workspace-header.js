@@ -3,7 +3,24 @@ if(typeof module!=='undefined'&&module.exports)module.exports={matchHeaderClient
 if(typeof document!=='undefined')(()=>{
  const $=id=>document.getElementById(id), input=$('header-search'), results=$('header-search-results');
  function clock(){const now=new Date();$('header-time').textContent=new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Bangkok'}).format(now);$('header-time').dateTime=now.toISOString();}clock();setInterval(clock,1000*30);
- const count=$('notification-count');function syncCount(){const n=Number(count?.textContent)||0;$('header-notification-dot').hidden=!n;$('header-notification-dot').textContent=n>99?'99+':String(n);$('header-notification-dot').setAttribute('aria-hidden','true');$('header-notifications').setAttribute('aria-label',n?'แจ้งเตือน '+n+' ข้อความยังไม่ได้อ่าน':'แจ้งเตือน');}if(count)new MutationObserver(syncCount).observe(count,{childList:true,characterData:true,subtree:true,attributes:true});syncCount();
+ const bell=$('header-notifications'), theme=$('header-theme');
+ const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+ function playIcon(button){
+  if(!reducedMotion.matches)button.classList.add('header-icon-playing');
+ }
+ for(const button of [theme,bell]){
+  button.addEventListener('pointerenter',event=>{if(event.pointerType==='mouse')playIcon(button);});
+  button.addEventListener('focus',()=>{if(button.matches(':focus-visible'))playIcon(button);});
+  button.addEventListener('click',()=>playIcon(button));
+  button.addEventListener('animationend',event=>{
+   if(event.animationName==='header-bell-clapper'||(event.animationName==='header-palette-dot'&&event.target.matches('circle:last-child'))){
+    button.classList.remove('header-icon-playing');
+   }
+  });
+ }
+ reducedMotion.addEventListener('change',()=>{for(const button of [theme,bell])button.classList.remove('header-icon-playing');});
+ let lastUnread=0;
+ const count=$('notification-count');function syncCount(){const n=Number(count?.textContent)||0;if(n>lastUnread)playIcon(bell);lastUnread=n;$('header-notification-dot').hidden=!n;$('header-notification-dot').textContent=n>99?'99+':String(n);$('header-notification-dot').setAttribute('aria-hidden','true');$('header-notifications').setAttribute('aria-label',n?'แจ้งเตือน '+n+' ข้อความยังไม่ได้อ่าน':'แจ้งเตือน');}if(count)new MutationObserver(syncCount).observe(count,{childList:true,characterData:true,subtree:true,attributes:true});syncCount();
  let searchTurn=0;
  function close(){searchTurn++;results.hidden=true;input.setAttribute('aria-expanded','false');}
  async function search(){const turn=++searchTurn;
