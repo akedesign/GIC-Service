@@ -14,6 +14,7 @@ import {changeLeave, canReadLeaveNote, leaveListEntry, leaveNotices} from '../di
 import {headObject as headR2Signed, getObject as getR2Signed, r2Config} from './r2.mjs';
 import {assignmentNotificationIds} from './assignment-notifications.mjs';
 import {createDb, parseJson, isoNow, isoOffset, isUniqueConstraintError} from './d1-db.mjs';
+import {inboxRecord, applyDecision} from './report-access.mjs';
 import {context, visible, mergeVisible, validateMutation, same, refs, fail} from './policy.mjs';
 
 export const SECURITY_HEADERS = Object.freeze({
@@ -42,7 +43,8 @@ const validPassword = p => {
 const publicUser = u => ({
   id: u.id,
   username: u.username,
-  role: u.role,
+  // Keep compatibility with the original D1 CHECK constraint on users.role.
+  role: u.role === 'Freelance' && parseJson(u.profile, {}).auditorRole === true ? 'Auditor' : u.role,
   createdAt: u.created_at,
   ...parseJson(u.profile, {})
 });
@@ -127,7 +129,8 @@ export async function state(db, who) {
   );
   const settings = rawSettings.map(s => ({key: s.key, payload: parseJson(s.payload, null), revision: s.revision}));
   const config = settings.find(x => x.key === 'permissions')?.payload;
-  const ctx = context(who, config);
+  const contacts = await db.all("SELECT id, username, json_extract(profile, '$.auditName') AS name FROM users WHERE disabled = 0");
+  const ctx = context(who, config, contacts);
   return {settings, ctx, P: ctx.GicPermissions};
 }
 
@@ -439,7 +442,9 @@ export async function handleGicApi(request, env) {
     if (action === 'notification-history') return jsonResponse({items: await notificationHistory(db, who.id)});
 
     if (action === 'records') {
-      return jsonResponse({records: (await rows(db)).map(r => visible(r, P)).filter(Boolean)});
+      const all = await rows(db);
+      const reportInbox = input?.inbox ? all.map(r => inboxRecord(r,ctx,who)).filter(Boolean) : undefined;
+      return jsonResponse({records: all.map(r => visible(r, P)).filter(Boolean), reportInbox});
     }
 
     if (action === 'commit') {
@@ -464,7 +469,8 @@ export async function handleGicApi(request, env) {
           fail('Record revision required');
         }
         const before = op.expected === null ? null : all.find(r => String(r.id) === String(op.id));
-        const shown = before && visible(before, P);
+        const deciding = op.type === 'review';
+        const shown = before && (deciding ? inboxRecord(before,ctx,who) : visible(before, P));
         if (before && !shown) fail('ไม่มีสิทธิ์เข้าถึงคำขอนี้', 403);
         if ((before ? before._cloudRevision : null) !== op.expected) {
           fail('ข้อมูลถูกแก้จากเครื่องอื่น กรุณาเปิดรายการใหม่ก่อนบันทึก', 409);
@@ -478,18 +484,18 @@ export async function handleGicApi(request, env) {
           saved.push({id: op.id, deleted: true});
           continue;
         }
-        if (op.type !== 'put' || !op.data || typeof op.data !== 'object') {
+        if (!deciding && (op.type !== 'put' || !op.data || typeof op.data !== 'object')) {
           fail('รายการบันทึกไม่ถูกต้อง');
         }
-        let next = structuredClone(op.data);
+        const now = isoNow();
+        let next = deciding ? applyDecision(before,ctx,op.decision,randomUUID(),now) : structuredClone(op.data);
         delete next._cloudRevision;
         if (before && String(next.id) !== String(before.id)) {
           fail('ไม่สามารถเปลี่ยนหมายเลขคำขอ');
         }
-        validateMutation(shown, next, ctx, who);
-        await validateFiles(db, who, shown, next);
-        if (before) next = mergeVisible(before, shown, next);
-        const now = isoNow();
+        validateMutation(deciding ? before : shown, next, ctx, who);
+        await validateFiles(db, who, deciding ? before : shown, next);
+        if (before && !deciding) next = mergeVisible(before, shown, next);
         if (!before) {
           if (next.kind === 'impartiality-meeting') {
             if (next.id !== undefined && !/^impartiality-meeting:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(next.id))) {
@@ -622,7 +628,7 @@ export async function handleGicApi(request, env) {
             ? [{field:'สถานะคำขอ',before:before.requestCancellation?'Cancel job':'ใช้งาน',after:next.requestCancellation?'Cancel job':'ใช้งาน'}] : [],
           jobHistory: next.jobHistory.slice((before?.jobHistory || []).length)
         });
-        const shownSaved = visible({...next, _cloudRevision: revision}, P);
+        const shownSaved = deciding ? inboxRecord({...next,_cloudRevision:revision},ctx,who) : visible({...next, _cloudRevision: revision}, P);
         saved.push(shownSaved);
         const ix = all.findIndex(r => r.id === next.id);
         if (ix >= 0) all.splice(ix, 1);
@@ -742,7 +748,8 @@ export async function handleGicApi(request, env) {
     }
 
     if (action === 'read') {
-      const visibleRecords = (await rows(db)).map(r => visible(r, P)).filter(Boolean);
+      const allRecords = await rows(db);
+      const visibleRecords = allRecords.map(r => visible(r, P)).filter(Boolean);
       let allowed;
       if (typeof input.id === 'string' && input.id.startsWith('renewal:')) {
         if (!P.canRenewals()) fail('ไม่มีสิทธิ์ดูรอบตรวจ / ต่ออายุ', 403);
@@ -754,7 +761,10 @@ export async function handleGicApi(request, env) {
         const record = await db.first('SELECT payload FROM settings WHERE key = ?', ['leave:' + ownerId]);
         allowed = leaveNotices(parseJson(record?.payload, []), {id: ownerId}).some(item => item.id === input.id);
       } else {
-        allowed = (await notificationIds(db, visibleRecords, who)).has(input.id);
+        allowed = (await notificationIds(db, visibleRecords, who)).has(input.id) ||
+          allRecords.some(r => !r.requestCancellation && Object.values(r.auditJobs || {}).some(job =>
+            job.auditReport?.review?.events?.some(e=>e.id===input.id && e.recipientId===who.id) ||
+            job.driveReport?.events?.some(e=>e.id===input.id && ctx.GicDriveReport.recipient(e.recipientId)===who.id)));
       }
       if (!allowed) {
         fail('แจ้งเตือนนี้ไม่ได้ส่งถึงคุณ', 403);
@@ -847,6 +857,7 @@ export async function handleGicApi(request, env) {
       if (input.operation === 'password') await rate(request, db, 'password');
       const list = (await db.all('SELECT * FROM users WHERE disabled = 0')).map(row => ({
         ...row,
+        role: publicUser(row).role,
         profile: parseJson(row.profile, {})
       }));
       const old = input.id ? list.find(x => x.id === input.id) : null;
@@ -867,7 +878,7 @@ export async function handleGicApi(request, env) {
         return jsonResponse({ok: true});
       }
       if (input.operation === 'avatar') {
-        if (!self && who.role !== 'Manager' && !['Staff', 'Freelance'].includes(old.role)) {
+        if (!self && who.role !== 'Manager' && !['Staff', 'Auditor', 'Freelance'].includes(old.role)) {
           fail('เฉพาะ Manager แก้บัญชีนี้ได้', 403);
         }
         if (input.avatar !== null && (typeof input.avatar !== 'string' || input.avatar.length > 700000 || !/^data:image\/(png|jpeg|webp);base64,/.test(input.avatar))) {
@@ -878,7 +889,7 @@ export async function handleGicApi(request, env) {
         return jsonResponse({ok: true});
       }
       const creatingAdmin = who.role === 'Admin' && input.operation === 'create' && !old && input.role === 'Admin';
-      if (who.role !== 'Manager' && !creatingAdmin && (!['Staff', 'Freelance'].includes(input.role || old?.role) || (old && !['Staff', 'Freelance'].includes(old.role)))) {
+      if (who.role !== 'Manager' && !creatingAdmin && (!['Staff', 'Auditor', 'Freelance'].includes(input.role || old?.role) || (old && !['Staff', 'Auditor', 'Freelance'].includes(old.role)))) {
         fail('เฉพาะ Manager จัดการสิทธิ์ระดับนี้ได้', 403);
       }
       if (input.operation === 'remove') {
@@ -892,7 +903,7 @@ export async function handleGicApi(request, env) {
         return jsonResponse({ok: true});
       }
       if (!['create', 'edit'].includes(input.operation)) fail('คำสั่งไม่ถูกต้อง');
-      if (!/^[A-Za-z0-9._-]{2,50}$/.test(input.username || '') || !['Manager', 'Admin', 'Staff', 'Freelance'].includes(input.role)) {
+      if (!/^[A-Za-z0-9._-]{2,50}$/.test(input.username || '') || !['Manager', 'Admin', 'Staff', 'Auditor', 'Freelance'].includes(input.role)) {
         fail('ชื่อผู้ใช้หรือสิทธิ์ไม่ถูกต้อง');
       }
       if (old?.role === 'Manager' && input.role !== 'Manager' && list.filter(x => x.role === 'Manager').length === 1) {
@@ -903,6 +914,7 @@ export async function handleGicApi(request, env) {
       }
       const profile = {
         ...old?.profile,
+        auditorRole: input.role === 'Auditor',
         email: String(input.email || '').slice(0, 254),
         auditName: String(input.auditName || '').slice(0, 200)
       };
@@ -928,7 +940,7 @@ export async function handleGicApi(request, env) {
            password_hash = excluded.password_hash,
            salt = excluded.salt,
            profile = excluded.profile`,
-        [id, input.username, input.role, passwordHash, salt, JSON.stringify(profile)]
+        [id, input.username, input.role === 'Auditor' ? 'Freelance' : input.role, passwordHash, salt, JSON.stringify(profile)]
       );
       if (old && (input.password || old.role !== input.role)) {
         await db.run('DELETE FROM sessions WHERE user_id = ?', [id]);
@@ -938,7 +950,9 @@ export async function handleGicApi(request, env) {
     }
 
     if (action === 'file-init') {
-      if (!['requests', 'pack', 'impartiality', 'nc'].some(m => P.can(m, 'edit') || P.can(m, 'create'))) {
+      if (!['requests', 'pack', 'impartiality', 'nc', 'reports'].some(m => P.can(m, 'edit') || P.can(m, 'create')) &&
+          !(input.type === 'application/pdf' && (await rows(db)).some(r => !r.requestCancellation && Object.values(r.auditJobs || {}).some(j =>
+            j.auditReport?.review?.reviewerId === who.id && j.auditReport.review.status === 'pending')))) {
         fail('ไม่มีสิทธิ์อัปโหลด', 403);
       }
       const name = String(input.name || 'file').slice(0, 180);
@@ -975,7 +989,7 @@ export async function handleGicApi(request, env) {
       if (!isUuid(id)) fail('ไม่พบไฟล์', 404);
       const f = await db.first('SELECT * FROM files WHERE id = ? AND verified = 1', [id]);
       if (!f) fail('ไม่พบไฟล์', 404);
-      const records = (await rows(db)).map(r => visible(r, P)).filter(Boolean);
+      const records = (await rows(db)).flatMap(r => [visible(r,P),inboxRecord(r,ctx,who)]).filter(Boolean);
       if (!records.some(r => refs(r).has(id))) fail('ไม่มีสิทธิ์เปิดไฟล์นี้', 403);
       const file = await getStoredFile(env, f.pathname);
       if (!file || file.statusCode !== 200 || !file.stream) fail('ไม่พบไฟล์', 404);

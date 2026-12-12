@@ -1,0 +1,33 @@
+const assert = require('node:assert/strict');
+const flow = require('../dist/nc-routing.js');
+const followup = require('../dist/nc-followup.js');
+const lifecycle = require('../dist/job-lifecycle.js');
+global.GicNCFlow = flow;
+global.GicCloud = {isFile: value => value instanceof Blob};
+const number = '2027-0001';
+const submittedAt = '2026-12-12T01:00:00Z';
+const now = '2026-12-12T02:00:00Z';
+const target = {slot:'1', number, submittedAt};
+const job = {number, status:'confirmed', auditMajorNC:{reportMode:'findings'}};
+const route = {number, outcome:'findings', submittedAt};
+const record = {auditJobs:{1:job}, ncRouting:{1:route}};
+const file = {id:'corrected', name:'fixed.pdf', size:5, blob:new Blob(['%PDF-'])};
+function counts(r) {
+  const queues = flow.queues([{...r.auditJobs[1], slot:'1', _record:r, ncRoute:flow.read(r,target)}]);
+  return [queues.report.length, queues.decisionReview.length, queues.certificates.length];
+}
+assert.deepEqual(counts(record), [0,0,0]);
+assert.throws(()=>followup.update(record,target,true,now,'tester'), /PDF/);
+const closed = followup.update(record,target,true,now,'tester',file);
+assert.deepEqual(counts(closed), [1,1,0]);
+assert.equal(lifecycle.derive(closed,job,'1').stage,5);
+assert.deepEqual(counts({...closed,ncRouting:{1:{...route,correctedAt:now}}}), [1,1,1]);
+assert.throws(()=>followup.update(closed,target,true,now,'other',file), /เปลี่ยน/);
+assert.throws(()=>followup.update({...record,requestCancellation:{}},target,true,now,'tester',file));
+const reopened = followup.update(closed,{...target,expected:now},false,'2026-12-12T03:00:00Z','tester');
+assert.deepEqual(counts(reopened), [0,0,0]);
+const legacy = {...record,ncClosures:{1:{number,closed:true,closedAt:submittedAt}}};
+assert.deepEqual(counts(legacy), [0,0,0]);
+assert.deepEqual(counts(followup.update(legacy,target,true,now,'tester',file)), [1,1,0]);
+assert.deepEqual(counts({auditJobs:{1:{number}},ncRouting:{1:{...route,outcome:'none'}}}), [1,1,0]);
+console.log('PASS: closure upload, route isolation, duplicate and stale updates, reopening and legacy records');

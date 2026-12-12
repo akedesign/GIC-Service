@@ -2,7 +2,7 @@ export function parseJson(value, fallback = null) {
   if (value === null || value === undefined) return fallback;
   if (typeof value !== 'string') return value;
   try {
-    return JSON.parse(value);
+    return JSON.parse(value.replaceAll('นางสาวปาริจัตร สมรูป','นางสาวปาริฉัตร สมรูป'));
   } catch {
     return fallback;
   }

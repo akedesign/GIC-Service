@@ -1,6 +1,6 @@
 import { createPolicyWindow } from './generated/shared-modules.mjs';
-export function context(actor, settings = {}) {
- return createPolicyWindow(actor, settings);
+export function context(actor, settings = {}, contacts = []) {
+ return createPolicyWindow(actor, settings, contacts);
 }
 export const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 export function fail(message,status=400) { const e=new Error(message); e.status=status; throw e; }
@@ -34,6 +34,7 @@ export function validateMutation(before,after,ctx,actor) {
  for(const [slot,job] of Object.entries(after.auditJobs||{})) {
   const old=before.auditJobs?.[slot];
   if(!old){
+   if(job.driveReport||job.auditReport?.review)fail('สร้างงานก่อนส่งรายงาน',403);
    for(const key of ['auditPlan','auditConfirmation','auditChecklist','auditAttendance','auditDataConfirmation','auditMatrix','auditImpartiality','auditPhotoPermission','auditMajorNC'])if(job[key])P.assert('pack','edit',before,job);
    if(job.auditReport)P.assert('reports','edit',before,job);
    if(job.inProgressAt)P.assert('schedule','edit',before,job);

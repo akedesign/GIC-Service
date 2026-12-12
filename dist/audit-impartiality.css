@@ -68,11 +68,11 @@ html body .ci-sheet.ci-original .ci-slot > :is(input,textarea,select,span) {
   outline: 1px solid #ac821c;
   background-color: #fff9e8;
 }
-.ci-original .ci-slot :is(select,input[type=radio]) {cursor:pointer}
+.ci-original .ci-slot :is(select,input[data-ci-choice]) {cursor:pointer}
 .ci-original .ci-slot option {color:#162f54;background:white}
 .ci-original .ci-slot [readonly],.ci-original .ci-slot :disabled {opacity:1;cursor:default}
 .ci-original .ci-slot:is([data-slot^=witness],[data-slot=printedName],[data-slot=signature],[data-slot=signedDate]) > * {text-align:center;text-align-last:center}
-.ci-original .ci-slot input[type=radio]:checked::after {
+.ci-original .ci-slot input[data-ci-choice]:checked::after {
   display:block;content:"";width:36%;height:66%;margin:0 auto;
   border:solid #162f54;border-width:0 2px 2px 0;transform:rotate(39deg);
 }
@@ -122,3 +122,12 @@ html body .meeting-controls .declaration-activities button[aria-pressed=true] {
 .meeting-discard-dialog::backdrop { background: #16283680; }
 .meeting-discard-dialog h3 { margin: 0 0 16px; }
 .meeting-discard-dialog .meeting-controls { margin: 0; gap: 8px; }
+
+.ci-original [data-ci-signature] img {
+ display:block;
+ width:100%;
+ height:100%;
+ object-fit:contain;
+}
+
+.ci-original .ci-slot input[data-ci-choice][aria-invalid=true]{outline:2px solid #a53a32;outline-offset:2px}

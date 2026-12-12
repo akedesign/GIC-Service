@@ -17,7 +17,7 @@
   const matches=all().filter(u=>name==='pla'?u.username.toLowerCase()==='pla':GicSigningIdentity.name(u)===name);
   return matches.length===1?matches[0].id:null;
  }
- window.GicAccounts={presenceRoster,correctionRecipientId,ready,current,login,logout,list,officeContacts,auditContacts,names:()=>all().map(u=>u.username),
+ window.GicAccounts={puiReviewerId:()=>all().find(u=>u.username?.toLowerCase()==="pui")?.id||null,presenceRoster,correctionRecipientId,ready,current,login,logout,list,officeContacts,auditContacts,names:()=>all().map(u=>u.username),
   async create(username,password,role,avatar,email,auditName){
    await mutation('create',{username,password,role,avatar,email,auditName});
    return {username,role};

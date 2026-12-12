@@ -45,7 +45,7 @@ function render(record,job,slot){
  });
  form.onsubmit=async e=>{e.preventDefault();if(readOnly||busy)return;busy=true;const button=form.querySelector('[type="submit"]');button.disabled=true;message.textContent='กำลังบันทึก…';try{const data=Object.fromEntries(new FormData(form)),now=new Date().toISOString();await GicSigning.update(current.id,r=>saveToRecord(r,current.slot,current.number,current.expected,data,now));current.expected.document=JSON.stringify({...data,updatedAt:now});dirty=false;message.textContent='บันทึกเอกสารยืนยันการตรวจแล้ว';}catch(error){message.textContent=error.message;}finally{busy=false;button.disabled=false;}};
  form.querySelector('[data-ac-print]').onclick=()=>printDocument(form);
- if(readOnly){form.querySelectorAll('input').forEach(input=>{if(input.type==='radio')input.disabled=true;else input.readOnly=true;});form.querySelector('[type="submit"]').remove();const print=form.querySelector('[data-ac-print]');print.textContent='พิมพ์เอกสาร';const pdf=document.createElement('button');pdf.type='button';pdf.textContent='Download PDF';pdf.onclick=()=>printDocument(form,'pdf');print.before(pdf);
+ if(readOnly){form.querySelectorAll('input').forEach(input=>{if(input.type==='radio')input.disabled=true;else input.readOnly=true;});form.querySelector('[type="submit"]').remove();const print=form.querySelector('[data-ac-print]');print.textContent='พิมพ์เอกสาร';const pdf=document.createElement('button');pdf.type='button';pdf.textContent='ดาวน์โหลด PDF';pdf.onclick=()=>printDocument(form,'pdf');print.before(pdf);
  if(window.auditPackEntry==='status:schedule')mountProceed(record,job,current,form.querySelector('.ac-toolbar>div'),message);
 }
 }

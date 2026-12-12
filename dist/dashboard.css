@@ -271,7 +271,7 @@ html[data-theme="gold"] .client-actions .action-edit:hover:enabled { --action-bg
 .audit-log-table tbody tr:nth-child(even) td{background:#f8fafb}
 
 /* Eight workflow cards, including the assessment report before certification. */
-@media(min-width:1251px){.audit-status-grid{width:100%;min-width:0;max-width:1800px;grid-template-columns:repeat(9,minmax(0,1fr))}}
+@media(min-width:1251px){.audit-status-grid{width:100%;min-width:0;max-width:1800px;grid-template-columns:repeat(10,minmax(0,1fr))}}
 
 /* Keep cancelled jobs in the client register, with a muted company name. */
 .client-job-cancelled td:nth-child(3){color:#9aa3ad}
@@ -655,7 +655,7 @@ html[data-theme="dark"] body .job-counter-card{background:#1c2834!important;bord
 
 .audit-pack-table.in-progress-table{min-width:2870px}
 .in-progress-table .audit-finding-count{text-align:center}
-.nc-followup-table{min-width:3070px!important}.nc-followup-table th,.nc-followup-table td{border:1px solid #b7c2cc}.nc-closure-cell{text-align:center}.nc-closure-cell label{display:flex;justify-content:center;align-items:center;gap:8px}.nc-closure-cell input{width:18px;height:18px;accent-color:#42ad70}.nc-closed-stamp{white-space:pre-line;margin:10px auto 0;padding:6px;border:2px double #339b62;border-radius:7px;color:#339b62;font-weight:700;font-size:12px}.nc-closed-stamp[hidden]{display:none}html[data-theme="dark"] .nc-followup-table th,html[data-theme="dark"] .nc-followup-table td{border-color:#52677a}html[data-theme="dark"] .nc-closed-stamp{color:#73d79b;border-color:#73d79b}
+.audit-pack-table.audit-result-table{min-width:3210px}.audit-result-table thead th{overflow-wrap:break-word}.nc-followup-table{min-width:3210px!important}.nc-followup-table th,.nc-followup-table td{border:1px solid #b7c2cc}.nc-closure-cell{text-align:center}.nc-closure-cell label{display:flex;justify-content:center;align-items:center;gap:8px}.nc-closure-cell input{width:18px;height:18px;accent-color:#42ad70}.nc-closed-stamp{white-space:pre-line;margin:10px auto 0;padding:6px;border:2px double #339b62;border-radius:7px;color:#339b62;font-weight:700;font-size:12px}.nc-closed-stamp[hidden]{display:none}html[data-theme="dark"] .nc-followup-table th,html[data-theme="dark"] .nc-followup-table td{border-color:#52677a}html[data-theme="dark"] .nc-closed-stamp{color:#73d79b;border-color:#73d79b}
 
 #impartiality-register-panel .table-scroll{overflow-x:auto;margin-top:18px}.impartiality-register-table{border-collapse:collapse;table-layout:fixed;width:1920px;min-width:100%}.impartiality-register-table th,.impartiality-register-table td{border:1px solid #b7c2cc;padding:12px 10px;overflow-wrap:break-word}.impartiality-register-table th{background:#f3ebd6;color:#70551e;text-align:center;font-size:14px;line-height:1.5}.impartiality-register-table td{height:52px;background:transparent}html[data-theme="dark"] .impartiality-register-table th{background:#243746!important;color:#f1ce79!important}html[data-theme="dark"] .impartiality-register-table th,html[data-theme="dark"] .impartiality-register-table td{border-color:#52677a!important}
 
@@ -720,8 +720,11 @@ html[data-theme="dark"] #audit-pack-collapse[aria-expanded="false"]:hover{backgr
 }
 @media(prefers-reduced-motion:reduce){.audit-status-art img{animation:none!important;transition:none!important;transform:none!important}}
 
+/* Keep the register's fixed tracks when expanding the team column. */
+#audit-pack-panel .audit-report-register .audit-team-cell>div{white-space:nowrap}
+
 /* Report register: collapse ISIC through Notes, retaining finding counts. */
-#audit-pack-panel .audit-pack-table.audit-report-compact{width:100%;min-width:1520px}
+#audit-pack-panel .audit-pack-table.audit-report-compact{width:100%;min-width:1860px}
 .audit-report-compact col:nth-child(n+8):nth-child(-n+18),
 .audit-report-compact thead tr:first-child>th:nth-child(n+8):nth-child(-n+12),
 .audit-report-compact thead tr:nth-child(2)>th:nth-child(-n+7),
@@ -1073,3 +1076,67 @@ dialog.plan-notification-dialog {
 .plan-notice-footer .continue-btn { margin:0; padding:7px 12px; width:auto; min-height:36px; font-size:14px; }
 html[data-theme=dark] dialog.plan-notification-dialog { --reject-ink:#ffacb5; --reject-bg:#40262d; }
 html[data-theme=dark] .plan-notification-dialog .plan-notice-reason > * { color:var(--reject-ink)!important; }
+
+.audit-status-empty:not(:empty){min-height:0;padding:1.25rem;text-align:center}
+@media(min-width:851px) and (max-width:1250px){
+  .audit-status-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+
+.audit-roster-actions{display:flex;flex-wrap:wrap;gap:8px}
+.audit-team-heading{gap:12px;flex-wrap:wrap}
+.audit-team-heading [data-field="remove-auditor"]{color:#ae3742;border-color:#dfbdc1}
+.audit-person-choice>.audit-slot-button{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;padding:0;border:1px solid #d3b169;border-radius:12px;background:transparent;color:inherit;font:500 22px/1 sans-serif;cursor:pointer}
+.audit-slot-button:hover,.audit-slot-button:focus-visible{outline:2px solid #d3b169;outline-offset:1px}
+.audit-extra-slot{margin-top:12px}
+#auditor-remove-fields p{font-size:.9rem;line-height:1.5}
+#auditor-remove-fields select{width:100%}
+
+.report-review-controls{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap}
+.report-review-controls strong:empty,.report-review-controls [hidden]{display:none!important}
+.report-review-controls button,.report-correction-dialog button{padding:.6rem 1rem;border:1px solid #b8c7d0;border-radius:10px;cursor:pointer}
+.report-recipient-dialog form{display:grid;gap:12px}
+.report-recipient-dialog form label{display:flex;align-items:center;gap:.6rem;padding:.7rem;border:1px solid #d5dee3;border-radius:10px}
+.report-correction-dialog{width:min(96vw,1000px);max-height:90vh;overflow:auto;border:0;border-radius:16px;padding:1rem}
+.report-correction-dialog button{float:right}.report-correction-dialog .audit-upload-pages{clear:both;margin-top:1rem}
+
+/* Report submission from the last column of the report register. */
+#audit-pack-panel .audit-pack-table.audit-report-register{min-width:3410px}
+#audit-pack-panel .audit-pack-table.audit-report-register.audit-report-compact{min-width:2060px}
+.drive-report-cell{text-align:center}
+.drive-approved-date{display:block;font-size:13px;font-weight:500;line-height:1.5;white-space:nowrap}
+.drive-report-state{display:block;font-size:14px;font-weight:600;line-height:1.5}
+.drive-report-state[data-status="approved"]{color:#177448}
+.drive-report-state[data-status="rejected"],.drive-note,.drive-feedback{color:#b22936}
+.drive-row-action,.drive-primary,.drive-file,.drive-decisions button{
+ display:inline-flex;justify-content:center;align-items:center;gap:8px;
+ background:#1e3240;color:#ffda76;border:1px solid #d6b668;border-radius:10px;
+ font:inherit;font-weight:600;cursor:pointer;text-decoration:none;padding:9px 16px;
+}
+.drive-row-action{white-space:nowrap;font-size:14px}
+.drive-report-state+.drive-row-action{margin-top:7px}
+.drive-row-action:hover,.drive-primary:hover{background:#314f64}
+.drive-report-head,.drive-decisions{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.drive-report-head h2{margin:0;text-align:left;font-size:23px}
+.drive-report-dialog .drive-report-job{margin:6px 0 20px;opacity:.8;font-size:14px;overflow-wrap:anywhere}
+.drive-report-dialog form{display:grid;gap:16px}
+.drive-report-dialog form label,.drive-report-dialog legend{font-weight:600;font-size:15px}
+.drive-report-dialog input[type=url],.drive-report-dialog textarea{
+ display:block;width:100%;min-width:0;margin-top:7px;padding:12px;
+ border:1px solid #a7b6c3;border-radius:10px;background:transparent;color:inherit;font:inherit;font-weight:400;
+}
+.drive-report-dialog fieldset{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;padding:0;margin:0;border:0;min-width:0}
+.drive-report-dialog legend{margin-bottom:8px;padding:0}
+.drive-report-dialog fieldset label{
+ display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;
+ padding:10px 2px;border:1px solid #c6d1da;border-radius:10px;cursor:pointer;
+}
+.drive-report-dialog fieldset label:has(input:checked){background:#fff6de;color:#182f42;border-color:#c4922b}
+.drive-report-dialog input[type=radio]{width:16px;height:16px;margin:0;accent-color:#a4751c}
+.drive-report-dialog .drive-note,.drive-report-dialog .drive-feedback{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+.drive-report-dialog .drive-feedback:empty{display:none}
+.drive-decisions button{flex:1}
+.drive-decisions [data-status="approved"]{background:#196e4c;color:#fff;border-color:#196e4c}
+.drive-decisions [data-status="rejected"]{background:#fff1f2;color:#a21f31;border-color:#edb5bb}
+.drive-report-dialog button:disabled{opacity:.55;cursor:wait}
+html[data-theme="dark"] .drive-report-state[data-status="approved"]{color:#74d89f}
+html[data-theme="dark"] :is(.drive-report-state[data-status="rejected"],.drive-note,.drive-feedback){color:#ffa5ad}

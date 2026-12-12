@@ -83,11 +83,11 @@ function historyCard(n){
  const state=document.createElement('small'),sent=document.createElement('time');
  const isRenewal=n.type==='certificate-renewal',isAssignment=n.type==='audit-assignment',isPlan=n.type==='audit-plan-rejected',isCorrection=n.type==='signature-correction';
  const isLeave=n.type==='employee-leave';
- title.textContent=isLeave?n.title:isRenewal?n.title:isCorrection?'เอกสารคำขอต้องแก้ไข • '+n.by:isAssignment?'ได้รับมอบหมายงาน • '+n.number:
+ title.textContent=n.type==='report-review'?n.title:isLeave?n.title:isRenewal?n.title:isCorrection?'เอกสารคำขอต้องแก้ไข • '+n.by:isAssignment?'ได้รับมอบหมายงาน • '+n.number:
   isPlan?'Audit Plan ถูก Reject • Job '+n.number:'ขอลายเซ็น • '+n.role;
  text.textContent=isLeave?n.period:isRenewal?n.company+' · ครบกำหนด '+GicRenewals.date(n.due):'คำขอ '+n.requestId+' · '+n.company;
  const stateLabels={accepted:'รับแล้ว',rejected:'ไม่รับ',superseded:'เอกสารถูกแก้ไข • ต้องส่ง Check ใหม่'};
- state.textContent=(isRenewal||isLeave)?(n.read?'อ่านแล้ว':'ยังไม่ได้อ่าน'):isCorrection?'หมายเหตุ: '+n.note:isAssignment?'ตำแหน่ง: '+n.role:isPlan?'เหตุผล: '+n.note:
+ state.textContent=n.type==='report-review'?n.note:(isRenewal||isLeave)?(n.read?'อ่านแล้ว':'ยังไม่ได้อ่าน'):isCorrection?'หมายเหตุ: '+n.note:isAssignment?'ตำแหน่ง: '+n.role:isPlan?'เหตุผล: '+n.note:
   stateLabels[n.status]||(n.historical?'สิ้นสุดแล้ว':'รอพิจารณา');
  if(n.historical)state.textContent+=' · ประวัติ';
  else if(isAssignment)state.textContent+=n.read?' · อ่านแล้ว':' · ยังไม่ได้อ่าน';
@@ -107,7 +107,7 @@ async function refresh(){
  const stale=()=>turn!==refreshTurn||actor!==window.GicAccounts?.current()?.id;
  try{
   signatureOptions();
-  const [rows,leaveItems]=await Promise.all([S.all(),managerLeaveItems().catch(error=>{
+  const [{rows,reportNotices},leaveItems]=await Promise.all([S.all({withReportNotices:true}),managerLeaveItems().catch(error=>{
    if(!stale())$('notification-message').textContent='โหลดแจ้งเตือนการลาไม่ได้ · '+error.message;
    return !stale()&&cachedActor===actor&&GicAccounts.current()?.role==='Manager'?cachedItems.filter(item=>item.type==='employee-leave'):[];
   })]);
@@ -116,7 +116,7 @@ async function refresh(){
    .filter(n=>n.recipient===S.user()&&n.status==='pending')
    .map(n=>({...n,requestId:r.id,company:r.company,standards:r.standards||[r.standard]})));
   const newest=(a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||''));
-  const live=[...leaveItems,...(window.GicRenewals?.notices()||[]),...corrections(rows),...GicAssignmentNotifications.collect(rows),...GicPlanNotifications.collect(rows),...signatures].sort(newest);
+  const live=[...reportNotices,...leaveItems,...(window.GicRenewals?.notices()||[]),...corrections(rows),...GicAssignmentNotifications.collect(rows),...GicPlanNotifications.collect(rows),...signatures].sort(newest);
   cachedItems=live;cachedActor=actor;
   window.dispatchEvent(new Event('gic-notifications-change'));
   const unread=live.filter(n=>!n.read).length,badge=$('notification-count');
@@ -245,6 +245,6 @@ signatureInput.onchange=async()=>{
  }catch(error){message.textContent=error.name==='QuotaExceededError'?'พื้นที่เก็บข้อมูลไม่พอ กรุณาลดขนาดภาพ':error.message;}
  finally{uploadingSignature=false;signatureInput.value='';signatureInput.disabled=false;signatureOptions();}
 };
-window.GicNotifications={items:()=>cachedActor===window.GicAccounts?.current()?.id?cachedItems.filter(n=>(n.type!=='employee-leave'||GicAccounts.current()?.role==='Manager')&&(n.type!=='certificate-renewal'||GicPermissions.canRenewals())):[],open:async item=>item.type==='employee-leave'?openLeave(item):item.type==='certificate-renewal'?GicRenewals.openNotice(item):item.type==='signature-correction'?openCorrection(item):item.type==='audit-assignment'?GicAssignmentNotifications.open(item):item.type==='audit-plan-rejected'?openPlanItem(item,true):openItem(item)};
+window.GicNotifications={items:()=>cachedActor===window.GicAccounts?.current()?.id?cachedItems.filter(n=>(n.type!=='employee-leave'||GicAccounts.current()?.role==='Manager')&&(n.type!=='certificate-renewal'||GicPermissions.canRenewals())):[],open:async item=>item.type==='report-review'?GicAuditReport.openNotice(item):item.type==='employee-leave'?openLeave(item):item.type==='certificate-renewal'?GicRenewals.openNotice(item):item.type==='signature-correction'?openCorrection(item):item.type==='audit-assignment'?GicAssignmentNotifications.open(item):item.type==='audit-plan-rejected'?openPlanItem(item,true):openItem(item)};
 window.addEventListener('gic-leave-change',refresh);window.addEventListener('gic-permissions-change',refresh);window.addEventListener('gic-account-ready',refresh);window.refreshNotifications=refresh;window.addEventListener('gic-sign-change',refresh);refresh();if(location.hash==='#notifications')showPage('แจ้งเตือน');
 })();

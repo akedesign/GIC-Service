@@ -9,7 +9,7 @@ const dialog=document.createElement('dialog');dialog.id='permissions-dialog';dia
 dialog.innerHTML='<div class="permission-heading"><div><p class="overline">GIC SERVICE · MANAGER ONLY</p><h2 id="permissions-title">สิทธิ์การเข้าถึง</h2><p>เลือกบทบาท แล้วกำหนดสิทธิ์การใช้งาน</p></div><button data-ui-close type="button" data-permission-close aria-label="ปิดหน้าตั้งค่าสิทธิ์">×</button></div><div class="permission-layout"><nav class="permission-roles" aria-label="บทบาทผู้ใช้งาน"></nav><section class="permission-editor"><h3 id="permission-role-title"></h3><p id="permission-role-note" class="permission-note"></p><div class="permission-scroll"><table><thead><tr><th>เมนู / ฟังก์ชัน</th><th>ขอบเขตข้อมูล</th><th>ดู</th><th>เพิ่ม</th><th>แก้ไข</th><th>อนุมัติ</th></tr></thead><tbody></tbody></table></div><label class="permission-rule"><input type="checkbox" id="permission-self-review"> ห้ามพิจารณา Audit Plan ที่ตนเองเป็นผู้ส่งตรวจ (ยกเว้น Admin ที่มีสิทธิ์อนุมัติ)</label><p class="permission-help">“งานที่ได้รับมอบหมาย” อ้างอิงชื่อผู้ตรวจของบัญชีที่ตรงกับทีมใน Audit Job หรือบัญชีที่สร้างงาน ส่วน Audit Plan ใช้ตรวจสอบและพิจารณาเท่านั้น</p></section></div><div class="permission-footer"><div><p id="permission-message" role="status"></p><small id="permission-updated"></small><small>บัญชีและสิทธิ์เก็บในฐานข้อมูลกลาง ยังไม่ซิงก์ข้ามเครื่อง</small></div><div><button type="button" data-permission-cancel>ยกเลิก</button><button type="button" data-permission-save>บันทึกสิทธิ์</button></div></div>';
 document.body.append(dialog);
 let draft=null,role='Admin',dirty=false,busy=false;
-const labels={Manager:'เข้าถึงทุกส่วนของระบบ',Admin:'ดูแลงานตามสิทธิ์ที่กำหนด',Staff:'เจ้าหน้าที่ภายใน',Freelance:'ผู้ตรวจภายนอก'};
+const labels={Manager:'เข้าถึงทุกส่วนของระบบ',Admin:'ดูแลงานตามสิทธิ์ที่กำหนด',Staff:'เจ้าหน้าที่ภายใน',Auditor:'ผู้ตรวจประเมิน',Freelance:'ผู้ตรวจภายนอก'};
 function mark(){dirty=true;$('permission-message').textContent='มีการเปลี่ยนแปลงที่ยังไม่บันทึก';}
 function renderRole(){
  P.manager();$('permission-role-title').textContent='ตั้งค่าสิทธิ์ : '+role;
@@ -17,14 +17,14 @@ function renderRole(){
  for(const b of dialog.querySelectorAll('[data-role]')){b.classList.toggle('selected',b.dataset.role===role);b.setAttribute('aria-pressed',String(b.dataset.role===role));}
  const body=dialog.querySelector('tbody');body.replaceChildren();
  for(const m of P.modules){const rule=draft.roles[role][m.id],tr=document.createElement('tr');const title=document.createElement('th');title.scope='row';title.textContent=m.label;tr.append(title);
- const scope=document.createElement('td');if(m.id==='finance'&&role==='Admin'){const select=document.createElement('select');select.setAttribute('aria-label','การเงินบริษัท Admin');select.add(new Option('ไม่อนุญาต','deny'));select.add(new Option('อนุญาต','allow'));select.value=rule.view?'allow':'deny';select.onchange=()=>{rule.view=rule.create=rule.edit=select.value==='allow';mark();renderRole();};scope.append(select);}else if(m.scoped){const select=document.createElement('select');select.setAttribute('aria-label','ขอบเขต '+m.label);select.add(new Option('ทุกงาน','all'));select.add(new Option('งานที่ได้รับมอบหมาย','assigned'));select.value=rule.scope;select.disabled=role==='Manager'||!rule.view;select.onchange=()=>{rule.scope=select.value;mark();};scope.append(select);}else scope.textContent=m.id==='users'&&role==='Admin'?'เพิ่ม Staff, Freelance, Admin / แก้ไข Staff, Freelance':m.id==='finance'&&role!=='Manager'?'ไม่อนุญาต':'ทั้งหมด';tr.append(scope);
+ const scope=document.createElement('td');if(m.id==='finance'&&role==='Admin'){const select=document.createElement('select');select.setAttribute('aria-label','การเงินบริษัท Admin');select.add(new Option('ไม่อนุญาต','deny'));select.add(new Option('อนุญาต','allow'));select.value=rule.view?'allow':'deny';select.onchange=()=>{rule.view=rule.create=rule.edit=select.value==='allow';mark();renderRole();};scope.append(select);}else if(m.scoped){const select=document.createElement('select');select.setAttribute('aria-label','ขอบเขต '+m.label);select.add(new Option('ทุกงาน','all'));select.add(new Option('งานที่ได้รับมอบหมาย','assigned'));select.value=rule.scope;select.disabled=role==='Manager'||!rule.view;select.onchange=()=>{rule.scope=select.value;mark();};scope.append(select);}else scope.textContent=m.id==='users'&&role==='Admin'?'เพิ่ม Staff, Auditor, Freelance, Admin / แก้ไข Staff, Auditor, Freelance':m.id==='finance'&&role!=='Manager'?'ไม่อนุญาต':'ทั้งหมด';tr.append(scope);
  for(const action of ['view','create','edit','approve']){const cell=document.createElement('td');if(m.actions.includes(action)){const input=document.createElement('input');input.type='checkbox';input.checked=rule[action];input.disabled=role==='Manager'||m.id==='finance'||['users','teamPresence','annualKpi'].includes(m.id)&&!['Admin','Manager'].includes(role)||m.id==='annualKpi'&&!draft.roles[role].teamPresence.view||action!=='view'&&!rule.view;input.setAttribute('aria-label',m.label+' '+({view:'ดู',create:'เพิ่ม',edit:'แก้ไข',approve:'อนุมัติ'}[action]));input.onchange=()=>{rule[action]=input.checked;if(m.id==='teamPresence'&&action==='view'&&!input.checked)draft.roles[role].annualKpi.view=false;if(action==='view'&&!input.checked)rule.create=rule.edit=rule.approve=false;mark();renderRole();};cell.append(input);}else cell.textContent='—';tr.append(cell);}body.append(tr);}
  $('permission-self-review').checked=draft.noSelfApproval;
 }
 for(const r of P.roles){
  const b=document.createElement('button');b.type='button';b.dataset.role=r;
  const portrait=document.createElement('img');portrait.className='permission-portrait';
- portrait.src='assets/roles/'+r.toLowerCase()+'.webp';portrait.alt='';
+ portrait.src='assets/roles/'+(r==='Auditor'?'staff':r.toLowerCase())+'.webp';portrait.alt='';
  const copy=document.createElement('span'),strong=document.createElement('strong'),small=document.createElement('small');
  strong.textContent=r;small.textContent=labels[r];copy.append(strong,small);
  const check=document.createElement('span');check.className='permission-role-check';check.setAttribute('aria-hidden','true');
@@ -49,7 +49,7 @@ GicAccounts.ready.then(sync);window.addEventListener('gic-permissions-change',sy
 window.applyPermissionDocumentAccess=(record,job)=>{
  const entry=P.moduleForPage(window.auditPackEntry)||'pack';
  for(const panel of document.querySelectorAll('#audit-pack-detail [role="tabpanel"]')){
-  const module=panel.id==='pack-panel-6'?'reports':'pack';
+  const module=panel.id==='pack-panel-6'?'reports':panel.id==='pack-panel-10'?'nc':'pack';
   const editable=P.can(module,'edit',record,job)&&(entry==='plan'||P.can(entry,'edit',record,job));
   if(!editable){panel.querySelectorAll('input,textarea,select').forEach(n=>n.disabled=true);panel.querySelectorAll('button:not(.ac-proceed)').forEach(b=>{if(/^(บันทึก(?! PDF)|ส่ง|เพิ่ม|ลบ|Upload|ดำเนินการ)/i.test(b.textContent.trim()))b.disabled=true;});}
  }
@@ -62,6 +62,7 @@ function actionFor(node){
  if(node.closest('#pack-panel-0')&&node.closest('.ap-decision-actions'))return ['plan','approve'];
  // The schedule transition has its own scoped permission in the control and write path.
  if(node.matches('#pack-panel-1 .ac-proceed'))return null;
+ if(node.closest('.nc-closure-cell'))return node.matches('.nc-closure-view')?null:['nc','edit'];
  if(node.closest('#audit-pack-detail')){const label=node.textContent.trim();if(/^(กลับ|View|Download|พิมพ์|บันทึก PDF)/.test(label)||node.getAttribute('role')==='tab')return null;if(node.matches('input,textarea,select')||/^(บันทึก|ส่ง|เพิ่ม|ลบ|Upload|ดำเนินการ|ปิด NC)/i.test(label))return [window.auditPackEntry==='status:schedule'?'schedule':node.closest('#pack-panel-6')?'reports':'pack','edit'];}
  if(node.closest('#client-rows')&&node.closest('[data-client-id]'))return ['clients','edit'];
  return null;

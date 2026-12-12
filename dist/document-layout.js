@@ -17,6 +17,20 @@
   const doc=root.ownerDocument,tree=new Map(),zooms=[];
   function remember(n){if(!tree.has(n))tree.set(n,[...n.childNodes]);}
   remember(root);const items=[...root.childNodes],tables=new Map();
+  // Each numbered NC report is a complete A4 form, including its deadlines and footer.
+  if(root.matches('.nc-sheet:not(.nc-ofi-sheet)')){
+   const page=doc.createElement('div'),content=doc.createElement('div');
+   page.className='gic-a4-page nc-balanced-page';content.className='gic-a4-content';
+   page.setAttribute('aria-label','A4 หน้า 1 / 1');
+   root.classList.add('gic-paged-document');page.append(content);root.replaceChildren(page);
+   content.append(...items);
+   const height=content.offsetHeight,available=277*96/25.4;
+   if(height>Math.ceil(available)){
+    content.style.transformOrigin='top center';
+    content.style.transform='scale('+((available-1)/height)+')';
+   }
+   states.set(root,{tree,zooms});return;
+  }
   for(const table of root.querySelectorAll('table')){
    const cols=doc.createElement('colgroup'),row=[...table.rows].filter(r=>[...r.cells].every(c=>c.colSpan===1)).sort((a,b)=>b.cells.length-a.cells.length)[0];
    if(row){const width=table.getBoundingClientRect().width;for(const cell of row.cells){const col=doc.createElement('col');col.style.width=(cell.getBoundingClientRect().width/width*100)+'%';cols.append(col);}}

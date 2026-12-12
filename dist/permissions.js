@@ -1,6 +1,6 @@
 (()=>{
 'use strict';
-const KEY='gic-service.permissions.v1',roles=['Manager','Admin','Staff','Freelance'];
+const KEY='gic-service.permissions.v1',roles=['Manager','Admin','Staff','Auditor','Freelance'];
 const modules=[
  ['teamPresence','สถานะการทำงานของทีม',['view','edit'],false],
  ['annualKpi','ดู KPI รายปี',['view'],false],
@@ -14,10 +14,10 @@ const modules=[
  ['impartiality','ทะเบียนไม่มีส่วนได้ส่วนเสีย',['view','edit'],true],['finance','การเงินบริษัท',['view','create','edit'],false],
  ['users','จัดการผู้ใช้งาน',['view','create','edit'],false]
 ].map(([id,label,actions,scoped])=>({id,label,actions,scoped}));
-const pages={renewals:'clients','job-progress':'progress','การรับรองระบบงาน':'clients','ทะเบียนลูกค้า':'clients','ทะเบียนคำขอ':'requests','cert:request-number':'requests','status:requests':'requests','Audit Job':'jobs','status:audit-job':'jobs','cert:audit-log':'jobs','job-calendar':'jobs','cert:audit-pack':'pack','audit-plan':'plan','status:schedule':'schedule','status:in-progress':'ongoing','status:nc-followup':'nc','status:corrections':'corrections','status:audit-report':'reports','cert:audit-report':'reports','status:certificates':'certificates','cert:certificate':'certificates','status:delivery':'delivery','cert:impartiality':'impartiality','ใบเสนอราคา':'finance','ใบแจ้งหนี้':'finance','ใบกำกับภาษี':'finance','ใบกำกับภาษี/ใบเสร็จรับเงิน':'finance'};
+const pages={renewals:'clients','job-progress':'progress','การรับรองระบบงาน':'clients','ทะเบียนลูกค้า':'clients','ทะเบียนคำขอ':'requests','cert:request-number':'requests','status:requests':'requests','Audit Job':'jobs','status:audit-job':'jobs','cert:audit-log':'jobs','job-calendar':'jobs','cert:audit-pack':'pack','audit-plan':'plan','status:schedule':'schedule','status:in-progress':'ongoing','status:nc-followup':'nc','status:corrections':'corrections','status:audit-report':'reports','status:audit-report-notice':'reports','status:report-review':'reports','status:decision-review':'reports','cert:audit-report':'reports','status:certificates':'certificates','cert:certificate':'certificates','status:delivery':'delivery','cert:impartiality':'impartiality','ใบเสนอราคา':'finance','ใบแจ้งหนี้':'finance','ใบกำกับภาษี':'finance','ใบกำกับภาษี/ใบเสร็จรับเงิน':'finance'};
 const actor=()=>window.GicAccounts?.current();
-function defaults(){const result={};for(const role of roles){result[role]={};for(const m of modules){const internal=['Manager','Admin'].includes(role);const staff=['clients','requests','jobs','pack','ongoing','nc','corrections','reports','impartiality'].includes(m.id);const free=['pack','ongoing','nc','reports','impartiality'].includes(m.id);const allowed=internal||(role==='Staff'?staff:free);const row={scope:m.scoped&&!internal?'assigned':'all',view:false,create:false,edit:false,approve:false};for(const a of m.actions)row[a]=allowed||(role==='Staff'&&m.id==='schedule'&&a==='view');if(['finance','teamPresence','annualKpi'].includes(m.id)&&role!=='Manager')for(const a of m.actions)row[a]=false;result[role][m.id]=row;}}return result;}
-function read(){const base=defaults();let saved;try{saved=JSON.parse(GicCloud.cacheGet(KEY)||'null');}catch{throw Error('อ่านการตั้งค่าสิทธิ์ไม่สำเร็จ');}if(saved?.roles)for(const role of roles)for(const m of modules){const row=saved.roles[role]?.[m.id];if(row)base[role][m.id]={...base[role][m.id],...row};}base.Manager=defaults().Manager;for(const role of ['Staff','Freelance'])base[role].finance={scope:'all',view:false,create:false,edit:false,approve:false};return {revision:saved?.revision||0,roles:base,updatedAt:saved?.updatedAt||null,by:saved?.by||'',noSelfApproval:saved?.noSelfApproval!==false};}
+function defaults(){const result={};for(const role of roles){result[role]={};for(const m of modules){const internal=['Manager','Admin'].includes(role);const staff=['clients','requests','jobs','pack','ongoing','nc','corrections','reports','impartiality'].includes(m.id);const free=['pack','ongoing','nc','reports','impartiality'].includes(m.id);const allowed=internal||(role==='Staff'&&staff)||(role==='Freelance'&&free);const row={scope:m.scoped&&!internal?'assigned':'all',view:false,create:false,edit:false,approve:false};for(const a of m.actions)row[a]=allowed||(role==='Staff'&&m.id==='schedule'&&a==='view');if(['finance','teamPresence','annualKpi'].includes(m.id)&&role!=='Manager')for(const a of m.actions)row[a]=false;result[role][m.id]=row;}}return result;}
+function read(){const base=defaults();let saved;try{saved=JSON.parse(GicCloud.cacheGet(KEY)||'null');}catch{throw Error('อ่านการตั้งค่าสิทธิ์ไม่สำเร็จ');}if(saved?.roles)for(const role of roles)for(const m of modules){const row=saved.roles[role]?.[m.id];if(row)base[role][m.id]={...base[role][m.id],...row};}base.Manager=defaults().Manager;for(const role of ['Staff','Auditor','Freelance'])base[role].finance={scope:'all',view:false,create:false,edit:false,approve:false};return {revision:saved?.revision||0,roles:base,updatedAt:saved?.updatedAt||null,by:saved?.by||'',noSelfApproval:saved?.noSelfApproval!==false};}
 function manager(){if(actor()?.role!=='Manager')throw Error('เฉพาะ Manager เท่านั้นที่จัดการสิทธิ์การเข้าถึงได้');}
 function settings(){manager();return structuredClone(read());}
 async function save(rolesInput,expected,noSelfApproval){manager();const run=async()=>{manager();const old=read();if(old.revision!==expected)throw Error('สิทธิ์ถูกแก้ไขจากหน้าอื่น กรุณาปิดและเปิดใหม่');const next=defaults();for(const role of roles.filter(r=>r!=='Manager'))for(const m of modules){const value=rolesInput?.[role]?.[m.id];if(!value||!['all','assigned'].includes(value.scope)||(!m.scoped&&value.scope!=='all'))throw Error('ขอบเขตสิทธิ์ไม่ถูกต้อง');const row={scope:value.scope,view:false,create:false,edit:false,approve:false};for(const a of m.actions){if(typeof value[a]!=='boolean')throw Error('ค่าสิทธิ์ไม่ถูกต้อง');row[a]=value[a];}if(!row.view)row.create=row.edit=row.approve=false;if((m.id==='finance'&&role!=='Admin')||(['users','teamPresence','annualKpi'].includes(m.id)&&!['Admin','Manager'].includes(role)))row.view=row.create=row.edit=row.approve=false;next[role][m.id]=row;}const result={revision:old.revision+1,roles:next,noSelfApproval:!!noSelfApproval,updatedAt:new Date().toISOString(),by:actor().username};await GicCloud.setting('permissions',result);window.dispatchEvent(new Event('gic-permissions-change'));return result;};return navigator.locks?navigator.locks.request(KEY,run):run();}
@@ -35,10 +35,24 @@ function canBeginSchedule(record,job){
 function assert(id,action='view',record,job){if(!can(id,action,record,job))throw Error('ไม่มีสิทธิ์'+({view:'เข้าถึง',create:'เพิ่ม',edit:'แก้ไข',approve:'อนุมัติ'}[action]||'ดำเนินการ')+'ข้อมูลส่วนนี้ หรือไม่ได้รับมอบหมายงาน');}
 function moduleForPage(page){return page==='cert:audit-pack-detail'?(pages[window.auditPackEntry]||'pack'):pages[page];}
 function canRenewals(action='view'){return ['Admin','Manager'].includes(actor()?.role)&&can('clients',action);}
-function canPage(page){if(page==='renewals')return canRenewals();if(page==='ลางาน')return ['Manager','Admin','Staff'].includes(actor()?.role);const m=moduleForPage(page);return !m?!!actor():can(m);}
+function canPage(page){if(page==='cert:audit-pack-detail'&&window.auditPackEntry==='report-inbox')return !!actor();if(page==='renewals')return canRenewals();if(page==='ลางาน')return ['Manager','Admin','Staff'].includes(actor()?.role);const m=moduleForPage(page);return !m?!!actor():can(m);}
 let currentPage='Dashboard';
 function beforePage(page){if(!canPage(page)){alert('คุณไม่มีสิทธิ์เข้าถึงเมนูนี้');return false;}currentPage=page;return true;}
-function filterRecords(rows,module){return rows.flatMap(r=>{if(module)return can(module,'view',r)?[r]:[];const jobs=Object.fromEntries(Object.entries(r.auditJobs||{}).filter(([,j])=>modules.filter(m=>m.scoped).some(m=>can(m.id,'view',r,j))));if(!can('requests','view',r)&&!Object.keys(jobs).length)return [];const safe={...r,auditJobs:jobs};if(r.jobHistory)safe.jobHistory=r.jobHistory.filter(e=>jobs[e.jobSlot]||actor()?.role==='Manager');for(const key of ['auditEvidence','ncRouting','ncClosures','impartialityDocuments','impartialitySubmissions'])if(r[key])safe[key]=Object.fromEntries(Object.entries(r[key]).filter(([slot])=>jobs[slot]));return [safe];});}
+function filterRecords(rows,module){
+ const assignedOnly=module&&read().roles[actor()?.role]?.[module]?.scope==='assigned';
+ return rows.flatMap(r=>{
+  if(module&&!can(module,'view',r))return [];
+  if(module&&!assignedOnly)return [r];
+  const jobs=Object.fromEntries(Object.entries(r.auditJobs||{}).filter(([,j])=>
+   module?can(module,'view',r,j):modules.some(m=>m.scoped&&can(m.id,'view',r,j))
+  ));
+  if(!module&&!can('requests','view',r)&&!Object.keys(jobs).length)return [];
+  const safe={...r,auditJobs:jobs};
+  if(r.jobHistory)safe.jobHistory=r.jobHistory.filter(e=>jobs[e.jobSlot]||actor()?.role==='Manager');
+  for(const key of ['auditEvidence','ncRouting','ncClosures','impartialityDocuments','impartialitySubmissions'])if(r[key])safe[key]=Object.fromEntries(Object.entries(r[key]).filter(([slot])=>jobs[slot]));
+  return [safe];
+ });
+}
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 function assertMutation(before,after){
  const u=actor();if(!u)throw Error('กรุณาเข้าสู่ระบบใหม่');
@@ -46,6 +60,21 @@ function assertMutation(before,after){
  for(const slot of new Set([...Object.keys(before.auditJobs||{}),...Object.keys(after.auditJobs||{})])){
   const a=before.auditJobs?.[slot],b=after.auditJobs?.[slot];if(same(a,b))continue;
   if(!b){manager();continue;}if(!a){assert('jobs','create',before);continue;}
+  if(!same(a.driveReport,b.driveReport)){
+   GicDriveReport.assertChange(before,slot,b.driveReport);
+   if(!same({...a,driveReport:b.driveReport},b))throw Error('ข้อมูลของงานเปลี่ยนแล้ว กรุณาเปิดใหม่');
+   continue;
+  }
+  if(!same(a.auditReport?.review,b.auditReport?.review)){
+   const next=b.auditReport?.review,event=next?.events?.at(-1);
+   if(!event?.id||!Number.isFinite(Date.parse(event.at)))throw Error('ข้อมูลการพิจารณาไม่ครบ');
+   const expected=next.status==='pending'
+    ?GicReportReview.submit(before,a,next.fileId,next.reviewerId,event.id,event.at)
+    :GicReportReview.decide(before,a,next.round,next.status,next.attachment,next.decisionDate,event.id,event.at);
+   if(!same({...a,auditReport:{...a.auditReport,review:expected}},b))throw Error('ข้อมูลรายงานเปลี่ยนแล้ว กรุณาเปิดใหม่');
+   continue;
+  }
+  if(a.auditReport?.review&&GicReportReview.locked(a.auditReport)&&!same(a.auditReport,b.auditReport))throw Error('รายงานฉบับนี้ถูกส่งพิจารณาแล้ว');
   if(!a.inProgressAt && b.inProgressAt && canBeginSchedule(before,a)){
    const target={slot,number:a.number};
    const expected=window.GicAuditWorkflow.begin(before,target,b.inProgressAt,u.username);

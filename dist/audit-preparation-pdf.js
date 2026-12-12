@@ -1,5 +1,30 @@
 (()=>{
  const states=new WeakMap();
+ function addScheduleDownload(ui,file,title,number){
+  const button=document.createElement('button');
+  button.type='button';
+  button.textContent='ดาวน์โหลด PDF';
+  button.setAttribute('aria-label','ดาวน์โหลด PDF '+title);
+  button.disabled=!file;
+  ui.bar.append(button);
+  button.onclick=async()=>{
+   if(button.disabled)return;
+   button.disabled=true;
+   try{
+    const blob=await GicCloud.fileBlob(file.blob);
+    if(!(blob instanceof Blob)||!blob.size)throw Error('ไม่พบเนื้อหาไฟล์');
+    if(!button.isConnected||window.auditPackEntry!=='status:schedule')return;
+    const link=document.createElement('a');
+    const url=URL.createObjectURL(blob);
+    link.href=url;
+    link.download=file.name||title+' '+number+'.pdf';
+    document.body.append(link);
+    try{link.click();}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
+   }catch(error){
+    ui.message.textContent='ดาวน์โหลด PDF ไม่สำเร็จ กรุณาลองอีกครั้ง • '+error.message;
+   }finally{button.disabled=false;}
+  };
+ }
  function render(panel,record,job,slot,file,key){
   const inPack=window.auditPackEntry==='cert:audit-pack';
   const editable=inPack&&GicAuditWorkflow.preparationEditable(job);
@@ -14,6 +39,9 @@
    if(saved)state.files.add(key);else state.files.delete(key);
    state.refresh?.();
   }});
+  if(window.auditPackEntry==='status:schedule'){
+   addScheduleDownload(ui,file,key==='auditPlan'?'Audit Plan':'ยืนยันการตรวจ',job.number);
+  }
   if(key!=='auditConfirmation'||!inPack||GicAuditWorkflow.approved(job)||GicAuditWorkflow.started(job))return ui;
   const send=document.createElement('button');
   send.type='button';

@@ -24,7 +24,7 @@ export async function archiveDeparting(db, before, after, permissions) {
   if (!before || (!before.auditJobs && !before.review)) return;
   if (after && ['review','auditJobs','requestCancellation','assignedUserIds','createdById'].every(
     key => JSON.stringify(before[key]) === JSON.stringify(after[key]))) return;
-  const users = (await db.all('SELECT id, username, role, json_extract(profile, \'$.auditName\') AS auditName FROM users WHERE disabled = 0'));
+  const users = (await db.all('SELECT id, username, CASE WHEN role=\'Freelance\' AND json_extract(profile, \'$.auditorRole\')=1 THEN \'Auditor\' ELSE role END AS role, json_extract(profile, \'$.auditName\') AS auditName FROM users WHERE disabled = 0'));
   const contacts = users.filter(u => u.auditName).map(u => ({id: u.id, name: u.auditName}));
   for (const user of users) {
     const policy = context(user, permissions);

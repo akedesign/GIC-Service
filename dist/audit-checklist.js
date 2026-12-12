@@ -1,26 +1,81 @@
 (()=>{
-const host=document.getElementById('pack-panel-2'),template=window.GicChecklistTemplate;let current,dirty=false,busy=false;
-const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function fingerprint(job){const {auditPlan,auditConfirmation,auditChecklist,auditAttendance,auditDataConfirmation,auditReport,auditMatrix,auditImpartiality,auditPhotoPermission,auditMajorNC,updatedAt,auditPackStatus,...data}=job;return JSON.stringify(data);}
-function saveToRecord(record,slot,number,expected,data,now){const job=record.auditJobs?.[slot];if(!job||job.number!==number||job.status!=='confirmed')throw Error('ไม่พบงานนี้ กรุณาเปิด Audit Job ใหม่');if(fingerprint(job)!==expected.job||JSON.stringify(job.auditChecklist||{})!==expected.document)throw Error('ข้อมูลเปลี่ยนจากหน้าอื่น กรุณาเปิดงานใหม่ก่อนบันทึก');return {...record,auditJobs:{...record.auditJobs,[slot]:{...job,auditChecklist:{...data,templateId:template.id,updatedAt:now}}}};}
-function canLeave(){if(busy)return false;if(dirty&&!confirm('Audit Check list มีข้อมูลที่ยังไม่บันทึก ต้องการออกจากงานนี้หรือไม่?'))return false;dirty=false;return true;}
-function grow(el){if(!el.offsetWidth)return;el.style.height='auto';el.style.height=Math.max(el.scrollHeight,22)+'px';}
-function resize(){host.querySelectorAll('textarea').forEach(grow);}
-function collect(){const entries={};for(const row of host.querySelectorAll('[data-cl-row]'))entries[row.dataset.clRow]={result:row.querySelector('input:checked')?.value||'',finding:row.querySelector('textarea').value};return {entries,notes:[...host.querySelectorAll('[data-cl-note]')].map(e=>e.value)};}
-function render(record,job,slot){const client=typeof readClients==='function'?readClients().find(c=>String(c.id)===String(record.clientId))||{}:{};const a=GicAuditPlan.automatic(record,job,client),saved=job.auditChecklist||{};current={id:record.id,slot:String(slot),number:job.number,expected:{job:fingerprint(job),document:JSON.stringify(saved)}};dirty=false;host.classList.add('audit-checklist-panel');
-const field=(label,value)=>`<tr><th scope="row">${esc(label)}</th><td>${esc(value||'—')}</td></tr>`;
-const heading=title=>`<div class="cl-heading"><img src="assets/confirmation-logo.png" alt="GIC"><h2>${title}</h2></div>`;
-const footer=()=>`<footer class="cl-footer"><span>Job No. ${esc(a.number)}</span><span>Audit Check List · TAS 9046</span></footer>`;
-const types=[['stage1','การตรวจประเมินขั้นตอนที่ 1 (Stage 1)'],['stage2','การตรวจประเมินขั้นตอนที่ 2 (Stage 2)'],['surveillance','การตรวจติดตามผล (Surveillance Audit) ครั้งที่ '+(a.surveillanceVisit||'—')],['recertification','การตรวจประเมินใหม่ (Recertification)'],['follow-up','การตรวจติดตามการแก้ไขข้อบกพร่อง (Follow-up audit)'],['other','การตรวจประเมิน อื่น (ระบุ) '+(a.otherAuditType||'—')]];
-let pages=`<article class="cl-page">${heading('รายการตรวจประเมิน (Audit Check List)')}<table class="cl-details"><colgroup><col style="width:30%"><col></colgroup><tbody>${field('ชื่อสถานประกอบการ',a.company)}${field('ที่อยู่',a.address)}${field('ขอบข่ายตรวจประเมิน',a.scope)}${field('มาตรฐาน',a.standard)}<tr><th scope="row">ประเภทของการตรวจประเมิน</th><td>${types.map(([key,label])=>`<div class="cl-type"><span aria-label="${a.auditTypes.includes(key)?'เลือกแล้ว':'ไม่ได้เลือก'}">${a.auditTypes.includes(key)?'☑':'☐'}</span> ${esc(label)}</div>`).join('')}</td></tr>${field('วันที่ตรวจประเมิน','วันที่เริ่มต้น '+(a.start||'—')+'     วันที่สิ้นสุด '+(a.end||'—'))}${field('หัวหน้าผู้ตรวจประเมิน',a.lead)}${field('ผู้ตรวจประเมิน',a.auditors)}${field('ผู้ตรวจประเมินฝึกหัด',a.trainee)}${field('ผู้เชี่ยวชาญ',a.technical)}${field('ผู้สังเกตการณ์',a.observer)}${field('ภาษาที่ใช้ในการตรวจประเมิน',a.language)}${field('งานตรวจประเมินเลขที่',a.number)}</tbody></table><p class="cl-template">ชุดข้อกำหนด ${esc(template.label)}</p>${footer()}</article>`;
-for(const [groupIndex,rows] of template.groups.entries()){const sum=rows.reduce((v,r)=>v+r.height,0),scale=Math.min(1,520/sum);pages+=`<article class="cl-page${groupIndex>=2&&groupIndex<=6?' cl-compact-group':''}">${heading('รายการตรวจประเมิน')}<p class="cl-context">${esc(a.company)} · Job No. ${esc(a.number)}</p><table class="cl-table"><colgroup><col style="width:43%"><col style="width:5%"><col style="width:5%"><col style="width:5%"><col style="width:42%"></colgroup><thead><tr><th rowspan="2">ข้อกำหนด</th><th colspan="3">เกณฑ์การยอมรับ</th><th rowspan="2">สิ่งที่พบจากการตรวจประเมิน</th></tr><tr><th>C</th><th>NC</th><th>O</th></tr></thead><tbody>${rows.map(r=>{if(r.heading)return `<tr class="cl-section"><th colspan="5">${esc(r.text)}</th></tr>`;const entry=saved.entries?.[r.id]||{};return `<tr data-cl-row="${r.id}"><td class="cl-requirement" style="height:${Math.max(12,r.height*scale*0.3528)}mm">${esc(r.text)}</td>${['C','NC','O'].map(v=>`<td class="cl-choice"><input type="radio" name="cl-${r.id}" value="${v}" aria-label="${esc(r.text)} — ${v}" ${entry.result===v?'checked':''}></td>`).join('')}<td><textarea aria-label="สิ่งที่พบ: ${esc(r.text)}" rows="1">${esc(entry.finding||'')}</textarea><button class="cl-clear" type="button" data-cl-clear="${r.id}">ล้างผล</button></td></tr>`;}).join('')}</tbody></table><p class="cl-legend">Remark : C = Conformity · NC = Non Conformity · O = Opportunity For Improvement</p>${footer()}</article>`;}
-for(let i=0;i<2;i++)pages+=`<article class="cl-page">${heading('บันทึกการตรวจประเมินเพิ่มเติม')}<table class="cl-details"><tbody>${field('ชื่อสถานประกอบการ',a.company)}${field('งานตรวจประเมินเลขที่',a.number)}${field('วันที่ตรวจประเมิน',(a.start||'—')+' – '+(a.end||'—'))}</tbody></table><textarea class="cl-notes" data-cl-note="${i}" aria-label="บันทึกการตรวจประเมินเพิ่มเติม ชุดที่ ${i+1}">${esc(saved.notes?.[i]||'')}</textarea>${footer()}</article>`;
-host.innerHTML=`<form class="cl-form"><div class="cl-toolbar"><div><strong>Audit Check list</strong><small>ชุดข้อกำหนด ${esc(template.label)}</small></div><div class="cl-actions"><button type="button" data-cl-print>พิมพ์ / บันทึก PDF</button><button type="submit">บันทึก</button></div><span data-cl-message role="status"></span></div><div class="cl-workspace">${pages}</div></form>`;
-const form=host.querySelector('form'),message=host.querySelector('[data-cl-message]');form.oninput=e=>{dirty=true;message.textContent='มีข้อมูลที่ยังไม่บันทึก';if(e.target.tagName==='TEXTAREA')grow(e.target);};host.querySelectorAll('[data-cl-clear]').forEach(b=>b.onclick=()=>{b.closest('tr').querySelectorAll('input').forEach(i=>i.checked=false);dirty=true;message.textContent='มีข้อมูลที่ยังไม่บันทึก';});form.onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;const button=form.querySelector('[type="submit"]');button.disabled=true;message.textContent='กำลังบันทึก…';try{const data=collect(),now=new Date().toISOString();await GicSigning.update(current.id,r=>saveToRecord(r,current.slot,current.number,current.expected,data,now));current.expected.document=JSON.stringify({...data,templateId:template.id,updatedAt:now});dirty=false;message.textContent='บันทึก Audit Check list แล้ว';}catch(error){message.textContent=error.message;}finally{busy=false;button.disabled=false;}};
-form.querySelector('[data-cl-print]').onclick=printDocument;requestAnimationFrame(resize);document.fonts?.ready.then(resize);
-}
-function printDocument(){const popup=window.open('','_blank');if(!popup){alert('กรุณาอนุญาตป๊อปอัปเพื่อพิมพ์เอกสาร');return;}const pages=host.querySelector('.cl-workspace').cloneNode(true);pages.querySelectorAll('.cl-clear').forEach(e=>e.remove());pages.querySelectorAll('textarea').forEach(input=>{const text=document.createElement('div');text.className=input.classList.contains('cl-notes')?'cl-printed-notes':'cl-printed-finding';text.textContent=input.value||' ';input.replaceWith(text);});pages.querySelectorAll('input[type=radio]').forEach(input=>{const text=document.createElement('span');text.textContent=input.checked?'☑':'☐';input.replaceWith(text);});popup.onload=async()=>{await popup.document.fonts.ready;await Promise.all([...popup.document.images].map(i=>i.decode().catch(()=>{})));window.GicDocumentLayout?.paginateAll(popup.document);popup.focus();popup.print();};popup.document.write(`<!doctype html><html lang="th"><head><meta charset="utf-8"><base href="${esc(document.baseURI)}"><title>Audit Check List ${esc(current.number)}</title><link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="audit-checklist.css?v=324"></head><body class="cl-print">${pages.innerHTML}</body></html>`);popup.document.close();}
-new MutationObserver(()=>{if(!host.hidden)requestAnimationFrame(resize);}).observe(host,{attributes:true,attributeFilter:['hidden']});
-window.addEventListener('beforeunload',e=>{if(dirty||busy){e.preventDefault();e.returnValue='';}});
-window.GicAuditChecklist={render,canLeave,saveToRecord,fingerprint,collect};
+ const host=document.getElementById('pack-panel-2');
+ let dirty=false,busy=false;
+
+ function driveUrl(value){
+  try{
+   const url=new URL(value);
+   if(url.protocol==='https:'&&['drive.google.com','docs.google.com'].includes(url.hostname)&&!url.username&&!url.password&&!url.port)return url.href;
+  }catch{}
+  return '';
+ }
+
+ function saveLink(record,slot,number,previous,url){
+  const job=record.auditJobs?.[slot];
+  if(job?.status!=='confirmed'||job.number!==number)throw Error('ไม่พบงานนี้ กรุณาเปิด Audit Job ใหม่');
+  const checklist=job.auditChecklist||{},existing=checklist.driveUrl||'';
+  if(existing===url)return record;
+  if(existing!==previous)throw Error('ลิงก์ถูกแก้ไขจากหน้าอื่น กรุณาเปิดงานนี้ใหม่');
+  return {...record,auditJobs:{...record.auditJobs,[slot]:{...job,auditChecklist:{...checklist,driveUrl:url,updatedAt:new Date().toISOString()}}}};
+ }
+
+ function canLeave(){
+  if(busy||dirty&&!confirm('ลิงก์ Google Drive ยังไม่ได้บันทึก ต้องการออกจากงานนี้หรือไม่?'))return false;
+  dirty=false;return true;
+ }
+
+ function render(record,job,slot){
+  let saved=job.auditChecklist?.driveUrl||'';
+  const permissions=window.GicPermissions,entry=permissions?.moduleForPage(window.auditPackEntry)||'pack';
+  const editable=!permissions||(permissions.can('pack','edit',record,job)&&(entry==='plan'||permissions.can(entry,'edit',record,job)));
+  dirty=false;
+  host.classList.add('audit-checklist-panel');
+  host.innerHTML=`<section class="checklist-drive" aria-labelledby="checklist-drive-title">
+   <h3 id="checklist-drive-title">Google Drive</h3>
+   <div class="checklist-drive-actions" data-drive-view>
+    <a class="checklist-drive-open" target="_blank" rel="noopener noreferrer">เปิด Google Drive <span aria-hidden="true">↗</span></a>
+    <button type="button" data-drive-edit>แก้ไขลิงก์</button>
+   </div>
+   <form data-drive-form novalidate>
+    <label class="evidence-sr-only" for="checklist-drive-url">ลิงก์ Google Drive สำหรับ Audit Check list</label>
+    <input id="checklist-drive-url" type="url" inputmode="url" placeholder="วางลิงก์ Google Drive" autocomplete="off" aria-describedby="checklist-drive-status">
+    <button type="submit">บันทึกลิงก์</button>
+    <button type="button" data-drive-cancel>ยกเลิก</button>
+   </form>
+   <p role="status" id="checklist-drive-status"></p>
+  </section>`;
+  const form=host.querySelector('[data-drive-form]'),input=form.querySelector('input'),view=host.querySelector('[data-drive-view]');
+  const link=view.querySelector('a'),edit=view.querySelector('button'),cancel=form.querySelector('[data-drive-cancel]'),status=host.querySelector('[role="status"]');
+
+  function display(editing){
+   const href=driveUrl(saved);
+   if(href)link.href=href;else link.removeAttribute('href');
+   view.hidden=editing||!href;form.hidden=!editable||!editing;edit.hidden=!editable;cancel.hidden=!href;
+   input.value=saved;input.removeAttribute('aria-invalid');dirty=false;
+   status.textContent=!editable&&!href?'ยังไม่มีลิงก์ Google Drive':'';
+  }
+  edit.onclick=()=>{display(true);input.focus();};
+  cancel.onclick=()=>{display(false);edit.focus();};
+  input.oninput=()=>{dirty=input.value.trim()!==saved;input.removeAttribute('aria-invalid');status.textContent='';};
+  form.onsubmit=async event=>{
+   event.preventDefault();
+   if(busy||!editable)return;
+   const value=input.value.trim(),url=driveUrl(value);
+   if(!url&&(value||!saved)){
+    status.textContent='กรุณาวางลิงก์ https://drive.google.com หรือ https://docs.google.com';
+    input.setAttribute('aria-invalid','true');input.focus();return;
+   }
+   busy=true;
+   for(const control of form.elements)control.disabled=true;
+   try{
+    await GicSigning.update(record.id,r=>saveLink(r,slot,job.number,saved,url));
+    saved=url;display(!url);status.textContent=url?'บันทึกลิงก์แล้ว':'ลบลิงก์แล้ว';
+   }catch(error){status.textContent=error.message;}
+   finally{busy=false;for(const control of form.elements)control.disabled=false;}
+   if(!view.hidden)link.focus();else input.focus();
+  };
+  display(!driveUrl(saved));
+ }
+ window.addEventListener('beforeunload',event=>{if(dirty||busy){event.preventDefault();event.returnValue='';}});
+ window.GicAuditChecklist={render,canLeave,driveUrl};
 })();

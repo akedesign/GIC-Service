@@ -2,4 +2,31 @@
 
 .nc-file-actions{display:flex;gap:8px;flex-shrink:0}.nc-attachments .nc-file-delete{color:#b73333;background:transparent;border-color:#cf7777}html[data-theme="dark"] .nc-attachments .nc-file-delete{color:#ffa3a3;border-color:#b96868}
 
-.nc-attachments .nc-routing:not([hidden]) { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.nc-attachments .nc-routing:not([hidden]){
+ display:flex;
+ flex-wrap:wrap;
+ justify-content:flex-start;
+ gap:8px;
+ margin-top:16px;
+ padding-top:12px;
+ border-top:1px solid #d6e0e6;
+}
+html[data-theme="dark"] .nc-attachments .nc-routing{border-top-color:#405767}
+
+.nc-closure-cell .nc-closure-action:not([hidden]){
+ display:block;
+ margin:9px auto 0;
+ padding:7px 13px;
+ border:1px solid #d7ae52;
+ border-radius:9px;
+ background:#1e3240;
+ color:#ffdb79;
+ font:inherit;
+ font-size:13px;
+ font-weight:600;
+ cursor:pointer;
+}
+.nc-closure-cell .nc-closure-action:hover{background:#2d4a5d}
+.nc-closure-cell .nc-closure-action:disabled{opacity:.6;cursor:wait}
+.nc-closure-cell small:not(:empty){display:block;margin-top:6px;overflow-wrap:anywhere}
+.nc-closure-cell [hidden]{display:none!important}

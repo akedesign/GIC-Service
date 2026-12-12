@@ -1,6 +1,6 @@
 (()=>{
 // Only these controls are shared between standards of the same request.
-function key(node){const d=node?.dataset||{};if(['audit-contact-email','audit-travel','audit-start','audit-end','audit-start-time','audit-end-time'].includes(d.field))return 'field:'+d.field;if(['audit-method','audit-mode'].includes(d.group))return 'group:'+d.group;if(d.auditRole)return 'team:'+d.auditRole;if(d.auditStar)return 'star:'+d.auditStar;if(d.auditMulti)return 'multi:'+d.auditMulti;return null;}
+function key(node){const d=node?.dataset||{};if(['audit-contact-email','audit-travel','audit-start','audit-end','audit-start-time','audit-end-time'].includes(d.field))return 'field:'+d.field;if(['audit-method','audit-mode'].includes(d.group))return 'group:'+d.group;if(/^(Observer|Technical) \d+$/.test(d.auditRole||d.auditStar||d.auditMulti||''))return null;if(d.auditRole)return 'team:'+d.auditRole;if(d.auditStar)return 'star:'+d.auditStar;if(d.auditMulti)return 'multi:'+d.auditMulti;return null;}
 function controls(entry,k){return [...entry.form.querySelectorAll('input,select,textarea')].filter(n=>key(n)===k);}
 function copy(entries,source,node){const k=key(node);if(!k)return [];source.sharedOverrides||=new Set();if(source!==entries[0]){source.sharedOverrides.add(k);return [];}
  const originals=controls(source,k),changed=[];

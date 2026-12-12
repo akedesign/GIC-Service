@@ -5,7 +5,19 @@ const retentionMs=7*24*60*60*1000;
 function started(job){return Number.isFinite(Date.parse(job.inProgressAt));}
 function pendingScheduleCount(jobs){return jobs.filter(job=>!started(job)).length;}
 function scheduleUntil(job){return started(job)?Date.parse(job.inProgressAt)+retentionMs:null;}
-function split(jobs,now=Date.now()){const confirmed=jobs.filter(j=>j.status==='confirmed');return {review:confirmed.filter(j=>!approved(j)&&(j.auditPlanSubmittedAt||review(j)?.status==='rejected')),schedule:confirmed.filter(j=>approved(j)&&(!started(j)||now<scheduleUntil(j))),inProgress:confirmed.filter(j=>started(j))};}
+function split(jobs,now=Date.now()){
+ const confirmed=jobs.filter(job=>job.status==='confirmed');
+ const auditJobs=confirmed.filter(job=>{
+  const until=scheduleUntil(job);
+  return until===null||now<until;
+ });
+ return {
+  auditJobs,
+  review:confirmed.filter(job=>!approved(job)&&(job.auditPlanSubmittedAt||review(job)?.status==='rejected')),
+  schedule:auditJobs.filter(approved),
+  inProgress:confirmed.filter(started)
+ };
+}
 function begin(record,target,now=new Date().toISOString(),by=''){
  const job=record.auditJobs?.[target.slot];
  if(!job||job.number!==target.number||job.status!=='confirmed')throw Error('ไม่พบงานนี้ กรุณาเปิดงานใหม่');

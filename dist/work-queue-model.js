@@ -55,11 +55,11 @@
         }
         break;
       }
-      case 5: task.start = route.correctedAt && closure.closed
+      case 5: task.start = (route.correctedAt || closure.correctedPdf?.id) && closure.closed
         ? [closure.updatedAt, route.correctedAt].filter(Boolean).sort().at(-1) : route.submittedAt;
         if (job.auditReport?.uploadedPdf) Object.assign(task, {title:'รอตรวจรายงาน', owner:'', pool:'ผู้ตรวจรายงาน', start:job.auditReport.uploadedPdf.uploadedAt || job.auditReport.updatedAt});
         break;
-      case 6: Object.assign(task, {owner:'', pool:'ผู้ดำเนินการออกใบรับรอง', start:reviews.report?.at}); break;
+      case 6: Object.assign(task, {owner:'', pool:'ผู้ดำเนินการออกใบรับรอง', start:lifecycle.driveApprovedAt(job)||reviews.report?.at}); break;
     }
     return [task];
   }

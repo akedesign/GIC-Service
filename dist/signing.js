@@ -1,7 +1,33 @@
 (()=>{
 const PROFILE_KEY='gic-service.sign-profiles.v1',USER_KEY='gic-service.demo-user.v1';let promise;
 async function db(){return GicCloud.database();}
-async function all(){const d=await db();return new Promise((resolve,reject)=>{const tx=d.transaction('requests','readwrite'),store=tx.objectStore('requests'),q=store.getAll();let rows,failure;q.onsuccess=()=>{try{rows=q.result.filter(r=>r.kind!=='impartiality-meeting').map(record=>{const next=GicJobHistory.capture(record,record,null);if(JSON.stringify(next.jobHistory)!==JSON.stringify(record.jobHistory)&&Object.keys(record.auditJobs||{}).length)store.put(next);return next;});}catch(error){failure=error;tx.abort();}};tx.oncomplete=()=>resolve(window.GicPermissions?GicPermissions.filterRecords(rows):rows);tx.onabort=()=>reject(failure||tx.error||Error('เก็บประวัติ Job ไม่สำเร็จ'));tx.onerror=()=>reject(tx.error);});}
+async function all({withReportNotices=false}={}){
+ if(withReportNotices){
+  const {records,reportInbox}=await GicCloud.api('records',{inbox:true});
+  const rows=records.filter(r=>r.kind!=='impartiality-meeting');
+  const notices=GicReportReview.notices([...rows,...reportInbox],GicAccounts.current());
+  return {rows,reportNotices:[...new Map(notices.map(n=>[n.id,n])).values()]};
+ }
+const d=await db();return new Promise((resolve,reject)=>{const tx=d.transaction('requests','readwrite'),store=tx.objectStore('requests'),q=store.getAll();let rows,failure;q.onsuccess=()=>{try{rows=q.result.filter(r=>r.kind!=='impartiality-meeting').map(record=>{const next=GicJobHistory.capture(record,record,null);if(JSON.stringify(next.jobHistory)!==JSON.stringify(record.jobHistory)&&Object.keys(record.auditJobs||{}).length)store.put(next);return next;});}catch(error){failure=error;tx.abort();}};tx.oncomplete=()=>resolve(window.GicPermissions?GicPermissions.filterRecords(rows):rows);tx.onabort=()=>reject(failure||tx.error||Error('เก็บประวัติ Job ไม่สำเร็จ'));tx.onerror=()=>reject(tx.error);});}
+async function inboxRecord(id){
+ const {reportInbox}=await GicCloud.api('records',{inbox:true});
+ return reportInbox.find(r=>String(r.id)===String(id));
+}
+async function reportReviewRecord(id,slot,notice){
+ const r=await inboxRecord(id);
+ return notice?.channel==='drive'?GicDriveReport.noticeDetails(r,slot,notice):GicReportReview.reviewerRecord(r,slot);
+}
+async function reviewDecision(id,slot,channel,change){
+ const record=await inboxRecord(id);
+ if(!record)throw Error('ไม่พบรายงานสำหรับบัญชีนี้');
+ const job=change(record).auditJobs[slot];
+ const review=channel==='drive'?job.driveReport:job.auditReport.review;
+ const {status,round,note,attachment,decisionDate}=review;
+ const decision=await GicCloud.encode({slot,channel,status,round,note,attachment,decisionDate});
+ const result=await GicCloud.api('commit',{mutationId:crypto.randomUUID(),operations:[{type:'review',id,expected:record._cloudRevision,decision}]});
+ signal();
+ return result.saved[0];
+}
 async function update(id,change){const d=await db();return new Promise((resolve,reject)=>{const tx=d.transaction('requests','readwrite'),s=tx.objectStore('requests'),q=s.get(id);let result;q.onsuccess=()=>{try{if(!q.result)throw Error('ไม่พบคำขอนี้ อาจถูกล้างข้อมูลแล้ว');const before=structuredClone(q.result);result=change(q.result);window.GicPermissions?.assertMutation(before,result);result=GicJobHistory.capture(before,result,window.GicAccounts?.current());s.put(result);}catch(e){reject(e);tx.abort();}};tx.oncomplete=()=>{signal();resolve(result)};tx.onabort=()=>reject(tx.error||Error('บันทึกไม่สำเร็จ'));tx.onerror=()=>reject(tx.error);});}
 async function updateWithAll(id,change){const d=await db();return new Promise((resolve,reject)=>{const tx=d.transaction('requests','readwrite'),store=tx.objectStore('requests'),q=store.getAll();let result,changed=false;q.onsuccess=()=>{try{const record=q.result.find(r=>String(r.id)===String(id));if(!record)throw Error('ไม่พบคำขอ');const before=structuredClone(record);result=change(record,q.result);window.GicPermissions?.assertMutation(before,result);if(result!==record){result=GicJobHistory.capture(before,result,window.GicAccounts?.current());store.put(result);changed=true;}}catch(error){reject(error);tx.abort();}};tx.oncomplete=()=>{if(changed)signal();resolve(result);};tx.onabort=()=>reject(tx.error||Error('บันทึกไม่สำเร็จ'));tx.onerror=()=>reject(tx.error);});}
 async function meetings(){const d=await db();return new Promise((resolve,reject)=>{const q=d.transaction('requests').objectStore('requests').getAll();q.onsuccess=()=>resolve(q.result.filter(r=>r.kind==='impartiality-meeting'&&(!window.GicPermissions||GicPermissions.can('impartiality','view',r))));q.onerror=()=>reject(q.error);});}
@@ -69,5 +95,5 @@ async function decide(id,role,notificationId,accepted,reason=''){
   return {...r,review};
  });
 }
-window.GicSigning={meetings,saveMeeting,updateWithAll,isTestAdmin,assertStage,signOwn,signSelf,recipientForRole,correctionRecipient,people,all,update,profiles,profileFor,user,signal,version,send,decide,PROFILE_KEY,USER_KEY};
+window.GicSigning={reportReviewRecord,reviewDecision,meetings,saveMeeting,updateWithAll,isTestAdmin,assertStage,signOwn,signSelf,recipientForRole,correctionRecipient,people,all,update,profiles,profileFor,user,signal,version,send,decide,PROFILE_KEY,USER_KEY};
 })();

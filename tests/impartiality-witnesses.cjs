@@ -6,13 +6,12 @@ assert.equal(api.witnessNames.length,8);assert(api.witnessNames.every(n=>!n.incl
 assert.equal(api.allowedWitness('นางอิสรีย์ เยียระติกานต์'),false);assert.equal(api.allowedWitness('admin'),false);
 const people=['Lead Auditor','Auditor1','Auditor2'];
 const selects=people.flatMap(p=>[1,2].map(n=>({dataset:{ciWitness:p+'_witness'+n+'Name'},value:n===2?'พยานเดิม':''})));
-const labels=selects.map(n=>({dataset:{ciWitnessName:n.dataset.ciWitness},textContent:''}));
-const root={querySelectorAll(selector){return selector==='[data-ci-witness]'?selects:labels}};
+const root={querySelectorAll(selector){assert.equal(selector,'[data-ci-witness]');return selects;}};
 selects[0].value=api.witnessNames[0];api.syncWitness(root,selects[0]);
 assert(selects.filter(n=>n.dataset.ciWitness.endsWith('witness1Name')).every(n=>n.value===api.witnessNames[0]));
 assert(selects.filter(n=>n.dataset.ciWitness.endsWith('witness2Name')).every(n=>n.value==='พยานเดิม'));
 selects[1].value=api.witnessNames[1];api.syncWitness(root,selects[1]);
-assert(labels.filter(n=>n.dataset.ciWitnessName.endsWith('witness2Name')).every(n=>n.textContent===api.witnessNames[1]));
+assert(selects.filter(n=>n.dataset.ciWitness.endsWith('witness2Name')).every(n=>n.value===api.witnessNames[1]));
 const job={number:'2027-0002',status:'confirmed'},record={auditJobs:{1:job,2:{number:'other'}}};
 const fields=Object.fromEntries(selects.map(n=>[n.dataset.ciWitness,n.value]));
 const saved=api.saveToRecord(record,'1',job.number,{job:api.fingerprint(job),document:'{}'},{fields},'now');
