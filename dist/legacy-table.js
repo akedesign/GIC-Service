@@ -9,6 +9,10 @@
   const count=n=>n.toLocaleString('en-US');
   const clean=s=>String(s??'').trim();
   const key=s=>clean(s).normalize('NFKC').toLowerCase().replace(/\s+/g,'');
+  // Excel can contain identical Thai vowel/tone marks typed twice in one position.
+  // Normalize the filter and search copy only, keeping the original cells intact.
+  const cleanStatus=s=>clean(s).normalize('NFC').replace(/[\u200B-\u200D\u2060\uFEFF]/g,'')
+    .replace(/([\u0E31\u0E34-\u0E3A\u0E47-\u0E4E])\1+/g,'$1').trim();
   function year(s){
     const part=clean(s).match(/(?:^|\D)((?:19|20|25)\d\d|\d\d)$/)?.[1];
     return !part?'':String(+part+(part.length===2?2000:+part>2400?-543:0));
@@ -84,8 +88,11 @@
     search.type='search';search.placeholder='ค้นหาชื่อบริษัท เลขใบรับรอง หรือข้อมูลทุกช่อง';
     search.setAttribute('aria-label','ค้นหาข้อมูลลูกค้าเก่าทุกช่อง');
     toolbar.append(search);
-    const indexed=data.rows.map(r=>({...r,year:year(r.values[14]),std:clean(r.values[9]),
-      status:clean(r.values[33]).split(/\s/)[0],text:key(r.values.join('|'))}));
+    const indexed=data.rows.map(r=>{
+      const statusText=cleanStatus(r.values[33]);
+      return {...r,year:year(r.values[14]),std:clean(r.values[9]),
+        status:statusText.split(/\s/)[0],text:key(r.values.join('|')+'|'+statusText)};
+    });
     function filter(field,title,format=x=>x){
       const select=element('select');select.setAttribute('aria-label',title);
       select.add(new Option(title,''));
@@ -149,18 +156,17 @@
       const start=(page-1)*size;
       summary.textContent=(found.length?count(start+1)+'–'+count(Math.min(start+size,found.length))+' จาก ':'')+count(found.length)+' รายการ';
       body.replaceChildren();
-      for (const {i,values} of found.slice(start,start+size)){
+      for (const {i,values,status} of found.slice(start,start+size)){
         const tr=element('tr');
         cols.forEach((col,j)=>{
           const ref=col+i,value=values[j]??'',td=element('td',null,pin(j));
           td.title=ref+(data.merged[ref]?' · รวมเซลล์จาก '+col+data.merged[ref]:'');
           if(data.colors[ref])td.style.setProperty('--mark',data.colors[ref]);
-          if(j===0)td.append(element('small','แถว '+i));
           if(j===33&&value){
             const badge=element('span',value,'lc-state');
-            if(/ยกเลิ|เพิ.*ถอน/.test(value))badge.classList.add('closed');
-            else if(/คงไว้/.test(value))badge.classList.add('kept');
-            else if(/พักใช้/.test(value))badge.classList.add('held');
+            if(/ยกเลิ|เพิ.*ถอน/.test(status))badge.classList.add('closed');
+            else if(/คงไว้/.test(status))badge.classList.add('kept');
+            else if(/พักใช้/.test(status))badge.classList.add('held');
             td.append(badge);
           }else td.append(document.createTextNode(value));
           tr.append(td);

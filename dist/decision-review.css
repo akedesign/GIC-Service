@@ -1,0 +1,117 @@
+/* Landscape master 841.89 × 595.28 pt. Dimensions scale with the paper, not the viewport. */
+#decision-review-panel .decision-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-color: #8c9eac transparent;
+}
+#decision-review-panel .decision-scroll:focus-visible { outline: 2px solid #c89e43; outline-offset: -2px; }
+#decision-review-panel .decision-pages {
+  container-type: inline-size;
+  min-width: 1060px;
+  color-scheme: light;
+}
+#decision-review-panel .decision-sheet {
+  background: white;
+  min-height: 70.707cqw;
+  padding: 5.8cqw 4.2cqw 4cqw;
+  box-sizing: border-box;
+}
+#decision-review-panel .decision-sheet + .decision-sheet { margin-top: 20px; }
+#decision-review-panel .decision-sheet :is(table,caption,span,th,td) {
+  font-family: Kanit, Arial, sans-serif !important;
+  letter-spacing: 0;
+  color: #192f42 !important;
+}
+#decision-review-panel table {
+  table-layout: fixed;
+  border-collapse: collapse;
+  border-radius: 0;
+  outline: none;
+  clip-path: none;
+  width: 100%;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+#decision-review-panel caption {
+  padding: 0 0 2.2cqw;
+  caption-side: top;
+}
+#decision-review-panel .decision-heading {
+  display: grid;
+  grid-template-columns: 11cqw 1fr 11cqw;
+  align-items: center;
+  gap: 1cqw;
+  text-align: center;
+  font-size: 1.88cqw;
+  font-weight: 600;
+  line-height: 1.4;
+}
+#decision-review-panel .decision-heading img { width: 100%; height: auto; }
+#decision-review-panel .decision-heading .decision-page-number {
+  text-align: right;
+  color: #475f72 !important;
+  font-size: 1.24cqw;
+  font-weight: 400;
+}
+#decision-review-panel .decision-sheet :is(th,td) {
+  width: auto;
+  border: max(1px, .07cqw) solid #8193a0 !important;
+  padding: .7cqw .48cqw;
+  text-align: center;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  line-height: 1.45;
+}
+#decision-review-panel .decision-sheet th {
+  height: 5.9cqw;
+  border-top: .22cqw solid #c49b42 !important;
+  background: #e9eff4 !important;
+  font-size: 1.32cqw;
+  font-weight: 600;
+}
+#decision-review-panel .decision-sheet td {
+  height: 10cqw;
+  background: white !important;
+  font-size: 1.43cqw;
+  font-weight: 400;
+}
+#decision-review-panel .decision-sheet td:nth-child(2) { font-weight: 500; }
+#decision-review-panel .decision-sheet td:nth-child(3) {
+  padding-inline: 1.1cqw;
+  text-align: left;
+}
+#decision-review-panel .decision-sheet td:nth-child(5) {
+  white-space: pre-line;
+  text-wrap: balance;
+}
+@page decision-review { size: A4 landscape; margin: 0; }
+@media print {
+  body:has(#decision-review-panel:not([hidden])) {
+    page: decision-review;
+    print-color-adjust: exact;
+  }
+  body:has(#decision-review-panel:not([hidden])),
+  body:has(#decision-review-panel:not([hidden])) :is(.app-shell,main,#workspace-content,#audit-status-content,.decision-scroll) {
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: white !important;
+  }
+  body:has(#decision-review-panel:not([hidden])) :is(body > :not(.app-shell),.app-shell > :not(main),main > :not(#workspace-content),#workspace-content > :not(#audit-status-content),#audit-status-content > :not(#decision-review-panel)) {
+    display: none !important;
+  }
+  #decision-review-panel .decision-pages { min-width: 0; }
+  #decision-review-panel .decision-sheet { min-height: 0; break-before: page; }
+  #decision-review-panel .decision-sheet:first-child { break-before: auto; }
+  #decision-review-panel .decision-sheet + .decision-sheet { margin-top: 0; }
+  #decision-review-panel .decision-sheet :is(th,td) { border-width: .55pt !important; }
+  #decision-review-panel .decision-sheet th { border-top-width: 1.7pt !important; }
+  #decision-review-panel tr { break-inside: avoid; }
+}

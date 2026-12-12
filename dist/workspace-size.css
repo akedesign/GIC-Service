@@ -1,0 +1,38 @@
+@media screen and (min-width:1024px) {
+  html body .app-shell {
+    zoom:var(--workspace-scale,1);
+    height:calc((100dvh - 48px) / var(--workspace-scale,1));
+  }
+  /* Popovers use viewport coordinates and A4 documents have fixed physical dimensions. */
+  .app-shell :is(.client-status-menu,dialog,.paper,.ap-sheet,.ac-sheet,.cl-page,.at-sheet,.dc-sheet,.ar-sheet,.mx-sheet,.ci-sheet,.ph-sheet,.nc-sheet) {
+    zoom:calc(1 / var(--workspace-scale,1));
+  }
+}
+#workspace-size {--size-edge:#d9e3eb;--size-accent:#b6892b;--size-surface:#f6f9fc;--size-muted:#586f81}
+#workspace-size .size-title {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#workspace-size h2 {margin:0;font-size:21px}
+#workspace-size [role=status] {font-size:14px;font-weight:600;color:#805917;background:#fbf1d9;border-radius:24px;padding:6px 14px}
+#workspace-size p {font-size:14px;color:var(--size-muted);margin:6px 0 18px}
+#workspace-size .size-options {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+#workspace-size label {position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;border-radius:16px;padding:17px 6px 13px;background:var(--size-surface);border:1px solid var(--size-edge);font-size:16px;font-weight:600}
+#workspace-size label:hover {border-color:var(--size-accent)}
+#workspace-size input {position:absolute;right:11px;top:11px;width:16px;height:16px;appearance:none;margin:0;border:1.5px solid #98acbc;border-radius:50%;cursor:pointer}
+#workspace-size label:has(:focus-visible) {outline:3px solid var(--size-accent);outline-offset:3px}
+#workspace-size svg {width:34px;height:34px;color:var(--size-muted);margin-bottom:5px}
+#workspace-size small {font-size:13px;color:var(--size-muted);font-weight:400}
+#workspace-size label:has(:checked) {background:linear-gradient(145deg,#304f65,#162e40);border-color:#c89f46;color:white!important;box-shadow:0 4px 10px #122d4217}
+#workspace-size label:has(:checked) svg {color:#ffdc82!important}
+#workspace-size label:has(:checked) small {color:#d7e6ef!important}
+#workspace-size input:checked {border-color:#f3ca69;background:radial-gradient(circle,#f3ca69 0 42%,transparent 46%)}
+html[data-theme=gold] #workspace-size {--size-edge:#e5d7bd;--size-surface:#fcf8ef;--size-muted:#786445}
+html[data-theme=dark] #workspace-size {--size-edge:#405360;--size-surface:#243440;--size-accent:#f0cb76}
+html[data-theme=dark] #workspace-size [role=status] {background:#443927;color:#ffdc82!important}
+@media(max-width:1150px) {
+  #workspace-size .size-options {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #workspace-size label:first-child {grid-column:1/-1}
+}
+@media(max-width:420px) {
+  #workspace-size .size-options {gap:8px}
+  #workspace-size label {font-size:14px}
+  #workspace-size input {top:8px;right:8px}
+}

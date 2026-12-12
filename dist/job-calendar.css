@@ -54,12 +54,13 @@ html dialog.jc-details{gap:0}
 .jc-details .jc-details-fields{border-top:0}
 
 .jc-avatar-wrap{position:relative;display:inline-flex;flex-shrink:0}
-.jc-avatar-wrap>.jc-name-only-star{
- position:absolute;right:-6px;top:-6px;display:grid;place-items:center;
+.jc-avatar-wrap>.jc-name-only-star{position:absolute;right:-6px;top:-6px}
+.jc-avatar-wrap>.jc-name-only-star,.audit-person-options .audit-red-star{
+ display:grid;place-items:center;flex:none;
  width:23px;height:23px;border-radius:50%;background:#ffedf0;border:2px solid #fff;
  box-shadow:0 2px 5px #90112e24,0 0 0 1px #d8214314;
 }
-.jc-details .jc-name-only-star svg,.jc-details .jc-star-note svg{
+.jc-details .jc-name-only-star svg,.jc-details .jc-star-note svg,.audit-person-options .audit-red-star svg{
  width:16px;height:16px;color:#d3183f;stroke-width:4;flex:none;
 }
 .jc-details .jc-star-note{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--jd-text);margin:12px 0 0}

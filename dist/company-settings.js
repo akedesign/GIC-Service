@@ -14,7 +14,7 @@
   tabs.className='cs-tabs';tabs.setAttribute('role','group');tabs.setAttribute('aria-label','จัดการบริษัท');
   msg.setAttribute('role','status');body.className='cs-body';card.append(title,tabs,body,msg);host.prepend(card);
   const personal=node('h2','ส่วนตัว');
-  const personalCards=['.theme-settings','#self-avatar-settings','.password-settings'].map(s=>host.querySelector(s)).filter(Boolean);
+  const personalCards=['.theme-settings','#workspace-size','#self-avatar-settings','.password-settings'].map(s=>host.querySelector(s)).filter(Boolean);
   host.prepend(personal,...personalCards);
   const reset=host.querySelector('.reset-panel');if(reset)host.append(reset);
   let selected=0,busy=false,generation=0,historyOffset=0,query='';

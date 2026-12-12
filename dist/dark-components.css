@@ -98,3 +98,22 @@ html[data-theme="dark"] #pack-panel-1 .ac-toolbar>span{background:transparent!im
  html[data-theme="dark"] .client-status-menu .row-action.selected{outline-color:var(--action-icon)}
  html[data-theme="dark"] .client-status-menu .row-action:focus-visible{outline:2px solid #f4d27e;outline-offset:2px}
 }
+
+/* Keep dark ink on the light surfaces retained in the dark theme. */
+@media screen {
+  html[data-theme="dark"] #settings-content .cs-panel :is(
+    .cs-tabs button[aria-pressed="true"], .cs-actions > button:first-child,
+    form button, #cs-save-alerts
+  ) {
+    background-color: #efd182 !important;
+    color: #182f40 !important;
+    border-color: #c8a04b !important;
+  }
+  html[data-theme="dark"] #settings-content .signature-specimen :is(figcaption, .signature-empty) {
+    color: #354c60 !important;
+  }
+  html[data-theme="dark"] #header-notifications { color: #103442 !important; }
+  html[data-theme="dark"] :is(#header-notifications, #open-user-list) :is(svg, path) {
+    color: inherit !important;
+  }
+}

@@ -91,7 +91,7 @@ function enhance(select){if(controls.has(select)||select.hasAttribute('data-nati
 const button=document.createElement(inlineSearch?'input':'button');button.type=inlineSearch?'text':'button';button.className='gic-select-button';
 if(inlineSearch){wrapper.classList.add('gic-standard-select');button.autocomplete='off';button.spellcheck=false;button.placeholder='พิมพ์ชื่อหรือรหัสมาตรฐาน';button.setAttribute('aria-autocomplete','list');}
 button.setAttribute('role','combobox');button.setAttribute('aria-haspopup','listbox');button.setAttribute('aria-expanded','false');const popupId='gic-options-'+(++sequence);button.setAttribute('aria-controls',popupId);button.setAttribute('aria-label',select.getAttribute('aria-label')||[...select.labels].map(l=>l.textContent.trim()).join(' ')||'เลือกตัวเลือก');if(select.getAttribute('aria-describedby'))button.setAttribute('aria-describedby',select.getAttribute('aria-describedby'));const text=document.createElement('span');text.className='gic-select-value';const arrow=document.createElement('span');arrow.className='gic-select-chevron';arrow.setAttribute('aria-hidden','true');select.before(wrapper);wrapper.append(select,button);if(inlineSearch){wrapper.append(arrow);button.setAttribute('aria-label','มาตรฐาน');}else button.append(text,arrow);select.classList.add('gic-native-select');select.setAttribute('aria-hidden','true');select.tabIndex=-1;const c={select,button,text,popupId,inlineSearch};controls.set(select,c);
-if(select.id==='edit-user-role'){
+if(select.id==='edit-user-role'||select.dataset.field==='audit-travel'){
  // Keep the original select for saving, but never activate its native picker via the label.
  select.inert=true;
  for(const label of select.labels)label.addEventListener('click',event=>{

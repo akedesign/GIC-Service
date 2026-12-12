@@ -683,7 +683,7 @@ html[data-theme="dark"] body .job-counter-card{background:#1c2834!important;bord
 
 .audit-team-fields label.audit-multi-job{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;font-weight:400}.audit-team-fields .audit-multi-job input{width:17px;height:17px;margin:0;accent-color:#b18a32}
 
-.audit-person-options{display:flex;align-items:center;gap:24px;margin-top:10px}.audit-team-fields .audit-person-options label{display:inline-flex;align-items:center;gap:8px;margin:0;min-height:24px;font-size:14px;font-weight:400;cursor:pointer}.audit-person-options .audit-person-mark input[type=checkbox]{width:17px;height:17px}.audit-person-options .audit-red-star{color:#ef4444;font-size:22px;font-weight:700;line-height:1}
+.audit-person-options{display:flex;align-items:center;gap:24px;margin-top:10px}.audit-team-fields .audit-person-options label{display:inline-flex;align-items:center;gap:8px;margin:0;min-height:24px;font-size:14px;font-weight:400;cursor:pointer}.audit-person-options .audit-person-mark input[type=checkbox]{width:17px;height:17px}
 
 /* Highlight rejected jobs across the Audit Pack row, in both themes. */
 #audit-pack-panel .audit-pack-table tr.audit-pack-rejected-row>td{background:#fff1f1!important}

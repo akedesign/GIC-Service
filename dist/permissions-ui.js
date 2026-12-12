@@ -24,7 +24,7 @@ function renderRole(){
 for(const r of P.roles){
  const b=document.createElement('button');b.type='button';b.dataset.role=r;
  const portrait=document.createElement('img');portrait.className='permission-portrait';
- portrait.src='assets/roles/'+(r==='Auditor'?'staff':r.toLowerCase())+'.webp';portrait.alt='';
+ portrait.src='assets/roles/'+r.toLowerCase()+'.webp';portrait.alt='';
  const copy=document.createElement('span'),strong=document.createElement('strong'),small=document.createElement('small');
  strong.textContent=r;small.textContent=labels[r];copy.append(strong,small);
  const check=document.createElement('span');check.className='permission-role-check';check.setAttribute('aria-hidden','true');

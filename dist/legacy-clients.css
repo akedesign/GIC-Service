@@ -42,7 +42,6 @@ html[data-theme=dark] #legacy-content{--lc-bg:#172937;--lc-soft:#203546;--lc-ink
 #legacy-content .lc-pin0{left:0}
 #legacy-content .lc-pin1{left:68px}
 #legacy-content .lc-pin2{left:226px;font-weight:600;border-right:2px solid #d5b769}
-#legacy-content .lc-pin0 small{display:block;color:var(--lc-sub);font-size:10px;font-weight:400;white-space:nowrap}
 #legacy-content .lc-state{display:inline-block;padding:5px 11px;background:#e3eef9;color:#264965;border-radius:15px;font-size:13px}
 #legacy-content .lc-state.kept{color:#216444;background:#ddf3e8}
 #legacy-content .lc-state.closed{color:#983947;background:#fce8eb}

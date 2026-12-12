@@ -194,6 +194,13 @@ function makeForm(e,i,total,client){
  driveInput.addEventListener('change',syncDrive);
  syncDrive();
  fill('request',snapshot.id);fill('standards',e.standard);fill('company',snapshot.company);fill('address',job.address||client?.address);fill('contact',job.contact||client?.contact);fill('phone',job.phone||client?.phone);fill('contact-email',job.contactEmail||client?.email);
+ // Keep a previously typed value on its own job until a replacement is chosen.
+ const travel=field(e,'audit-travel');
+ if(job.travel&&![...travel.options].some(option=>option.value===job.travel)){
+  const previous=new Option(job.travel,job.travel);
+  previous.disabled=true;
+  travel.add(previous);
+ }
  for(const key of ['scope','isic','subcategory','accredit','manday','travel','notes'])fill(key,job[key]);
  for(const [key,prop] of [['start','startDate'],['end','endDate'],['start-time','startTime'],['end-time','endTime'],['visit','surveillanceVisit'],['other','otherAuditType']])fill(key,job[prop]);
  for(const [name,prop] of [['audit-kind','auditTypes'],['audit-method','auditMethods']])group(e,name).forEach(n=>n.checked=(job[prop]||[]).includes(n.value));
@@ -209,7 +216,11 @@ function makeForm(e,i,total,client){
   const starLabel=choice.querySelector('.audit-person-mark'),star=starLabel.querySelector('input');
   star.dataset.auditStar=role;star.setAttribute('aria-label','ทำเครื่องหมายในอีเมลสำหรับ '+role);
   star.checked=!!name&&!!job.teamStars?.[role];
-  const symbol=document.createElement('span');symbol.className='audit-red-star';symbol.textContent='*';starLabel.append(symbol);
+  const symbol=document.createElement('span');
+  symbol.className='audit-red-star';
+  symbol.setAttribute('aria-hidden','true');
+  symbol.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/></svg>';
+  starLabel.append(symbol);
   const row=document.createElement('div');row.className='audit-person-options';row.append(label,starLabel);
   const leave=document.createElement('p');leave.className='audit-leave-warning';leave.dataset.leaveRole=role;leave.hidden=true;
   leave.id=select.id+'-leave';leave.setAttribute('role','status');select.setAttribute('aria-describedby',leave.id);
