@@ -61,6 +61,20 @@ export async function handleUploadApi(request, env) {
     await env.BUCKET.put(f.pathname, request.body, {
       httpMetadata: {contentType: f.mime || 'application/octet-stream'}
     });
+    // A PUT can finish after Reset committed and deleted its key. The ID
+    // and path are server-generated and are never reused for another job.
+    if (!await db.first('SELECT 1 FROM files WHERE id=? AND pathname=?', [f.id, f.pathname])) {
+      try {
+        await env.BUCKET.delete(f.pathname);
+      } catch {
+        await db.raw.batch([
+          db.raw.prepare(`INSERT OR IGNORE INTO job_file_cleanup(pathname,generation)
+            SELECT ?,revision FROM settings WHERE key='job-reset'`).bind(f.pathname),
+          db.raw.prepare(`UPDATE settings SET payload='{"pending":true}' WHERE key='job-reset'`)
+        ]);
+      }
+      fail('งานถูกรีเซ็ตระหว่างอัปโหลด กรุณาโหลดหน้าใหม่', 409);
+    }
     return jsonResponse({ok: true});
   } catch (e) {
     const status = e.status || 500;

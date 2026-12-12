@@ -165,10 +165,14 @@ el('confirm-reset').onclick=async()=>{
  const button=el('confirm-reset'),cancel=el('dismiss-reset'),status=el('reset-message');
  if(!canReset()||!resetDialog.open||button.disabled||busy||saving)return;
  button.disabled=cancel.disabled=true;
+ const label=button.textContent;
+ button.textContent='กำลังล้างงานและไฟล์ใน R2…';
+ let result;
  try {
-  await GicCloud.api('reset-jobs',{confirmed:true,resetMonthlyStats:true});
+  result=await GicCloud.api('reset-jobs',{confirmed:true,resetMonthlyStats:true});
  }catch(e){
-  resetDialog.close();status.textContent=e.message;button.disabled=cancel.disabled=false;return;
+  resetDialog.close();status.textContent=e.status?e.message:'ไม่สามารถยืนยันผลได้ กรุณาโหลดหน้าใหม่เพื่อตรวจสอบสถานะก่อนดำเนินการต่อ';
+  button.textContent=label;button.disabled=cancel.disabled=false;return;
  }
  dirty=false;
  window.resetAuditJob?.();
@@ -177,17 +181,38 @@ el('confirm-reset').onclick=async()=>{
  if(typeof BroadcastChannel!=='undefined'){
   const channel=new BroadcastChannel('gic-data-reset');channel.postMessage('reset');channel.close();
  }
- try{sessionStorage.setItem('gic-jobs-reset-notice','1');}catch{}
+ try{sessionStorage.setItem('gic-jobs-reset-notice',JSON.stringify(result.cleanup||{}));}catch{}
  location.reload();
+};
+const retryFiles=el('retry-reset-files');
+function showCleanup(pending,removed){
+ retryFiles.hidden=!pending;
+ el('reset-message').textContent=pending
+  ?'ล้างงานแล้ว แต่ยังมีไฟล์ใน R2 ที่ต้องตรวจสอบ กดลองลบไฟล์ค้างได้โดยไม่กระทบงานใหม่'
+  :'ล้างงานและสถิติรายเดือนแล้ว'+(Number.isInteger(removed)?' • ลบไฟล์งานใน R2 แล้ว '+removed+' ไฟล์':'')+' • Audit Job เริ่ม 2027-0001';
+}
+retryFiles.onclick=async()=>{
+ if(!canReset()||retryFiles.disabled)return;
+ retryFiles.disabled=true;
+ try{
+  const result=await GicCloud.api('retry-reset-files',{generation:GicCloud.data.jobGeneration});
+  if(result.pending)showCleanup(true);
+  else{
+   retryFiles.hidden=true;
+   el('reset-message').textContent='ลบไฟล์ค้างใน R2 ครบแล้ว';
+  }
+ }catch(error){el('reset-message').textContent=error.message;}
+ finally{retryFiles.disabled=false;}
 };
 window.addEventListener('gic-account-ready',()=>{
  if(!canReset())return;
+ let notice;
  try{
-  if(sessionStorage.getItem('gic-jobs-reset-notice')!=='1')return;
+  notice=JSON.parse(sessionStorage.getItem('gic-jobs-reset-notice'));
   sessionStorage.removeItem('gic-jobs-reset-notice');
- }catch{return;}
- showPage('Setting');
- el('reset-message').textContent='ล้างงานและสถิติรายเดือนของพนักงานทุกคนแล้ว • คำขอเริ่มตามงวดเดือน • Audit Job เริ่ม 2027-0001';
+ }catch{}
+ if(notice)showPage('Setting');
+ if(notice||GicCloud.data.resetFilesPending)showCleanup(!!GicCloud.data.resetFilesPending,notice?.removed);
 },{once:true});
 if(typeof BroadcastChannel!=='undefined'){const channel=new BroadcastChannel('gic-data-reset');channel.onmessage=event=>{if(event.data==='reset'){dirty=false;window.location.reload();}};}
 if(location.hash==='#requests')window.prepareRequest();

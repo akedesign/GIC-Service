@@ -1,4 +1,5 @@
 import {requestPeriod,requestNumber} from '../dist/request-series.mjs';
+import {drainCleanup} from './reset-files.mjs';
 import {resetJobs} from './reset-jobs.mjs';
 import {randomBytes, randomUUID, createHash, pbkdf2Sync, timingSafeEqual} from 'node:crypto';
 import {apply as updateCertificateCycles, notices as renewalNotices} from '../dist/renewal-model.mjs';
@@ -310,7 +311,16 @@ export async function handleGicApi(request, env) {
       if (input.confirmed !== true || !Number.isSafeInteger(input.generation)) {
         fail('กรุณายืนยันการล้างงาน');
       }
-      return jsonResponse(await resetJobs(db, who, input.generation, input.resetMonthlyStats === true));
+      return jsonResponse(await resetJobs(db, who, input.generation, input.resetMonthlyStats === true, new Date(), env.BUCKET));
+    }
+
+    if (action === 'retry-reset-files') {
+      if (who.role !== 'Manager') fail('เฉพาะ Manager เท่านั้น', 403);
+      const row = await db.first("SELECT revision,payload FROM settings WHERE key='job-reset'");
+      if (!row || !parseJson(row.payload)?.pending || input.generation !== row.revision) {
+        fail('สถานะการล้างไฟล์เปลี่ยนไป กรุณาโหลดหน้าใหม่', 409);
+      }
+      return jsonResponse(await drainCleanup(db, env.BUCKET, row.revision));
     }
 
     if (action === 'checkin') return jsonResponse(await checkin(db, who, input));
@@ -413,6 +423,7 @@ export async function handleGicApi(request, env) {
       return jsonResponse({
         user: who,
         jobGeneration: jobGeneration(settings),
+        resetFilesPending: who.role === 'Manager' && !!settings.find(s => s.key === 'job-reset')?.payload?.pending,
         registerCounters: Object.fromEntries((await db.all("SELECT name,value FROM sequences WHERE name='job' OR name GLOB 'request:[0-9][0-9][0-9][0-9]'")).filter(r => P.can(r.name==='job'?'jobs':'requests','create')).map(r=>[r.name,r.value])),
         clientSequence: P.can('clients','create') ? (await db.first("SELECT value FROM sequences WHERE name='client'"))?.value || 0 : 0,
         users: users.map(u => (P.can('users', 'view')
@@ -954,7 +965,8 @@ export async function handleGicApi(request, env) {
       if (!f) fail('ไม่พบไฟล์', 404);
       const info = await headStoredFile(env, f.pathname);
       if (!info || info.size !== Number(f.size)) fail('ขนาดไฟล์ไม่ตรงกับที่อัปโหลด');
-      await db.run('UPDATE files SET verified = 1 WHERE id = ?', [f.id]);
+      const completed = await db.run('UPDATE files SET verified = 1 WHERE id = ?', [f.id]);
+      if (!completed.changes) fail('งานถูกรีเซ็ตแล้ว กรุณาโหลดหน้าใหม่', 409);
       return jsonResponse({_gicFile: f.id, name: f.name, type: f.mime, size: Number(f.size), lastModified: Date.now()});
     }
 
