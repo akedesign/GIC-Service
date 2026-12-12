@@ -1,3 +1,4 @@
+import {legacyRegister} from './legacy-register.mjs';
 import {referrals} from './referrals.mjs';
 import {requestPeriod,requestNumber} from '../dist/request-series.mjs';
 import {drainCleanup} from './reset-files.mjs';
@@ -329,6 +330,9 @@ export async function handleGicApi(request, env) {
 
     if (action === 'checkin') return jsonResponse(await checkin(db, who, input));
     const {settings, ctx, P} = await state(db, who);
+    if (action === 'legacy-register') {
+      return jsonResponse(await legacyRegister(env.BUCKET, who, P, input));
+    }
     if (action === 'referrals') {
       checkJobGeneration(input.generation,jobGeneration(settings));
       if (!['Manager','Admin'].includes(who.role)) fail('ไม่มีสิทธิ์',403);

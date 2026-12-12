@@ -4,16 +4,16 @@
   const user=()=>GicPermissions.canPage('ลูกค้าเก่า')?GicAccounts.current()?.id:null;
   const canImport=()=>GicPermissions.canRenewals('edit');
   let generation=0;
-  function store(id,data) {
+  function readLocal(id) {
     return new Promise((resolve,reject)=>{
       const open=indexedDB.open('gic-service.legacy-clients.v1',1);
       open.onupgradeneeded=()=>open.result.createObjectStore('register');
       open.onerror=()=>reject(open.error);
       open.onsuccess=()=>{
         const db=open.result;
-        if(user()!==id || data&&!canImport()){db.close();reject(Error('สิทธิ์เปลี่ยนไป'));return;}
-        const tx=db.transaction('register',data?'readwrite':'readonly'),table=tx.objectStore('register');
-        const req=data?table.put(data,id):table.get(id);
+        if(user()!==id){db.close();reject(Error('สิทธิ์เปลี่ยนไป'));return;}
+        const tx=db.transaction('register','readonly'),table=tx.objectStore('register');
+        const req=table.get(id);
         tx.oncomplete=()=>resolve(req.result);
         tx.onabort=()=>reject(tx.error);
         db.close();
@@ -30,11 +30,27 @@
       <p>ประวัติการรับรองย้อนหลัง แยกจากทะเบียนลูกค้าและงานตรวจปัจจุบัน</p></div>
       <button type="button" class="lc-load"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg><span>นำเข้า Excel</span></button>
       <input hidden type="file" accept=".xlsx" aria-label="ไฟล์ทะเบียนเก่า">
-    </div><div class="lc-note" role="status"></div><div class="lc-info"></div><div class="lc-body"></div>
-    <p class="lc-storage">ข้อมูลอยู่ในเบราว์เซอร์นี้สำหรับบัญชีที่นำเข้าเท่านั้น เก็บไฟล์ Excel ต้นฉบับไว้สำหรับใช้บนเครื่องอื่น</p>`;
+    </div><div class="lc-note" role="status"></div><div class="lc-local" hidden></div><div class="lc-info"></div><div class="lc-body"></div>
+    <p class="lc-storage">ทะเบียนกลางสำหรับ Admin และ Manager ที่มีสิทธิ์ดูข้อมูลลูกค้า · เก็บเฉพาะชีตแรกใน Cloudflare R2</p>`;
     const find=s=>root.querySelector(s),pick=find('input[type=file]'),load=find('.lc-load'),info=find('.lc-info'),body=find('.lc-body'),note=find('.lc-note');
     load.hidden=!canImport();load.disabled=true;load.onclick=()=>pick.click();
-    let saved=null;
+    const localBox=find('.lc-local');
+    let saved=null,revision;
+    const register=body=>GicCloud.api('legacy-register',{account:id,...body});
+    async function share(data){
+      if(!current()||!canImport()||revision===undefined)return;
+      const message=saved
+        ? 'แทนที่ทะเบียนกลาง '+saved.rows.length+' แถว ด้วย '+data.rows.length+' แถว สำหรับ Admin และ Manager ทุกคนที่มีสิทธิ์หรือไม่?'
+        : 'บันทึกข้อมูลชีตแรก '+data.rows.length+' แถวใน Cloudflare R2 ให้ Admin และ Manager ที่มีสิทธิ์เปิดดูร่วมกันหรือไม่?';
+      if(!confirm(message)){note.textContent='';return;}
+      note.textContent='กำลังบันทึกทะเบียนกลาง…';
+      const result=await register({operation:'replace',revision,data});
+      if(!current())return;
+      localBox.hidden=true;
+      revision=result.revision;
+      display(data);
+      note.textContent='บันทึกทะเบียนกลางแล้ว';
+    }
     function display(data){
       saved=data;
       if(!data){
@@ -50,20 +66,49 @@
     pick.onchange=async()=>{
       const file=pick.files[0];pick.value='';
       if(!file||!current()||!canImport())return;
-      load.disabled=true;note.textContent='กำลังอ่านชีตแรก…';
+      load.disabled=true;localBox.inert=true;note.textContent='กำลังอ่านชีตแรก…';
       try{
         const data=await GicLegacyReader.read(file);
         if(!current())return;
-        if(saved&&!confirm('แทนที่ทะเบียนเก่า '+saved.rows.length+' แถว ด้วย '+data.rows.length+' แถวในเบราว์เซอร์นี้หรือไม่?')){note.textContent='';return;}
-        await store(id,data);
-        if(current()){display(data);note.textContent='';}
+        await share(data);
       }catch(err){
-        if(current())note.textContent=err.name==='Error'?err.message:'นำเข้าไม่สำเร็จ ตรวจสอบไฟล์ Excel และพื้นที่จัดเก็บในเบราว์เซอร์';
-      }finally{load.disabled=false;}
+        if(current())note.textContent=err.name==='Error'?err.message:'นำเข้าไม่สำเร็จ กรุณาตรวจสอบไฟล์ Excel';
+      }finally{
+        load.disabled=false;
+        localBox.inert=false;
+      }
     };
-    try{const data=await store(id);if(current())display(data);}
-    catch{if(current())note.textContent='เปิดทะเบียนไม่ได้ กรุณาตรวจสอบสิทธิ์จัดเก็บข้อมูลในเบราว์เซอร์';}
-    finally{load.disabled=false;}
+    note.textContent='กำลังโหลดทะเบียนกลาง…';
+    try{
+      const shared=await register({operation:'read'});
+      if(!current())return;
+      revision=shared.revision;
+      display(shared.data);
+      note.textContent='';
+      if(!shared.data){
+        const local=await readLocal(id).catch(()=>null);
+        if(!current()||!local)return;
+        display(local);
+        saved=null;
+        localBox.hidden=false;
+        localBox.textContent='กำลังแสดงสำเนาเดิมในเครื่องนี้เท่านั้น ทะเบียนกลางยังว่างอยู่';
+        find('.lc-load span').textContent='นำเข้า Excel';
+        if(!canImport())return;
+        const migrate=document.createElement('button');
+        migrate.className='lc-load';
+        migrate.type='button';
+        migrate.textContent='แชร์ทะเบียนเดิมจากเครื่องนี้ ('+local.rows.length.toLocaleString('en-US')+' แถว)';
+        migrate.onclick=async()=>{
+          migrate.disabled=load.disabled=true;
+          try{await share(local);}
+          catch(err){if(current())note.textContent=err.message;}
+          finally{migrate.disabled=load.disabled=false;}
+        };
+        localBox.append(' ',migrate);
+      }
+    }catch(err){
+      if(current())note.textContent=err.message||'โหลดทะเบียนกลางไม่สำเร็จ กรุณาเปิดเมนูใหม่';
+    }finally{load.disabled=revision===undefined;}
   }
   function refresh(){if(!root.hidden)navigate(true);}
   window.addEventListener('gic-account-ready',refresh);
