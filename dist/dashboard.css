@@ -513,7 +513,17 @@ html[data-theme="dark"] #today-overview :is(.today-time,.today-standard,#today-c
 .audit-status-badge{box-shadow:0 5px 10px rgba(15,30,45,.28),0 2px 3px rgba(15,30,45,.14)}
 
 /* Compact customer status picker, rendered above the scrolling table. */
-.registry .client-register-table{min-width:1020px}
+/* Keep Address at least 380px wide. Company stays at 17% of the original table width. */
+.registry .client-register-table{min-width:1450px}
+.registry .client-register-table .client-company-col{width:17%}
+@supports (width:1cqi){
+ .registry .table-scroll{container-type:inline-size}
+ .registry .client-register-table{
+  --company-width:max(calc(1020px * 0.17),17cqi);
+  min-width:calc(48px + 94px + var(--company-width) + 380px + 130px + 220px + 275px);
+ }
+ .registry .client-register-table .client-company-col{width:var(--company-width)}
+}
 .registry .client-register-table th:last-child,.registry .client-register-table td.client-actions{width:245px}
 .client-status-trigger{display:inline-flex;align-items:center;gap:7px;min-height:40px;min-width:140px;padding:8px 12px;border:1px solid #d8e1dc;border-radius:11px;background:#e0f5e7;color:#275b3b;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 .client-status-trigger svg{width:20px;height:20px;flex-shrink:0}
@@ -1140,3 +1150,21 @@ html[data-theme=dark] .plan-notification-dialog .plan-notice-reason > * { color:
 .drive-report-dialog button:disabled{opacity:.55;cursor:wait}
 html[data-theme="dark"] .drive-report-state[data-status="approved"]{color:#74d89f}
 html[data-theme="dark"] :is(.drive-report-state[data-status="rejected"],.drive-note,.drive-feedback){color:#ffa5ad}
+
+/* Optional Drive link, scoped to one audit standard. */
+.audit-job-form .audit-drive-field{margin:24px 0 12px;padding-top:22px;border-top:1px solid #dce4ec}
+.audit-drive-field label{display:block;margin:0 0 9px;font-weight:600}
+.audit-drive-field label span{font-size:14px;font-weight:400;color:#66798a}
+.audit-drive-row{display:flex;align-items:center;gap:12px}
+.audit-job-form .audit-drive-row input{margin:0;flex:1;min-width:0;min-height:48px;padding:11px 18px;border:1px solid #cfdce7;border-radius:24px;box-sizing:border-box;font:inherit}
+.audit-drive-row input:focus-visible,.audit-drive-open:focus-visible{outline:2px solid #cb9c34;outline-offset:2px}
+.audit-job-form .audit-drive-row input[aria-invalid=true]{border-color:#c74940}
+.audit-drive-field small{display:block;margin-top:8px;color:#b13e34;overflow-wrap:anywhere}
+.audit-drive-row .audit-drive-open{display:inline-flex;align-items:center;justify-content:center;gap:9px;box-sizing:border-box;min-height:48px;padding:10px 21px;white-space:nowrap;text-decoration:none;border-radius:24px;background:linear-gradient(170deg,#304f64,#192f40);color:#ffdf86;border:1px solid #d3a749;font-size:15px;font-weight:600;box-shadow:0 3px 8px #162f4115}
+.audit-drive-row .audit-drive-open[href]:hover{background:#2c4e65}
+.audit-drive-row .audit-drive-open:not([href]){background:#eff3f6;color:#687c8c;border-color:#dce3eb;box-shadow:none;cursor:not-allowed}
+html[data-theme=dark] .audit-job-form .audit-drive-field{border-color:#405667}
+html[data-theme=dark] .audit-drive-field small{color:#ffaaa1!important}
+html[data-theme=dark] .audit-drive-open[href]{color:#ffdf86!important}
+html[data-theme=dark] .audit-drive-open:not([href]){color:#b4c3cf!important;background:#293d4b;border-color:#445966}
+@media(max-width:650px){.audit-drive-row{align-items:stretch;flex-direction:column}.audit-job-form .audit-drive-row input{width:100%;flex:auto}}

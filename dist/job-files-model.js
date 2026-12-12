@@ -17,7 +17,16 @@ function collect(records,{isFile=GicCloud.isFile,can=(module,r,j)=>!window.GicPe
  for(const r of records){if(r.kind==='impartiality-meeting')continue;
  for(const [slot,job] of Object.entries(r.auditJobs||{})){
  if(!job.number||!['pack','jobs','reports','nc'].some(m=>can(m,r,job)))continue;
- const files=[],seen=new Set();
+ const files=[],seen=new Set(),driveLinks=[];
+ for(const [module,label,value] of [
+  ['jobs','Audit Job',job.jobDriveUrl],
+  ['reports','รายงาน',job.driveReport?.url],
+  ['pack','Audit Check list',job.auditChecklist?.driveUrl]
+ ]){
+  if(!value||!can(module,r,job))continue;
+  const href=window.GicAuditChecklist?.driveUrl(value);
+  if(href&&!driveLinks.some(link=>link.href===href))driveLinks.push({label,href});
+ }
  function walk(value,source,phase,path,parent={}){
   if(!value||typeof value!=='object')return;
   if(isFile(value)){
@@ -45,17 +54,17 @@ function collect(records,{isFile=GicCloud.isFile,can=(module,r,j)=>!window.GicPe
  const done=!!job.completedAt||job.status==='completed';
  const status=cancelled?'cancelled':done?'completed':'active';
  const at=[job.updatedAt,job.confirmedAt,...files.map(f=>f.at)].filter(x=>Number.isFinite(Date.parse(x))).sort().at(-1)||'';
- folders.push({id:JSON.stringify([r.id,slot,job.number]),requestId:r.id,clientId:job.clientId||r.clientId,slot,number:job.number,leadAuditor:job.team?.['Lead Auditor']||'',company:job.company||r.company||'—',standard:job.standardKey||(job.standards||[]).join(' / '),status,at,files,size:files.reduce((n,f)=>n+f.size,0),year:String(job.number).split('-')[0]});
+ folders.push({id:JSON.stringify([r.id,slot,job.number]),requestId:r.id,clientId:job.clientId||r.clientId,slot,number:job.number,leadAuditor:job.team?.['Lead Auditor']||'',company:job.company||r.company||'—',standard:job.standardKey||(job.standards||[]).join(' / '),status,at,files,driveLinks,size:files.reduce((n,f)=>n+f.size,0),year:String(job.number).split('-')[0]});
  }}return folders.sort((a,b)=>b.number.localeCompare(a.number,undefined,{numeric:true}));
 }
 // Portable ZIP (stored entries, UTF-8 names); no remote service receives document contents.
 const crcTable=Uint32Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xedb88320^(n>>>1):n>>>1;return n>>>0;});
 const crc32=data=>{let crc=0xffffffff;for(const b of data)crc=crcTable[(crc^b)&255]^(crc>>>8);return (crc^0xffffffff)>>>0;};
 const safeName=name=>String(name||'document').normalize('NFC').replace(/[\\/\x00-\x1f<>:"|?*]/g,'_').replace(/^\.+/,'_').slice(0,180)||'document';
-async function zip(entries){
+async function zip(entries,workbook=false){
  const local=[],central=[],names=new Set();let offset=0,centralSize=0;
  for(const {name,blob} of entries){
-  let unique=safeName(name),n=1;while(names.has(unique.toLowerCase())){const dot=safeName(name).lastIndexOf('.');const base=safeName(name);unique=dot>0?base.slice(0,dot)+' ('+(++n)+')'+base.slice(dot):base+' ('+(++n)+')';}names.add(unique.toLowerCase());
+  let unique=workbook&&/^(?:xl\/workbook.xml|xl\/worksheets\/sheet1.xml|xl\/_rels\/workbook.xml.rels|_rels\/.rels)$/.test(name)?name:safeName(name),n=1;while(names.has(unique.toLowerCase())){const dot=safeName(name).lastIndexOf('.');const base=safeName(name);unique=dot>0?base.slice(0,dot)+' ('+(++n)+')'+base.slice(dot):base+' ('+(++n)+')';}names.add(unique.toLowerCase());
   const filename=new TextEncoder().encode(unique),data=new Uint8Array(await blob.arrayBuffer()),crc=crc32(data);
   const header=new Uint8Array(30+filename.length),v=new DataView(header.buffer);v.setUint32(0,0x04034b50,true);v.setUint16(4,20,true);v.setUint16(6,0x800,true);v.setUint16(12,33,true);v.setUint32(14,crc,true);v.setUint32(18,data.length,true);v.setUint32(22,data.length,true);v.setUint16(26,filename.length,true);header.set(filename,30);local.push(header,data);
   const dir=new Uint8Array(46+filename.length),d=new DataView(dir.buffer);d.setUint32(0,0x02014b50,true);d.setUint16(4,20,true);d.setUint16(6,20,true);d.setUint16(8,0x800,true);d.setUint16(14,33,true);d.setUint32(16,crc,true);d.setUint32(20,data.length,true);d.setUint32(24,data.length,true);d.setUint16(28,filename.length,true);d.setUint32(42,offset,true);dir.set(filename,46);central.push(dir);centralSize+=dir.length;offset+=header.length+data.length;

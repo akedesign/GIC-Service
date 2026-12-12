@@ -3,14 +3,14 @@ import model from '../dist/kpi-model.js';
 import {fail} from './policy.mjs';
 
 // The record CAS and append-only work history commit together. No form values are archived.
-export async function recordWithWork(db, sql, args, before, after, actor, at) {
+export async function recordWithWork(db, sql, args, before, after, actor, at, privateWrite) {
   const rows=model.journal(before,after,actor,at);
   const prior=model.historical(before?[before]:[]);
   const record=after||before;
   const entry=db.raw.prepare(sql).bind(...args);
   const log=db.raw.prepare("INSERT INTO events(id,entity_kind,entity_id,event_type,actor_id,occurred_at,payload) SELECT ?, 'kpi-work', ?, 'work.saved', ?, ?, ? WHERE changes()=1")
     .bind(randomUUID(),String(record.id),actor.id,at,JSON.stringify({rows}));
-  const batch=[entry,log];
+  const batch=privateWrite?[entry,privateWrite,log]:[entry,log];
   // Archive pre-feature history once; retain it after record removal or a register reset.
   if(prior.length)batch.push(db.raw.prepare("INSERT OR IGNORE INTO events(id,entity_kind,entity_id,event_type,actor_id,occurred_at,payload) SELECT ?, 'kpi-work', ?, 'work.legacy', ?, ?, ? WHERE changes()=1")
     .bind('kpi-legacy:'+prior[0].origin,String(record.id),actor.id,at,JSON.stringify({legacy:prior})));

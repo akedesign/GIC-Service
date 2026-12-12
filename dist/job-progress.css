@@ -75,8 +75,8 @@
 }
 
 /* Reserve action/date space and remove the oversized gap before the team lead. */
-.jp-table{table-layout:fixed;min-width:1580px}
-.jp-table th:nth-child(1){width:220px}.jp-table th:nth-child(2){width:460px}.jp-table th:nth-child(3){width:280px}.jp-table th:nth-child(5){width:190px}.jp-table th:nth-child(6){width:160px}
+.jp-table{table-layout:fixed;min-width:1632px}
+.jp-table th:nth-child(1){width:220px}.jp-table th:nth-child(2){width:512px}.jp-table th:nth-child(3){width:280px}.jp-table th:nth-child(5){width:190px}.jp-table th:nth-child(6){width:160px}
 .jp-table th,.jp-table td{box-sizing:border-box}
 .jp-table th:nth-child(3),.jp-table td:nth-child(3){padding-left:28px}
 .jp-table .jp-owner-label{left:0}

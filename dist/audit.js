@@ -16,7 +16,9 @@ function duplicateTeam(team){
  return [...names].filter(([,roles])=>roles.length>1).map(([name,roles])=>({name,roles}));
 }
 function duplicateMessage(team){const duplicates=duplicateTeam(team);return duplicates.length?'คุณเลือกผู้ตรวจประเมินซ้ำกัน: '+duplicates.map(d=>d.name+' ('+d.roles.join(' / ')+')').join(' • ')+' กรุณาเลือกบุคลากรไม่ซ้ำกันก่อนบันทึกหรือยืนยันงาน':'';}
+const driveError='กรุณาใช้ลิงก์ https://drive.google.com หรือ https://docs.google.com';
 function validate(v,confirming){
+ if(v.jobDriveUrl&&!window.GicAuditChecklist?.driveUrl(v.jobDriveUrl))return driveError;
  const duplicate=duplicateMessage(v.team);if(duplicate)return duplicate;
  if(v.contactEmail&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.contactEmail))return 'กรุณากรอก Email ผู้ประสานงานให้ถูกต้อง';
  if(v.auditTypes.includes('surveillance')&&((confirming&&!v.surveillanceVisit)||(v.surveillanceVisit&&(!Number.isSafeInteger(Number(v.surveillanceVisit))||Number(v.surveillanceVisit)<1))))return 'กรุณาระบุครั้งที่เป็นจำนวนเต็มตั้งแต่ 1';
@@ -28,7 +30,7 @@ function validate(v,confirming){
  if(confirming&&!v.team['Lead Auditor'])return 'กรุณาเลือก Lead Auditor ก่อนยืนยัน';return '';
 }
 // Only direct Audit Job form fields affect the job revision; document reviews have their own history.
-const revisionFields=['contactEmail','province','travel','notes','auditMethods','isic','subcategory','accredit','manday','address','contact','phone','scope','auditTypes','surveillanceVisit','otherAuditType','mode','startDate','endDate','startTime','endTime','team','teamMultiJob','teamStars','clientId','company','standards','standardKey'];
+const revisionFields=['contactEmail','province','travel','notes','jobDriveUrl','auditMethods','isic','subcategory','accredit','manday','address','contact','phone','scope','auditTypes','surveillanceVisit','otherAuditType','mode','startDate','endDate','startTime','endTime','team','teamMultiJob','teamStars','clientId','company','standards','standardKey'];
 function revision(old,data){
  if(!old||!Number.isFinite(Date.parse(old.inProgressAt)))return 0;
  function normalize(value,shape){if(Array.isArray(shape))return [...(Array.isArray(value)?value:[])].sort();if(shape&&typeof shape==='object')return Object.fromEntries(Object.keys(shape).sort().map(k=>[k,normalize(value?.[k],shape[k])]));return String(value??'');}
@@ -79,7 +81,7 @@ function requestQueueEntry(record,standard,now=Date.now()){
  }
  return pending(record)?{approved:false,slot:match?.key||'1',until:null}:null;
 }
-window.GicAuditModel={requestQueueEntry,retentionMs,revision,duplicateTeam,duplicateMessage,standards,pending,plan,validate,prepareSave,updateConfirmed};
+window.GicAuditModel={driveError,requestQueueEntry,retentionMs,revision,duplicateTeam,duplicateMessage,standards,pending,plan,validate,prepareSave,updateConfirmed};
 })();
 (()=>{
 const $=id=>document.getElementById(id),container=$('audit-job-forms'),template=$('audit-job-template'),batch=$('audit-batch-actions'),message=$('audit-batch-message'),picker=$('audit-record-picker'),M=GicAuditModel,peopleKey='gic-service.audit-people.v1';
@@ -124,7 +126,7 @@ window.addEventListener('storage',event=>{if(event.key===peopleKey)refreshRoster
 function mode(e){for(const [kind,wrap] of [['surveillance','audit-visit-wrap'],['other','audit-other-wrap']])field(e,wrap).hidden=!group(e,'audit-kind').find(n=>n.value===kind).checked;const timed=group(e,'audit-mode').some(n=>n.checked&&n.value==='timed');e.form.querySelectorAll('.audit-time').forEach(n=>n.hidden=!timed);}
 function badge(){$('audit-status').hidden=!entries.length;const confirmed=entries.length&&entries.every(e=>e.saved?.status==='confirmed'&&!e.dirty);$('audit-status').textContent=confirmed?'ยืนยันแล้ว '+entries.length+' Jobs':dirty()?'มีการแก้ไขที่ยังไม่บันทึก':'ฉบับร่าง';$('audit-status').classList.toggle('confirmed',!!confirmed);}
 function updateMeta(e){field(e,'audit-number').value=e.saved?.number||'';field(e,'audit-number').placeholder='รันเลขเมื่อกดยืนยัน';field(e,'audit-revision').value=window.GicAuditModel.revision(e.saved,{});field(e,'audit-context').textContent=e.standard+' • คำขอ '+snapshot.id+' • '+(e.dirty?'ยังไม่บันทึก':e.saved?.status==='confirmed'?'ยืนยันแล้ว':e.saved?'บันทึกฉบับร่างแล้ว':'งานใหม่');}
-function values(e){const read=id=>field(e,'audit-'+id).value.trim(),timed=group(e,'audit-mode').some(n=>n.checked&&n.value==='timed'),selected=name=>group(e,name).filter(n=>n.checked).map(n=>n.value),team=[...e.form.querySelectorAll('[data-audit-role]')].filter(select=>!select.hasAttribute('data-extra-role')||select.value);return {contactEmail:read('contact-email'),province:e.saved?.province||(typeof readClients==='function'?readClients().find(c=>String(c.id)===String(snapshot.clientId))?.province:'')||'',travel:read('travel'),notes:read('notes'),auditMethods:selected('audit-method'),isic:read('isic'),subcategory:read('subcategory'),accredit:read('accredit'),manday:read('manday'),address:read('address'),contact:read('contact'),phone:read('phone'),scope:read('scope'),auditTypes:selected('audit-kind'),surveillanceVisit:selected('audit-kind').includes('surveillance')?read('visit'):'',otherAuditType:selected('audit-kind').includes('other')?read('other'):'',mode:timed?'timed':'all-day',startDate:read('start'),endDate:read('end'),startTime:timed?read('start-time'):'',endTime:timed?read('end-time'):'',team:Object.fromEntries(team.map(s=>[s.dataset.auditRole,s.value])),teamMultiJob:Object.fromEntries(team.map(s=>[s.dataset.auditRole,!!s.value&&[...e.form.querySelectorAll('[data-audit-multi]')].find(n=>n.dataset.auditMulti===s.dataset.auditRole).checked])),teamStars:Object.fromEntries(team.map(s=>[s.dataset.auditRole,!!s.value&&mark(e,s.dataset.auditRole).checked]))};}
+function values(e){const read=id=>field(e,'audit-'+id).value.trim(),timed=group(e,'audit-mode').some(n=>n.checked&&n.value==='timed'),selected=name=>group(e,name).filter(n=>n.checked).map(n=>n.value),team=[...e.form.querySelectorAll('[data-audit-role]')].filter(select=>!select.hasAttribute('data-extra-role')||select.value);return {jobDriveUrl:read('job-drive'),contactEmail:read('contact-email'),province:e.saved?.province||(typeof readClients==='function'?readClients().find(c=>String(c.id)===String(snapshot.clientId))?.province:'')||'',travel:read('travel'),notes:read('notes'),auditMethods:selected('audit-method'),isic:read('isic'),subcategory:read('subcategory'),accredit:read('accredit'),manday:read('manday'),address:read('address'),contact:read('contact'),phone:read('phone'),scope:read('scope'),auditTypes:selected('audit-kind'),surveillanceVisit:selected('audit-kind').includes('surveillance')?read('visit'):'',otherAuditType:selected('audit-kind').includes('other')?read('other'):'',mode:timed?'timed':'all-day',startDate:read('start'),endDate:read('end'),startTime:timed?read('start-time'):'',endTime:timed?read('end-time'):'',team:Object.fromEntries(team.map(s=>[s.dataset.auditRole,s.value])),teamMultiJob:Object.fromEntries(team.map(s=>[s.dataset.auditRole,!!s.value&&[...e.form.querySelectorAll('[data-audit-multi]')].find(n=>n.dataset.auditMulti===s.dataset.auditRole).checked])),teamStars:Object.fromEntries(team.map(s=>[s.dataset.auditRole,!!s.value&&mark(e,s.dataset.auditRole).checked]))};}
 let conflictSequence=0,conflictTimer;
 function lockConfirmation(locked){container.querySelectorAll('[data-confirm-all],'+(detailMode?'[data-field="audit-save"]':'[data-unused-confirm]')).forEach(button=>{button.disabled=busy||locked;button.title=locked?'กรุณาตรวจจำนวนงานต่อวันและช่องมากกว่า 1 Job หรือรอการตรวจสอบให้เสร็จ':'';});$('audit-confirm-all').disabled=busy||locked;}
 function showConflicts(conflicts){lockConfirmation(conflicts.some(c=>c.length));entries.forEach((e,i)=>{const box=e.form.querySelector('.audit-conflicts');box.replaceChildren();box.hidden=!conflicts[i]?.length;if(box.hidden)return;const title=document.createElement('strong');title.textContent='ตรวจจำนวนงานของผู้ตรวจต่อวัน';const list=document.createElement('ul');for(const conflict of conflicts[i]){const item=document.createElement('li');item.textContent=GicAuditConflicts.describe(conflict);list.append(item);}box.append(title,list);});}
@@ -175,6 +177,22 @@ function makeForm(e,i,total,client){
  form.querySelectorAll('[name]').forEach(n=>{n.dataset.group=n.name;n.name=n.name+'--job-'+i;});
  form.querySelector('h3').textContent=detailMode?'Audit Job '+e.saved.number:'Audit Job '+(i+1)+' / '+total;
  const job=e.saved||{},fill=(id,value)=>field(e,'audit-'+id).value=value||'';
+ fill('job-drive',job.jobDriveUrl);
+ const driveInput=field(e,'audit-job-drive'),driveOpen=form.querySelector('.audit-drive-open'),driveWarning=field(e,'audit-drive-error');
+ driveInput.setAttribute('aria-describedby',driveWarning.id);
+ function syncDrive(){
+  const value=driveInput.value.trim(),href=value&&window.GicAuditChecklist?.driveUrl(value);
+  if(href)driveOpen.href=href;
+  else driveOpen.removeAttribute('href');
+  driveOpen.setAttribute('aria-disabled',String(!href));
+  const invalid=!!value&&!href;
+  driveInput.setAttribute('aria-invalid',String(invalid));
+  driveWarning.hidden=!invalid;
+  driveWarning.textContent=invalid?M.driveError:'';
+ }
+ driveInput.addEventListener('input',syncDrive);
+ driveInput.addEventListener('change',syncDrive);
+ syncDrive();
  fill('request',snapshot.id);fill('standards',e.standard);fill('company',snapshot.company);fill('address',job.address||client?.address);fill('contact',job.contact||client?.contact);fill('phone',job.phone||client?.phone);fill('contact-email',job.contactEmail||client?.email);
  for(const key of ['scope','isic','subcategory','accredit','manday','travel','notes'])fill(key,job[key]);
  for(const [key,prop] of [['start','startDate'],['end','endDate'],['start-time','startTime'],['end-time','endTime'],['visit','surveillanceVisit'],['other','otherAuditType']])fill(key,job[prop]);
@@ -238,7 +256,7 @@ function makeForm(e,i,total,client){
  field(e,'add-auditor').onclick=()=>openRoster(false);
  field(e,'remove-auditor').onclick=()=>openRoster(true);
  if(!detailMode&&i===total-1){const confirm=document.createElement('button');confirm.type='button';confirm.className='continue-btn';confirm.dataset.confirmAll='true';confirm.textContent='ยืนยันทุกมาตรฐาน ('+total+' Jobs)';confirm.onclick=()=>persist(true);form.querySelector('.audit-actions').append(confirm);}
- updateMeta(e);mode(e);return form;
+ window.GicReferrals?.mount(e,snapshot);updateMeta(e);mode(e);return form;
 }
 function renderEmail(){const jobs=entries.map(e=>e.saved);const show=jobs.length&&jobs.every(j=>j?.status==='confirmed')&&!dirty();$('audit-email-preview').hidden=!show;if(!show)return;const email=GicAuditEmail.buildBatch(jobs,GicAccounts.auditContacts());$('audit-email-state').textContent='อีเมลรวม '+jobs.length+' Jobs • เตรียมข้อความแล้ว ยังไม่ได้ส่งอีเมล รอเชื่อมอีเมลผู้ส่ง'+(email.missing.length?' • ยังไม่มีอีเมลของ: '+email.missing.join(', '):'');$('audit-email-to').textContent='ถึง: '+(email.recipients.join(', ')||'ยังไม่มีอีเมลผู้รับ');$('audit-email-subject').textContent=email.subject;$('audit-email-body').innerHTML=email.html;}
 window.openAuditJob=async(id,key,single=false)=>{
@@ -262,7 +280,7 @@ async function persist(confirming,index){
  }catch(error){message.textContent='ตรวจตารางงานและวันลาไม่สำเร็จ: '+error.message;return;}
  if(busy||opening||!snapshot)return;
  busy=true;container.querySelectorAll('button,input,select,textarea').forEach(n=>n.disabled=true);picker.disabled=true;
- try{const contacts=GicAccounts.auditContacts(),d=await db();const saved=await new Promise((resolve,reject)=>{const tx=d.transaction('requests','readwrite'),store=tx.objectStore('requests'),q=store.getAll();let result,failure;q.onsuccess=()=>{try{result=detailMode?M.updateConfirmed(q.result,snapshot,entries[0],data[0],new Date().toISOString(),contacts):M.prepareSave(q.result,snapshot,entries,data,indices,confirming,new Date().toISOString(),contacts);window.GicPermissions?.assert('jobs',detailMode?'edit':'create',snapshot,detailMode?snapshot.auditJobs?.[entries[0].key]:null);for(const i of indices){const job=result.auditJobs[entries[i].key];job.createdById=job.createdById||GicAccounts.current()?.id;}result=GicJobHistory.capture(q.result.find(r=>r.id===result.id),result,GicAccounts.current());store.put(result);}catch(error){failure=error;tx.abort();}};tx.oncomplete=()=>resolve(result);tx.onabort=()=>reject(failure||tx.error||Error('บันทึกไม่สำเร็จ'));tx.onerror=()=>reject(failure||tx.error);});snapshot=saved;for(const i of indices){const e=entries[i];e.saved=saved.auditJobs[e.key];e.dirty=false;updateMeta(e);field(e,'audit-message').textContent=e.saved.number?'บันทึก '+e.saved.number+' เรียบร้อยแล้ว':'บันทึกฉบับร่างแล้ว • จะออกเลขงานเมื่อกดยืนยัน';}badge();renderEmail();window.GicSigning?.signal();await window.refreshSubmittedRequests?.();if(confirming){$('audit-success-number').textContent=entries.map(e=>e.saved.number).join(', ');$('audit-success-dialog').showModal();window.resetAuditJob();await window.prepareAuditMenu();}if(!confirming)message.textContent=(entries[index].saved.number?'บันทึก '+entries[index].saved.number+' แล้ว':'บันทึกฉบับร่างแล้ว • จะออกเลขงานเมื่อกดยืนยัน')+' • ฟอร์มมาตรฐานอื่นยังคงข้อมูลที่กรอกไว้';
+ try{const contacts=GicAccounts.auditContacts(),d=await db();let changedRefs=false;const saved=await new Promise((resolve,reject)=>{const tx=d.transaction('requests','readwrite'),store=tx.objectStore('requests'),q=store.getAll();let result,failure;q.onsuccess=()=>{try{result=detailMode?M.updateConfirmed(q.result,snapshot,entries[0],data[0],new Date().toISOString(),contacts):M.prepareSave(q.result,snapshot,entries,data,indices,confirming,new Date().toISOString(),contacts);window.GicPermissions?.assert('jobs',detailMode?'edit':'create',snapshot,detailMode?snapshot.auditJobs?.[entries[0].key]:null);for(const i of indices){const job=result.auditJobs[entries[i].key];job.createdById=job.createdById||GicAccounts.current()?.id;}result=GicJobHistory.capture(q.result.find(r=>r.id===result.id),result,GicAccounts.current());const referrals=window.GicReferrals?.changes(entries,indices,result);if(referrals?.length){tx.referrals=referrals;changedRefs=true;}store.put(result);}catch(error){failure=error;tx.abort();}};tx.oncomplete=()=>resolve(result);tx.onabort=()=>reject(failure||tx.error||Error('บันทึกไม่สำเร็จ'));tx.onerror=()=>reject(failure||tx.error);});snapshot=saved;if(changedRefs&&!confirming)for(const i of indices)window.GicReferrals.mount(entries[i],saved);for(const i of indices){const e=entries[i];e.saved=saved.auditJobs[e.key];e.dirty=false;updateMeta(e);field(e,'audit-message').textContent=e.saved.number?'บันทึก '+e.saved.number+' เรียบร้อยแล้ว':'บันทึกฉบับร่างแล้ว • จะออกเลขงานเมื่อกดยืนยัน';}badge();renderEmail();window.GicSigning?.signal();await window.refreshSubmittedRequests?.();if(confirming){$('audit-success-number').textContent=entries.map(e=>e.saved.number).join(', ');$('audit-success-dialog').showModal();window.resetAuditJob();await window.prepareAuditMenu();}if(!confirming)message.textContent=(entries[index].saved.number?'บันทึก '+entries[index].saved.number+' แล้ว':'บันทึกฉบับร่างแล้ว • จะออกเลขงานเมื่อกดยืนยัน')+' • ฟอร์มมาตรฐานอื่นยังคงข้อมูลที่กรอกไว้';
  }catch(error){message.textContent=error.message;}finally{busy=false;container.querySelectorAll('button,input,select,textarea').forEach(n=>n.disabled=false);picker.disabled=false;scheduleConflictCheck();}
 }
 $('audit-confirm-all').onclick=()=>persist(true);

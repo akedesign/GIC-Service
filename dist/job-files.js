@@ -2,7 +2,7 @@
 'use strict';
 const root=document.getElementById('job-files-content');if(!root)return;
 const M=GicJobFilesModel,el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
-const paths={folder:'M3 7V4h6l3 3h9v13H3Z',download:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',grid:'M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z',list:'M3 5h18M3 12h18M3 19h18',search:'M20 20l-5-5M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0'};
+const paths={external:'M7 17 18 6M8 6h10v10',folder:'M3 7V4h6l3 3h9v13H3Z',download:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',grid:'M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z',list:'M3 5h18M3 12h18M3 19h18',search:'M20 20l-5-5M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0'};
 function icon(name){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.7');svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');svg.setAttribute('aria-hidden','true');const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',paths[name]);svg.append(path);return svg;}
 function button(text,fn,cls){const n=el('button',text,cls);n.type='button';n.onclick=fn;return n;}
 function fileIcon(file) {
@@ -23,7 +23,6 @@ function fileIcon(file) {
 function folderArt(folder) {
   const art = el('div', undefined, 'jf-folder');
   art.setAttribute('aria-hidden', 'true');
-  art.append(el('div', undefined, 'jf-folder-spine'));
   if (folder?.files.length) {
     for (const side of ['left', 'right']) {
       const sheet = el('div', undefined, 'jf-sheet ' + side);
@@ -82,7 +81,23 @@ function render(){
 function releaseDownload(){if(downloadUrl){URL.revokeObjectURL(downloadUrl);downloadUrl=null;}}
 function renderDetail(){
  releaseDownload();right.replaceChildren();const f=folders.find(f=>f.id===selected);if(!f){right.append(folderArt(),el('h3','เลือกแฟ้มเอกสารงาน'),el('p','เปิดโฟลเดอร์เพื่อดูและดาวน์โหลดเอกสาร','jf-intro'));return;}
- const head=el('div',undefined,'jf-detail-head'),info=el('div');info.append(el('h3','Job '+f.number),el('p',f.company),el('small','คำขอ '+f.requestId+' · Client '+f.clientId));head.append(folderArt(f),info);const badge=el('span',labels[f.status],'jf-status '+f.status);right.append(head,badge);
+ const head=el('div',undefined,'jf-detail-head'),info=el('div');info.append(el('h3','Job '+f.number),el('p',f.company),el('small','คำขอ '+f.requestId+' · Client '+f.clientId));head.append(folderArt(f),info);const badge=el('span',labels[f.status],'jf-status '+f.status);right.append(head);
+ if(f.driveLinks.length){
+  const actions=el('div',undefined,'jf-folder-actions');
+  const links=el('div',undefined,'jf-drive-links');
+  actions.append(badge,links);
+  for(const {label,href} of f.driveLinks){
+   const text=f.driveLinks.length===1?'เปิด Google Drive':'Drive · '+label;
+   const link=el('a',text,'jf-drive-link');
+   link.href=href;
+   link.target='_blank';
+   link.rel='noopener noreferrer';
+   link.title='เปิด Google Drive ของ Job '+f.number+' ในแท็บใหม่';
+   link.append(icon('external'));
+   links.append(link);
+  }
+  right.append(actions);
+ }else right.append(badge);
  const all=button('ดาวน์โหลดทั้งหมด (ZIP)',()=>downloadZip(f,f.files),'jf-primary');
  all.dataset.gicAction='';
  all.append(icon('download'));
@@ -111,5 +126,15 @@ const previewDialog=el('dialog',undefined,'jf-preview-dialog');previewDialog.set
 async function openFile(folder,file,preview){if(busy)return;const user=GicAccounts.current()?.id;busy=true;report('กำลังเปิดไฟล์…');try{const [current]=await resolveFiles(folder,[file]),blob=await GicCloud.fileBlob(current.ref);if(!(blob instanceof Blob)||!blob.size)throw Error('ไม่พบเนื้อหาไฟล์');if(user!==GicAccounts.current()?.id||selected!==folder.id)throw Error('กรุณาเปิดไฟล์จากแฟ้มที่เลือกอีกครั้ง');if(preview&&(/pdf/i.test(current.type)||current.type.startsWith('image/'))){previewUrl=URL.createObjectURL(blob);const bar=el('div',undefined,'jf-preview-bar');const close=button('ปิด',()=>previewDialog.close());close.dataset.uiClose='';bar.append(el('strong',current.name),close);const frame=el(current.type.startsWith('image/')?'img':'iframe');frame.src=previewUrl;frame.title=current.name;if(frame.tagName==='IMG')frame.alt=current.name;previewDialog.append(bar,frame);previewDialog.showModal();report('');}else download(blob,current.name);}catch(e){report('เปิดไฟล์ไม่สำเร็จ: '+e.message);}finally{busy=false;}}
 async function downloadZip(folder,files){if(busy||!files.length)return;const user=GicAccounts.current()?.id;busy=true;right.querySelectorAll('.jf-primary,.jf-secondary').forEach(b=>b.disabled=true);report('กำลังรวบรวมเอกสาร…');try{const latest=await resolveFiles(folder,files);if(latest.reduce((n,f)=>n+f.size,0)>250*1024*1024)throw Error('ไฟล์รวมเกิน 250 MB กรุณาเลือกดาวน์โหลดเป็นชุดเล็กลง');const entries=[];let total=0;for(const [i,f] of latest.entries()){report('เตรียมไฟล์ '+(i+1)+' / '+latest.length);const blob=await GicCloud.fileBlob(f.ref);if(!(blob instanceof Blob)||!blob.size)throw Error('ไม่พบเนื้อหา '+f.name);total+=blob.size;if(total>250*1024*1024)throw Error('ไฟล์รวมเกิน 250 MB กรุณาเลือกไฟล์น้อยลง');entries.push({name:f.name,blob});}const archive=await M.zip(entries);if(user!==GicAccounts.current()?.id||selected!==folder.id)throw Error('กรุณาดาวน์โหลดจากแฟ้มที่เลือกอีกครั้ง');download(archive,'Job-'+folder.number+'.zip');}catch(e){report('ดาวน์โหลดไม่สำเร็จ: '+e.message);}finally{busy=false;const all=right.querySelector('.jf-primary'),chosen=right.querySelector('.jf-secondary');if(all)all.disabled=!folders.find(f=>f.id===selected)?.files.length;if(chosen)chosen.disabled=!checked.size;}}
 async function refresh(){const current=++turn;message.textContent='กำลังโหลดแฟ้มเอกสาร…';retry.hidden=true;const user=GicAccounts.current()?.id;try{const rows=await GicSigning.all();if(current!==turn||user!==GicAccounts.current()?.id)return;actor=user;folders=M.collect(rows);const previous=year.value;year.replaceChildren(new Option('ทุกปี',''),...[...new Set(folders.map(f=>f.year))].sort().reverse().map(y=>new Option('ปี '+y,y)));if([...year.options].some(o=>o.value===previous))year.value=previous;checked.clear();render();message.textContent='';}catch(e){if(current!==turn)return;folders=[];selected=null;render();message.textContent='โหลดเอกสารไม่สำเร็จ: '+e.message;retry.hidden=false;}}
-window.GicJobFiles={refresh};window.addEventListener('gic-sign-change',()=>{if(!root.hidden&&!busy)refresh();});window.addEventListener('gic-account-ready',()=>{folders=[];selected=null;checked.clear();releaseDownload();if(previewDialog.open)previewDialog.close();if(!root.hidden)refresh();});
+function resetAccess(){
+ turn++;
+ folders=[];selected=null;checked.clear();releaseDownload();
+ grid.replaceChildren();right.replaceChildren();
+ if(previewDialog.open)previewDialog.close();
+ if(!root.hidden)refresh();
+}
+window.GicJobFiles={refresh};
+window.addEventListener('gic-sign-change',()=>{if(!root.hidden&&!busy)refresh();});
+window.addEventListener('gic-account-ready',resetAccess);
+window.addEventListener('gic-permissions-change',resetAccess);
 })();

@@ -15,17 +15,45 @@ const stageIcons = [
  'edit_note', 'assignment_ind', 'event_available', 'manage_search',
  'gpp_maybe', 'insert_chart', 'workspace_premium', 'local_shipping'
 ];
-function stageIcon(index) {
+// Registration precedes every request. Keep the shared workflow IDs used by filters and links.
+const timeline=[
+ {label:'ขึ้นทะเบียนลูกค้า',icon:'person_add',stage:null},
+ ...stages.map((label,stage)=>({label,icon:stageIcons[stage],stage}))
+];
+function stageIcon(icon) {
  const ns = 'http://www.w3.org/2000/svg';
  const svg = document.createElementNS(ns, 'svg');
  svg.setAttribute('viewBox', '0 0 24 24');
  svg.setAttribute('aria-hidden', 'true');
  const use = document.createElementNS(ns, 'use');
- use.setAttribute('href', 'vendor/job-stage-symbols.svg#' + stageIcons[index]);
+ use.setAttribute('href', 'vendor/job-stage-symbols.svg?v=registration-1#' + icon);
  svg.append(use);
  return svg;
 }
-const $=id=>document.getElementById(id);stages.forEach((s,i)=>{$('jp-stage').add(new Option(s,String(i)));const key=el('span');key.append(stageIcon(i),document.createTextNode(s));$('jp-stages').append(key);});
+const $=id=>document.getElementById(id);
+stages.forEach((s,i)=>$('jp-stage').add(new Option(s,String(i))));
+for(const {label,icon} of timeline){
+ const key=el('span');
+ key.append(stageIcon(icon),document.createTextNode(label));
+ $('jp-stages').append(key);
+}
+function progressLine(row){
+ const line=el('div',undefined,'jp-progress');
+ line.setAttribute('aria-label','ขั้นตอน '+stages[row.stage]);
+ for(const {label,icon,stage} of timeline){
+  const dot=el('span');
+  dot.append(stageIcon(icon));
+  const registration=stage===null;
+  const done=registration?!!(row.record.clientId||row.job.clientId):stage<row.stage;
+  const current=stage===row.stage;
+  dot.className=done?'done':current?'current '+row.tone:'';
+  dot.title=label+' • '+(done?'ผ่านแล้ว':current?row.label:registration?'ไม่พบรหัสลูกค้า':'ยังไม่ถึงขั้นตอน');
+  dot.setAttribute('role','img');
+  dot.setAttribute('aria-label',dot.title);
+  line.append(dot);
+ }
+ return line;
+}
 const stamp=v=>v&&Number.isFinite(Date.parse(v))?new Intl.DateTimeFormat('th-TH',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Bangkok'}).format(new Date(v)):'—';
 function bindJobLink(button,row){
  const p=window.GicPermissions,candidates=[row.entry,'cert:audit-pack','status:in-progress','status:audit-report'];
@@ -80,7 +108,7 @@ function paintPagination(result){
  const first=Math.max(1,Math.min(result.page-2,result.pages-4));for(let page=first;page<=Math.min(result.pages,first+4);page++)add(page,page,false,page===result.page);
  add('ถัดไป',result.page+1,result.page===result.pages);
 }
-function paint(){const query=$('jp-search').value.trim().toLowerCase(),stage=$('jp-stage').value,owner=$('jp-owner').value,attention=$('jp-attention').checked;const filtered=rows.filter(r=>(!query||[r.number,r.company,r.record.id].join(' ').toLowerCase().includes(query))&&(stage===''||r.stage===Number(stage))&&(!owner||r.owner===owner)&&(!attention||['attention','rejected'].includes(r.tone)));$('jp-summary').replaceChildren();[['งานทั้งหมด',rows.length],['กำลังดำเนินการ',rows.filter(r=>r.tone==='waiting').length],['ต้องติดตาม',rows.filter(r=>['attention','rejected'].includes(r.tone)).length],['รอออกใบรับรอง',rows.filter(r=>r.stage===6).length]].forEach(([label,value],index)=>{$('jp-summary').append(summaryCard(label,value,index));});const contacts=window.GicAccounts?.auditContacts?.()||[];const result=paginate(filtered,currentPage);paintPagination(result);const body=$('jp-rows');body.replaceChildren();for(const row of result.items){const tr=el('tr');tr.dataset.tone=row.tone;const company=el('td'),number=el('button',row.number,'jp-number');number.type='button';bindJobLink(number,row);company.append(number,el('div',row.company),el('small','คำขอ '+row.record.id));const progress=el('td'),line=el('div',undefined,'jp-progress');line.setAttribute('aria-label','ขั้นตอน '+stages[row.stage]);stages.forEach((s,i)=>{const dot=el('span');dot.append(stageIcon(i));dot.className=i<row.stage?'done':i===row.stage?'current '+row.tone:'';dot.title=s+(i<row.stage?' • ผ่านแล้ว':i===row.stage?' • '+row.label:' • ยังไม่ถึงขั้นตอน');dot.setAttribute('role','img');dot.setAttribute('aria-label',dot.title);line.append(dot);});progress.append(line);const state=el('td');state.append(statusBadge(row));const action=el('td'),button=el('button','ดูรายละเอียด','jp-details-button');button.type='button';bindJobLink(button,row);action.append(button);const ownerCell=el('td');const ownerLabel=el('span',undefined,'jp-owner-label jp-owner-person');ownerLabel.append(ownerAvatar(row.owner,contacts),el('span',row.owner));ownerCell.append(ownerLabel);tr.append(company,progress,state,ownerCell,el('td',stamp(row.updatedAt)),action);body.append(tr);}if(!filtered.length){const tr=el('tr'),td=el('td',rows.length?'ไม่พบงานตรงกับตัวกรอง':'ยังไม่มี Audit Job ที่คุณมีสิทธิ์ดู');td.colSpan=6;tr.append(td);body.append(tr);} $('jp-message').textContent='แสดง '+result.start+'–'+result.end+' จาก '+filtered.length+' งาน'+(filtered.length!==rows.length?' (ทั้งหมด '+rows.length+' งาน)':'');}
+function paint(){const query=$('jp-search').value.trim().toLowerCase(),stage=$('jp-stage').value,owner=$('jp-owner').value,attention=$('jp-attention').checked;const filtered=rows.filter(r=>(!query||[r.number,r.company,r.record.id].join(' ').toLowerCase().includes(query))&&(stage===''||r.stage===Number(stage))&&(!owner||r.owner===owner)&&(!attention||['attention','rejected'].includes(r.tone)));$('jp-summary').replaceChildren();[['งานทั้งหมด',rows.length],['กำลังดำเนินการ',rows.filter(r=>r.tone==='waiting').length],['ต้องติดตาม',rows.filter(r=>['attention','rejected'].includes(r.tone)).length],['รอออกใบรับรอง',rows.filter(r=>r.stage===6).length]].forEach(([label,value],index)=>{$('jp-summary').append(summaryCard(label,value,index));});const contacts=window.GicAccounts?.auditContacts?.()||[];const result=paginate(filtered,currentPage);paintPagination(result);const body=$('jp-rows');body.replaceChildren();for(const row of result.items){const tr=el('tr');tr.dataset.tone=row.tone;const company=el('td'),number=el('button',row.number,'jp-number');number.type='button';bindJobLink(number,row);company.append(number,el('div',row.company),el('small','คำขอ '+row.record.id));const progress=el('td');progress.append(progressLine(row));const state=el('td');state.append(statusBadge(row));const action=el('td'),button=el('button','ดูรายละเอียด','jp-details-button');button.type='button';bindJobLink(button,row);action.append(button);const ownerCell=el('td');const ownerLabel=el('span',undefined,'jp-owner-label jp-owner-person');ownerLabel.append(ownerAvatar(row.owner,contacts),el('span',row.owner));ownerCell.append(ownerLabel);tr.append(company,progress,state,ownerCell,el('td',stamp(row.updatedAt)),action);body.append(tr);}if(!filtered.length){const tr=el('tr'),td=el('td',rows.length?'ไม่พบงานตรงกับตัวกรอง':'ยังไม่มี Audit Job ที่คุณมีสิทธิ์ดู');td.colSpan=6;tr.append(td);body.append(tr);} $('jp-message').textContent='แสดง '+result.start+'–'+result.end+' จาก '+filtered.length+' งาน'+(filtered.length!==rows.length?' (ทั้งหมด '+rows.length+' งาน)':'');}
 api.refresh=async()=>{if(root.hidden)return;const turn=++version;$('jp-message').textContent='กำลังโหลดงาน…';try{const all=await GicSigning.all();if(turn!==version||root.hidden)return;rows=collect(all,(r,j)=>!window.GicPermissions||GicPermissions.can('progress','view',r,j));const owner=$('jp-owner').value;$('jp-owner').replaceChildren(new Option('ทุกคน',''));[...new Set(rows.map(r=>r.owner))].sort((a,b)=>a.localeCompare(b,'th')).forEach(n=>$('jp-owner').add(new Option(n,n)));$('jp-owner').value=[...$('jp-owner').options].some(o=>o.value===owner)?owner:'';paint();}catch(error){rows=[];paint();$('jp-message').textContent='โหลดข้อมูลไม่สำเร็จ: '+error.message;}};
 ['jp-search','jp-stage','jp-owner','jp-attention'].forEach(id=>$(id).addEventListener(id==='jp-search'?'input':'change',()=>{currentPage=1;paint();}));window.addEventListener('storage',e=>{if(e.key==='gic-service.users.v1')api.refresh();});['gic-sign-change','gic-permissions-change','focus'].forEach(e=>window.addEventListener(e,api.refresh));
 })();

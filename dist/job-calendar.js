@@ -18,7 +18,15 @@ const root=document.getElementById('job-calendar-content');if(!root)return;
 const $=id=>document.getElementById(id),month=$('jc-month'),search=$('jc-search'),scroll=$('jc-scroll');let data=[],leaveRows=[],sequence=0;
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());month.value=today().slice(0,7);
 function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
-function star(){const n=el("span","*","jc-name-only-star");n.title="มีชื่อในทีม แต่ไม่ได้ออกไซต์งานจริง";n.setAttribute("aria-label",n.title);return n;}
+const nameOnlyText='มีชื่อในทีม แต่ไม่ได้ออกไซต์งานจริง';
+function star(){
+ const badge=el('span',undefined,'jc-name-only-star');
+ badge.title=nameOnlyText;
+ badge.setAttribute('role','img');
+ badge.setAttribute('aria-label',nameOnlyText);
+ badge.append(icon('asterisk'));
+ return badge;
+}
 function personLabel(name,contacts,nameOnly=false){
  const key=n=>canonical(n).normalize('NFC').replace(/\s+/g,' ').trim();
  const contact=contacts.find(p=>key(p.name)===key(name));
@@ -29,7 +37,7 @@ function personLabel(name,contacts,nameOnly=false){
  const avatar=el('span',undefined,'jc-avatar-wrap');avatar.append(image);if(nameOnly)avatar.append(star());wrap.append(avatar,el('span',name));return wrap;
 }
 // Job details stay in the calendar; text nodes keep saved job content inert.
-const iconPaths={calendar:'M8 2v4m8-4v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14H3V6a2 2 0 0 1 2-2',clock:'M12 8v5l3 2M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',file:'M14 3H5v18h14V8ZM14 3v5h5M8 12h8m-8 4h6',pin:'M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0',check:'m5 12 4 4L19 6',close:'m6 6 12 12M6 18 18 6'};
+const iconPaths={asterisk:'M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9',left:'M15 5l-7 7 7 7',right:'M9 5l7 7-7 7',calendar:'M8 2v4m8-4v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14H3V6a2 2 0 0 1 2-2',clock:'M12 8v5l3 2M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',file:'M14 3H5v18h14V8ZM14 3v5h5M8 12h8m-8 4h6',pin:'M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0',check:'m5 12 4 4L19 6',close:'m6 6 12 12M6 18 18 6'};
 function icon(name){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),path=document.createElementNS(svg.namespaceURI,'path');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.7');svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');path.setAttribute('d',iconPaths[name]||iconPaths.file);svg.append(path);return svg;}
 $('jc-today').prepend(icon('calendar'));
 const drawer=el('dialog',undefined,'jc-details');drawer.id='jc-details';drawer.setAttribute('aria-labelledby','jc-details-title');document.body.append(drawer);
@@ -60,11 +68,86 @@ function openDetails(j,opener){
  field('การเดินทาง',j.travel,'pin');
  field('ผู้ติดต่อ',j.contact);field('E-mail',j.contactEmail);field('โทรศัพท์',j.phone);content.append(details);
  const team=el('section',undefined,'jc-details-team');team.append(el('h3','ทีมตรวจประเมิน'));const contacts=window.GicAccounts?.auditContacts?.()||[];
- for(const [role,name] of Object.entries(j.team||{}).sort(([a],[b])=>Number(b==='Lead Auditor')-Number(a==='Lead Auditor'))){if(!name)continue;const member=el('div',undefined,'jc-details-member');member.append(personLabel(canonical(name),contacts,!!j.teamStars?.[role]),el('span',role,'jc-details-role'));team.append(member);}if(Object.values(j.teamStars||{}).some(Boolean))team.append(el("p","* มีชื่อในทีม แต่ไม่ได้ออกไซต์งานจริง","jc-star-note"));content.append(team);
+ for(const [role,name] of Object.entries(j.team||{}).sort(([a],[b])=>Number(b==='Lead Auditor')-Number(a==='Lead Auditor'))){if(!name)continue;const member=el('div',undefined,'jc-details-member');member.append(personLabel(canonical(name),contacts,!!j.teamStars?.[role]),el('span',role,'jc-details-role'));team.append(member);}
+ if(team.querySelector('.jc-name-only-star')){
+  const note=el('p',nameOnlyText,'jc-star-note');
+  note.prepend(icon('asterisk'));
+  team.append(note);
+ }
+ content.append(team);
  if(j.notes){const notes=el('section',undefined,'jc-details-notes');notes.append(el('h3','หมายเหตุ'),el('p',j.notes));content.append(notes);}
  const footer=el('footer',undefined,'jc-details-footer'),done=el('button','ปิดรายละเอียด');done.dataset.uiClose='';done.type='button';done.onclick=()=>drawer.close();footer.append(el('span','เวลาอ้างอิงประเทศไทย'),done);drawer.append(header,content,footer);drawer.showModal();close.focus();
 }
-function goDay(day){const cell=root.querySelector('[data-calendar-day="'+day+'"]');if(cell)scroll.scrollTo({left:Math.max(0,cell.offsetLeft-(root.querySelector('.jc-person')?.offsetWidth||240)),behavior:'smooth'});}
+// The table remains the scroll source for touch, trackpads and the bottom scrollbar.
+const table=$('jc-table'),pan=el('div',undefined,'jc-pan'),slider=el('input');
+function panButton(direction,label){
+ const button=el('button');
+ button.type='button';
+ button.title=label;
+ button.setAttribute('aria-label',label);
+ button.setAttribute('aria-controls',scroll.id);
+ button.append(icon(direction));
+ button.onclick=()=>stepDay(direction==='left'?-1:1);
+ return button;
+}
+const back=panButton('left','เลื่อนตารางไปวันก่อนหน้า'),forward=panButton('right','เลื่อนตารางไปวันถัดไป');
+slider.type='range';
+slider.min='0';
+slider.step='1';
+slider.setAttribute('aria-label','เลื่อนตารางตามวันที่');
+slider.setAttribute('aria-controls',scroll.id);
+pan.hidden=true;
+pan.append(back,slider,forward);
+scroll.before(pan);
+let dayWidth=0,visibleWidth=0,lastOffset=0;
+function syncPan(){
+ if(pan.hidden)return;
+ const x=Math.min(lastOffset,Math.max(0,scroll.scrollLeft));
+ slider.value=String(Math.round(x));
+ back.disabled=x<0.5;
+ forward.disabled=x>=lastOffset-0.5;
+ const first=Math.floor(x/dayWidth)+1,last=Math.ceil((x+visibleWidth)/dayWidth);
+ slider.setAttribute('aria-valuetext',first===last?'วันที่ '+first:'วันที่ '+first+' ถึง '+last);
+}
+function measurePan(){
+ // Use the space left after the vertical scrollbar, including on narrow screens.
+ scroll.style.setProperty('--jc-viewport',scroll.clientWidth+'px');
+ const head=table.querySelector('[data-calendar-day]');
+ dayWidth=head?.offsetWidth||0;
+ visibleWidth=scroll.clientWidth-(table.querySelector('.jc-person')?.offsetWidth||0);
+ lastOffset=scroll.scrollWidth-scroll.clientWidth;
+ pan.hidden=!dayWidth||visibleWidth<=0||lastOffset<=0;
+ if(pan.hidden)return;
+ slider.max=String(lastOffset);
+ slider.style.setProperty('--jc-thumb',Math.max(36,Math.round(slider.clientWidth*visibleWidth/(visibleWidth+lastOffset)))+'px');
+ syncPan();
+}
+function stepDay(delta){
+ if(!dayWidth)return;
+ const index=delta>0?Math.floor(scroll.scrollLeft/dayWidth):Math.ceil(scroll.scrollLeft/dayWidth);
+ panTo((index+delta)*dayWidth);
+}
+slider.oninput=()=>{scroll.scrollLeft=slider.valueAsNumber;syncPan();};
+slider.onkeydown=e=>{
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+  e.preventDefault();
+  stepDay(e.key==='ArrowLeft'?-1:1);
+ }
+};
+scroll.addEventListener('scroll',syncPan,{passive:true});
+if(window.ResizeObserver){
+ const resize=new ResizeObserver(measurePan);
+ resize.observe(scroll);
+ resize.observe(table);
+}else window.addEventListener('resize',measurePan);
+function goDay(day){
+ const cell=table.querySelector('[data-calendar-day="'+day+'"]');
+ if(!cell)return;
+ panTo(cell.offsetLeft-table.querySelector('.jc-person').offsetWidth);
+}
+function panTo(left){
+ scroll.scrollTo({left:Math.max(0,left),behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+}
 function render(){if(!/^\d{4}-\d{2}$/.test(month.value))return;const contacts=window.GicAccounts?.auditContacts?.()||[],roster=[...(window.GicAuditPeople?.names||[]),...contacts.map(p=>p.name)];const view=model(data,month.value,roster,search.value),[y,m]=month.value.split('-').map(Number);$('jc-month-title').textContent=new Intl.DateTimeFormat('th-TH',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(Date.UTC(y,m-1,1)));$('jc-count').textContent=view.count+' งานที่ยืนยันแล้ว';$('jc-message').textContent=view.invalid?'มี '+view.invalid+' งานที่วันที่ตรวจไม่ครบหรือไม่ถูกต้อง กรุณาตรวจสอบ Audit Job':view.count?'':'ยังไม่มี Audit Job ที่ยืนยันแล้วตรงกับเดือนหรือการค้นหานี้';
  const monthEnd=month.value+'-'+view.days;
  const leaveByPerson=new Map();
@@ -78,14 +161,14 @@ function render(){if(!/^\d{4}-\d{2}$/.test(month.value))return;const contacts=wi
   if(!view.people.some(person=>person.name===name))view.people.push({name,jobs:[]});
  }
  if(leaveByPerson.size&&!view.count&&!view.invalid)$('jc-message').textContent='';
- const table=$('jc-table'),thead=el('thead'),hr=el('tr'),head=el('th','ผู้ตรวจประเมิน','jc-person');head.scope='col';hr.append(head);const ruler=$('jc-ruler');ruler.replaceChildren();
+ const thead=el('thead'),hr=el('tr'),head=el('th','ผู้ตรวจประเมิน','jc-person');head.scope='col';hr.append(head);const ruler=$('jc-ruler');ruler.replaceChildren();
  for(let day=1;day<=view.days;day++){const date=new Date(Date.UTC(y,m-1,day)),iso=month.value+'-'+String(day).padStart(2,'0'),weekend=[0,6].includes(date.getUTCDay());const th=el('th',undefined,(weekend?'jc-weekend ':'')+(iso===today()?'jc-today':''));th.scope='col';th.dataset.calendarDay=String(day);th.append(el('strong',String(day)),el('span',new Intl.DateTimeFormat('th-TH',{weekday:'long',timeZone:'UTC'}).format(date)));hr.append(th);const button=el('button',String(day),iso===today()?'jc-date-today':'');button.type='button';button.setAttribute('aria-label','ดูวันที่ '+day);button.onclick=()=>goDay(day);ruler.append(button);}
  thead.append(hr);const body=el('tbody');for(const person of view.people){const tr=el('tr'),label=el('th',undefined,'jc-person');label.scope='row';label.append(personLabel(person.name,contacts));tr.append(label);for(let day=1;day<=view.days;day++){const date=new Date(Date.UTC(y,m-1,day)),td=el('td',undefined,[0,6].includes(date.getUTCDay())?'jc-weekend':'');const iso=month.value+'-'+String(day).padStart(2,'0');
  for(const entry of leaveByPerson.get(person.name)||[]){
   if(iso>=entry.start&&iso<=entry.end)td.append(el('span',GicLeave.types[entry.type],'leave-badge '+entry.type));
  }
- for(const j of person.jobs.filter(j=>day>=j.firstDay&&day<=j.lastDay)){const color=j.roles.includes('LA')?'lead':j.roles.includes('PA')?'trainee':'auditor';const card=el('button',undefined,'jc-job jc-'+color);card.type='button';card.setAttribute('aria-haspopup','dialog');card.setAttribute('aria-controls','jc-details');card.setAttribute('aria-label','ดูรายละเอียดงาน '+j.number+' '+j.company);card.onclick=()=>openDetails(j,card);card.append(el('strong',j.number),el('span',(j.standards||[]).join(' / '),'jc-standard'));const badges=el('div',undefined,'jc-badges');badges.append(el('span',(j.auditTypes||[]).map(t=>t==='surveillance'?'Sur.'+(j.surveillanceVisit||''):t==='other'?(j.otherAuditType||'Other'):(types[t]||t)).join(' / ')||'—'),el('b',j.roles.join(' / ')));card.append(badges);if(j.mode==='timed'&&j.startTime)card.append(el('small',j.startTime+(j.endTime?'–'+j.endTime:'')));card.title=[j.company,j.number,(j.standards||[]).join(' / '),j.startDate+' – '+j.endDate,j.roles.join(' / ')].join('\n');td.append(card);}tr.append(td);}body.append(tr);}if(!view.people.length){const tr=el('tr'),td=el('td','ไม่พบผู้ตรวจประเมิน');td.colSpan=view.days+1;tr.append(td);body.append(tr);}table.replaceChildren(thead,body);}
-async function refresh(){const turn=++sequence;try{const [rows,absences]=await Promise.all([GicSigning.all(),window.GicLeave?.internal()?GicLeave.list('team'):[]]);if(turn!==sequence)return;data=rows;leaveRows=absences;render();}catch(e){if(turn===sequence){data=[];leaveRows=[];$('jc-table').replaceChildren();$('jc-count').textContent='';$('jc-message').textContent='โหลดปฏิทินไม่สำเร็จ: '+e.message;}}}
+ for(const j of person.jobs.filter(j=>day>=j.firstDay&&day<=j.lastDay)){const color=j.roles.includes('LA')?'lead':j.roles.includes('PA')?'trainee':'auditor';const card=el('button',undefined,'jc-job jc-'+color);card.type='button';card.setAttribute('aria-haspopup','dialog');card.setAttribute('aria-controls','jc-details');card.setAttribute('aria-label','ดูรายละเอียดงาน '+j.number+' '+j.company);card.onclick=()=>openDetails(j,card);card.append(el('strong',j.number),el('span',(j.standards||[]).join(' / '),'jc-standard'));const badges=el('div',undefined,'jc-badges');badges.append(el('span',(j.auditTypes||[]).map(t=>t==='surveillance'?'Sur.'+(j.surveillanceVisit||''):t==='other'?(j.otherAuditType||'Other'):(types[t]||t)).join(' / ')||'—'),el('b',j.roles.join(' / ')));card.append(badges);if(j.mode==='timed'&&j.startTime)card.append(el('small',j.startTime+(j.endTime?'–'+j.endTime:'')));card.title=[j.company,j.number,(j.standards||[]).join(' / '),j.startDate+' – '+j.endDate,j.roles.join(' / ')].join('\n');td.append(card);}tr.append(td);}body.append(tr);}if(!view.people.length){const tr=el('tr'),td=el('td','ไม่พบผู้ตรวจประเมิน');td.colSpan=view.days+1;tr.append(td);body.append(tr);}table.replaceChildren(thead,body);measurePan();}
+async function refresh(){const turn=++sequence;try{const [rows,absences]=await Promise.all([GicSigning.all(),window.GicLeave?.internal()?GicLeave.list('team'):[]]);if(turn!==sequence)return;data=rows;leaveRows=absences;render();}catch(e){if(turn===sequence){data=[];leaveRows=[];table.replaceChildren();pan.hidden=true;$('jc-count').textContent='';$('jc-message').textContent='โหลดปฏิทินไม่สำเร็จ: '+e.message;}}}
 function shift(delta){const [y,m]=month.value.split('-').map(Number),d=new Date(Date.UTC(y,m-1+delta,1));month.value=d.toISOString().slice(0,7);render();scroll.scrollLeft=0;}
 $('jc-prev').onclick=()=>shift(-1);$('jc-next').onclick=()=>shift(1);$('jc-today').onclick=()=>{month.value=today().slice(0,7);render();goDay(Number(today().slice(-2)));};month.onchange=()=>{if(!month.value)month.value=today().slice(0,7);render();scroll.scrollLeft=0;};search.oninput=render;
 const picker=$('jc-month-picker'),trigger=$('jc-month-trigger'),grid=$('jc-month-grid');let pickerMonth=month.value,selectedDate=today();

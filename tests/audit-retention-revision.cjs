@@ -20,3 +20,19 @@ for(const [now,expected] of [[time,2],[time+W.retentionMs-1,2],[time+W.retention
  assert.equal(W.pendingScheduleCount(queues.schedule),1);
  assert.deepEqual(queues.inProgress,[completed]);
 }
+
+ctx.URL=URL;
+ctx.document={getElementById:()=>null};
+ctx.window.addEventListener=()=>{};
+vm.runInContext(fs.readFileSync('dist/audit-checklist.js','utf8'),ctx);
+const jobLink='https://drive.google.com/drive/folders/qa?usp=sharing';
+const multiRequest={id:'270055',standards:['A','B'],workflowStatus:'submitted',auditJobs:{}};
+const linkedJobs=M.prepareSave([multiRequest],multiRequest,M.plan(multiRequest),[{...value,jobDriveUrl:jobLink},{...value,jobDriveUrl:''}],[0,1],false,at,[]);
+assert.equal(linkedJobs.auditJobs[1].jobDriveUrl,jobLink);
+assert.equal(linkedJobs.auditJobs[2].jobDriveUrl,'');
+const confirmedLink=M.updateConfirmed([r],r,{key:'1',standard:'ISO',saved:before},{...value,jobDriveUrl:jobLink},at,[]);
+assert.equal(confirmedLink.auditJobs[1].jobDriveUrl,jobLink);
+for(const url of ['javascript:alert(1)','https://drive.google.com.example.org/','http://drive.google.com/drive/']){
+ assert.match(M.validate({...value,jobDriveUrl:url},false),/drive.google.com/);
+}
+console.log('PASS: optional Google Drive link per job, confirmed edits and URL validation');

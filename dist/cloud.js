@@ -5,7 +5,7 @@
  const KEY={'gic-service.clients.v1':'clients','gic-service.permissions.v1':'permissions','gic-service.audit-people.v1':'people','gic-service.sign-profiles.v1':'profiles','gic-service.audit-plan-notification-reads.v1':'reads'};
  let pageGeneration;
  async function api(action,body) {
-  if(action==='commit'||action==='reset-jobs'||(action==='import'&&body.kind==='request')){
+  if(action==='referrals'||action==='commit'||action==='reset-jobs'||(action==='import'&&body.kind==='request')){
    body={...body,generation:pageGeneration};
   }
   let response;try{response=await fetch('/api/gic?action='+encodeURIComponent(action),{method:body===undefined?'GET':'POST',credentials:'same-origin',cache:'no-store',headers:body===undefined?{}:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});}catch{throw Error('ติดต่อเซิร์ฟเวอร์ไม่ได้ ข้อมูลยังไม่ได้บันทึก กรุณาตรวจอินเทอร์เน็ตแล้วลองใหม่');}
@@ -49,7 +49,7 @@
      for(const {q,id,all} of requests){q.result=structuredClone(all?snapshot:snapshot.find(r=>String(r.id)===String(id)));q.onsuccess?.({target:q});if(aborted)return;}
      if(operations.length){
       const ops=[];for(const op of operations){const old=snapshot.find(r=>String(r.id)===String(op.id));ops.push({type:op.type,id:op.id,expected:old?old._cloudRevision:null,...(op.type==='put'?{data:await encode(op.value)}:{})});}
-      const result=await api('commit',{mutationId:crypto.randomUUID(),operations:ops});
+      const result=await api('commit',{mutationId:crypto.randomUUID(),operations:ops,referrals:tx.referrals});
       operations.forEach((op,i)=>{if(op.value&&result.saved[i]&&!result.saved[i].deleted){for(const k of Object.keys(op.value))delete op.value[k];Object.assign(op.value,result.saved[i]);}});
      }
      tx.oncomplete?.();

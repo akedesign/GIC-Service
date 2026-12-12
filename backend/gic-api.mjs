@@ -1,3 +1,4 @@
+import {referrals} from './referrals.mjs';
 import {requestPeriod,requestNumber} from '../dist/request-series.mjs';
 import {drainCleanup} from './reset-files.mjs';
 import {resetJobs} from './reset-jobs.mjs';
@@ -328,6 +329,11 @@ export async function handleGicApi(request, env) {
 
     if (action === 'checkin') return jsonResponse(await checkin(db, who, input));
     const {settings, ctx, P} = await state(db, who);
+    if (action === 'referrals') {
+      checkJobGeneration(input.generation,jobGeneration(settings));
+      if (!['Manager','Admin'].includes(who.role)) fail('ไม่มีสิทธิ์',403);
+      return jsonResponse(await referrals(db,who,P,input.generation,await rows(db),input.ops));
+    }
     if (action === 'annual-kpi') return jsonResponse(await annualKpi(db, who, input, P));
     if (action === 'team-presence') {
       return jsonResponse(await teamPresence(db, who, input, P));
@@ -452,6 +458,7 @@ export async function handleGicApi(request, env) {
         fail('คำขอบันทึกไม่ถูกต้อง');
       }
       checkJobGeneration(input.generation, jobGeneration(settings));
+      if (input.referrals && (input.operations.length!==1||input.operations[0]?.type!=='put'||!input.operations[0].expected||!input.referrals.length)) fail('คำขอไม่ถูกต้อง');
       const receipt = await db.first(
         'SELECT result FROM receipts WHERE user_id = ? AND mutation_id = ?',
         [who.id, input.mutationId]
@@ -615,9 +622,10 @@ export async function handleGicApi(request, env) {
           );
         } else {
           await archiveDeparting(db, before, next, permissionSettings);
+          const extra=input.referrals?await referrals(db,who,P,input.generation,[next],input.referrals,true):null;
           const updated = await recordWithWork(db,
-            "UPDATE records SET payload = ?, revision = ?, updated_at = ? WHERE kind = 'request' AND id = ? AND revision = ?",
-            [JSON.stringify(next), revision, now, String(next.id), before._cloudRevision], before, next, who, now
+            "UPDATE records SET payload = ?, revision = ?, updated_at = ? WHERE kind = 'request' AND id = ? AND revision = ?"+(extra?.where||""),
+            [JSON.stringify(next), revision, now, String(next.id), before._cloudRevision,...(extra?.args||[])], before, next, who, now,extra?.statement
           );
           if (updated !== 1) fail('ข้อมูลถูกแก้จากเครื่องอื่น กรุณาเปิดรายการใหม่ก่อนบันทึก', 409);
         }

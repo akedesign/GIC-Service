@@ -1,0 +1,58 @@
+const assert=require('node:assert/strict');
+require('../dist/referral-model.js');
+const M=GicReferralModel,manager={id:'1',role:'Manager'},admin={id:'2',role:'Admin'};
+const r={id:'27',createdAt:'1',company:'A & B',auditJobs:{a:{status:'confirmed',number:'2027-01'},b:{status:'confirmed',number:'2027-02'},c:{createdAt:'2',status:'draft'}}};
+const jobs=M.jobs([r],()=>true),key=jobs[0].key,now='2026-12-11T18:30:00Z';
+const run=(s,op,u=manager)=>M.apply(s,u,jobs,[op],now);
+const add={action:'add',name:'=กิตติ & A'};
+let s=run(M.empty(),add,admin);
+for(const role of ['Staff','Auditor','Freelance','',undefined]){
+ const u={id:'3',role};
+ assert.throws(()=>M.view(s,u,jobs));assert.throws(()=>run(s,add,u));
+}
+assert.throws(()=>run(s,add));
+const op={action:'set',key,person:s.people[0].id,total:'300.25',version:0};
+s=run(s,op,admin);
+assert.throws(()=>run(s,op));
+assert.throws(()=>run(s,{...op,version:1},admin));
+const pct={...op,key:jobs[1].key,type:'percent',base:'20000.10',rate:'5'};
+s=run(s,pct);
+assert.throws(()=>run(s,{...pct,version:1,rate:101}));
+s=run(s,{...op,key:jobs[2].key});
+const pay={action:'pay',key,version:1,date:'2026-12-12'};
+assert.throws(()=>run(s,pay,admin));
+assert.throws(()=>run(s,{...pay,date:'2026-12-13'}));
+assert.throws(()=>run(s,{...pay,key:jobs[2].key}));
+s=run(s,pay);
+assert.throws(()=>run(s,pay));assert.throws(()=>run(s,{...op,version:2}));
+const d=M.view(s,manager,jobs),report=M.report(d,{year:'2026',month:'12'});
+assert.equal(report.rows.length,2);assert.equal(report.sum,130026);assert.equal(report.paid,30025);assert.equal(report.due,100001);
+assert.equal(M.report(d,{month:'11'}).rows.length,0);
+assert.equal(M.report(d,{status:'due'}).rows.length,1);
+assert.equal(M.report(d,{person:'other'}).rows.length,0);
+assert.equal(s.items[key].history.length,2);
+assert.equal(JSON.stringify(r).includes('REF-'),false);
+assert.equal(M.report(M.view(s,manager,M.jobs([{...r,requestCancellation:true}],()=>true))).rows.length,0);
+assert.equal(M.report(M.view(s,manager,M.jobs([{...r,createdAt:'2'}],()=>true))).rows.length,0);
+global.window=global;require('../dist/job-files-model.js');require('../dist/referral-excel.js');
+referralWorkbook(d,report).then(async file=>{
+ if(process.argv[2])require('node:fs').writeFileSync(process.argv[2],Buffer.from(await file.arrayBuffer()));
+ console.log('referrals OK');
+});
+// Use the actual Audit Job planner and confirm path, including multiple standards.
+const vm=require('node:vm');
+const ctx={window:{GicAuditConflicts:{find:()=>[]},GicAuditEmail:{buildBatch:jobs=>JSON.stringify(jobs)}},Date,GicCloud:{numberFloor:()=>1}};
+vm.runInNewContext(require('node:fs').readFileSync('dist/audit.js','utf8').split('\n(()=>{\nconst $=')[0],ctx);
+const A=ctx.window.GicAuditModel;
+const req={id:'270001',company:'test',standards:['ISO','HACCP'],workflowStatus:'submitted',auditJobs:{}};
+const values=req.standards.map(()=>({team:{'Lead Auditor':'A'},auditTypes:[],startDate:'2026-12-01',endDate:'2026-12-02'}));
+const draft=A.prepareSave([req],req,A.plan(req),values,[1],false,now,[]);
+const draftJob=M.jobs([draft],()=>true)[0];
+const linked=M.apply(run(M.empty(),add),admin,[draftJob],[{...op,key:draftJob.key,note:'PRIVATE'}],now);
+assert.equal(M.report(M.view(linked,admin,[draftJob])).rows.length,0);
+const confirmed=A.prepareSave([draft],draft,A.plan(draft),values,[0,1],true,'2026-12-13T00:00:00Z',[]);
+const current=M.report(M.view(linked,admin,M.jobs([confirmed],()=>true)));
+assert.equal(current.rows.length,1);
+assert.equal(current.rows[0].standard,'HACCP');
+assert.equal(current.rows[0].number,'2027-0002');
+assert(!JSON.stringify(confirmed).includes('PRIVATE'));
