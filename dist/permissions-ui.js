@@ -41,7 +41,20 @@ $('permission-self-review').onchange=e=>{draft.noSelfApproval=e.target.checked;m
 dialog.querySelector('[data-permission-save]').onclick=async()=>{if(busy)return;busy=true;const b=dialog.querySelector('[data-permission-save]');b.disabled=true;try{draft=await P.save(draft.roles,draft.revision,draft.noSelfApproval);dirty=false;$('permission-message').textContent='บันทึกสิทธิ์เรียบร้อยแล้ว';$('permission-updated').textContent='แก้ไขโดย '+draft.by;sync();}catch(e){$('permission-message').textContent=e.message;}finally{busy=false;b.disabled=false;}};
 function sync(){
  const u=GicAccounts.current();card.hidden=u?.role!=='Manager';if(dialog.open&&u?.role!=='Manager'){dirty=false;dialog.close();}
- for(const node of document.querySelectorAll('[data-page]')){const denied=!P.canPage(node.dataset.page);node.classList.toggle('permission-hidden',denied);}
+ const packShortcut=$('dashboard-pack-shortcut');
+ for(const node of document.querySelectorAll('[data-page]')){
+  const denied=!P.canPage(node.dataset.page);
+  if(node===packShortcut){
+   const visible=['Auditor','Freelance'].includes(u?.role);
+   node.hidden=!visible;
+   node.disabled=!visible||denied;
+   const welcome=node.closest('.welcome');
+   welcome.classList.toggle('welcome-pack',visible);
+   const greeting=welcome.querySelector('.greeting');
+   greeting.dataset.original??=greeting.textContent;
+   greeting.textContent=visible?'ยินดีต้อนรับ, '+u.username:greeting.dataset.original;
+  }else node.classList.toggle('permission-hidden',denied);
+ }
  // Mobile places the submenu outside the group, so guard both elements.
  const hideFinance=!P.can('finance')&&!P.canPage('referrals');
  document.querySelector('.finance-nav-group').classList.toggle('permission-hidden',hideFinance);

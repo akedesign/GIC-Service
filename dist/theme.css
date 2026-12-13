@@ -83,3 +83,37 @@ background:#534321!important;color:#ffe09a!important;border:1px solid #917139!im
 html[data-theme="dark"] :is(#client-count,#submitted-request-count,#confirmed-audit-count,#audit-pack-count,#jc-count,#today-overview #today-count,#user-list-count) *{color:#ffe09a!important}
 html[data-theme="dark"] :is(#upload-count,#request-search-count){color:#ffe09a!important}
 }
+
+/* Personal settings share a row when both controls fit. */
+.personal-preferences {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,26rem),1fr));
+  gap:16px;
+  margin-bottom:24px;
+}
+.personal-preferences > .theme-settings {min-width:0;margin:0;gap:12px 16px}
+.personal-preferences .theme-control {flex-wrap:wrap;gap:10px}
+#sound-message:empty {display:none}
+#notification-sound {
+  display:inline-flex;align-items:center;justify-content:center;gap:12px;
+  min-height:46px;border:0;padding:0;background:transparent!important;
+  color:inherit;font:inherit;font-size:14px;white-space:nowrap;cursor:pointer;border-radius:24px;
+}
+#notification-sound:focus-visible {outline:3px solid #b68b30;outline-offset:4px}
+#notification-sound .sound-track {
+  display:flex;align-items:center;width:62px;height:34px;padding:3px;box-sizing:border-box;
+  background:#748391;border-radius:30px;box-shadow:inset 0 1px 3px #10243933;
+}
+#notification-sound .sound-thumb {
+  display:grid;place-items:center;width:28px;height:28px;border-radius:50%;
+  background:#fff;box-shadow:0 1px 4px #10243938;
+}
+#notification-sound .sound-thumb svg {width:17px;height:17px;color:#506172!important}
+#notification-sound[aria-checked=true] .sound-track {background:linear-gradient(115deg,#dbae4a,#bb8d2b)}
+#notification-sound[aria-checked=true] .sound-thumb {transform:translateX(28px)}
+#notification-sound[aria-checked=true] .sound-thumb svg {color:#855e0e!important}
+#notification-sound[aria-checked=true] .sound-muted,
+#notification-sound[aria-checked=false] .sound-waves {display:none}
+@media (prefers-reduced-motion:no-preference) {
+  #notification-sound .sound-thumb {transition:transform .18s ease}
+}
