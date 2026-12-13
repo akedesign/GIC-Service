@@ -170,6 +170,83 @@ function showTeamDuplicates(e){
  box.textContent=M.duplicateMessage(team);box.hidden=!duplicates.length;
  const roles=new Set(duplicates.flatMap(d=>d.roles));selects.forEach(s=>{if(roles.has(s.dataset.auditRole))s.setAttribute('aria-invalid','true');else s.removeAttribute('aria-invalid');});
 }
+// The handle moves in equal steps. Only the displayed Man Day value belongs in the job.
+const manDays = ['0', '0.25', '0.5', '1', '1.5', '2', '2.5', '3'];
+function setupManDay(entry) {
+ const fieldValue = field(entry, 'audit-manday');
+ const slider = field(entry, 'audit-manday-slider');
+ const track = slider.parentElement;
+ const reel = track.querySelector('.md-reel');
+ const last = manDays.length - 1;
+ slider.max = last;
+ const saved = entry.saved ? String(entry.saved.manday ?? '').trim() : manDays[0];
+ fieldValue.value = saved;
+ const initial = saved === '' ? -1 : manDays.findIndex(day => Number(day) === Number(saved));
+ slider.value = Math.max(initial, 0);
+ // Keep older free-text and empty fields intact until the user makes a selection.
+ const labels = initial < 0 ? [...manDays, saved || '—'] : manDays;
+ for (const label of labels) {
+  const row = document.createElement('div');
+  row.textContent = label;
+  reel.append(row);
+ }
+ function render(index, position) {
+  track.style.setProperty('--md-progress', position / last);
+  reel.style.transform = 'translateY(' + (-100 * index) + '%)';
+  slider.setAttribute('aria-valuetext', labels[index] + ' Man Day');
+ }
+ render(initial < 0 ? last + 1 : initial, slider.valueAsNumber);
+ if (initial < 0 && saved) track.title = saved;
+ function select(index, position) {
+  fieldValue.value = manDays[index];
+  slider.value = index;
+  track.removeAttribute('title');
+  render(index, position);
+ }
+ slider.addEventListener('input', () => select(slider.valueAsNumber, slider.valueAsNumber));
+ // A legacy value starts at the left edge, where Home would not emit a native input event.
+ if (initial < 0) slider.addEventListener('keydown', event => {
+  if (event.key === 'Home' && slider.valueAsNumber === 0 && fieldValue.value !== manDays[0]) {
+   slider.dispatchEvent(new Event('input', {bubbles:true}));
+  }
+ });
+
+ // Measure the travel between grip centres in viewport pixels, including workspace zoom.
+ let drag = null;
+ function move(event) {
+  if (event.pointerId !== drag?.id || slider.disabled) return;
+  // Let vertical touch scrolling pass through without selecting a different workload.
+  if (drag.pending && event.type !== 'pointerup' && Math.abs(event.clientX - drag.downX) < 7) return;
+  drag.pending = false;
+  const position = Math.max(0, Math.min(last, (event.clientX - drag.start) * last / drag.width));
+  const index = Math.round(position);
+  const changed = fieldValue.value !== manDays[index];
+  select(index, position);
+  if (changed) fieldValue.dispatchEvent(new Event('input', {bubbles:true}));
+ }
+ track.addEventListener('pointerdown', event => {
+  if (slider.disabled || event.button !== 0 || !event.isPrimary || drag) return;
+  const bounds = slider.getBoundingClientRect();
+  if (!bounds.width) return;
+  event.preventDefault();
+  slider.focus({preventScroll:true});
+  const offset = event.clientX - (bounds.left + bounds.width * slider.valueAsNumber / last);
+  const nearGrip = Math.abs(offset) < Math.min(bounds.height / 2, bounds.width / (2 * last));
+  drag = {id:event.pointerId, width:bounds.width, start:bounds.left + (nearGrip ? offset : 0),
+          pending:event.pointerType === 'touch', downX:event.clientX};
+  track.setPointerCapture(event.pointerId);
+  track.classList.add('md-dragging');
+  move(event);
+ });
+ track.addEventListener('pointermove', move);
+ track.addEventListener('pointerup', move);
+ track.addEventListener('lostpointercapture', event => {
+  if (event.pointerId !== drag?.id) return;
+  drag = null;
+  track.classList.remove('md-dragging');
+  track.style.setProperty('--md-progress', slider.valueAsNumber / last);
+ });
+}
 function makeForm(e,i,total,client){
  const form=template.content.firstElementChild.cloneNode(true);e.form=form;form.id='audit-job-'+i;
  form.querySelectorAll('[id]').forEach(n=>{n.dataset.field=n.id;n.id=n.id+'--job-'+i;});
@@ -201,7 +278,8 @@ function makeForm(e,i,total,client){
   previous.disabled=true;
   travel.add(previous);
  }
- for(const key of ['scope','isic','subcategory','accredit','manday','travel','notes'])fill(key,job[key]);
+ for(const key of ['scope','isic','subcategory','accredit','travel','notes'])fill(key,job[key]);
+ setupManDay(e);
  for(const [key,prop] of [['start','startDate'],['end','endDate'],['start-time','startTime'],['end-time','endTime'],['visit','surveillanceVisit'],['other','otherAuditType']])fill(key,job[prop]);
  for(const [name,prop] of [['audit-kind','auditTypes'],['audit-method','auditMethods']])group(e,name).forEach(n=>n.checked=(job[prop]||[]).includes(n.value));
  group(e,'audit-mode').forEach(n=>n.checked=n.value===(job.mode||'all-day'));

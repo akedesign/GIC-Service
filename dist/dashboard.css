@@ -887,6 +887,22 @@ html[data-theme="dark"] #delete-client{background:#492e33;color:#ffb8b2;border-c
 
 .meeting-impartiality-dialog .ci-toolbar > div { flex-wrap: wrap; }
 .meeting-impartiality-dialog [data-ci-pdf].gic-save-action::before { margin-inline-end: 0; }
+@layer gic-action {
+  .meeting-impartiality-dialog [data-gic-action="save-pdf"] {
+    gap: 10px !important;
+    background-color: #f4cc6c !important;
+    border-color: #c28e26 !important;
+    color: #192f40 !important;
+    font-weight: 600 !important;
+  }
+  .meeting-impartiality-dialog [data-gic-action="save-pdf"]:enabled:hover {
+    background-color: #ffdc84 !important;
+  }
+  .meeting-impartiality-dialog [data-gic-action="save-pdf"]:disabled {
+    opacity: .65;
+    cursor: wait;
+  }
+}
 
 /* Weekly audit agenda. Breakpoints follow the card, not the screen. */
 #today-overview {
@@ -1236,3 +1252,47 @@ html[data-theme=dark] .audit-drive-open:not([href]){color:#b4c3cf!important;back
   #dashboard-pack-shortcut :is(.pack-shortcut-open,.pack-shortcut-locked) {margin-top:14px;font-size:.875rem}
   #dashboard-pack-shortcut .pack-shortcut-open {padding:9px 14px}
 }
+
+/* Audit Job — Man Day */
+.client-fields.audit-extra-fields {container:audit-fields / inline-size}
+@media (min-width:901px) {
+  @container audit-fields (max-width:930px) {
+    .audit-extra-fields > div:not(:first-child) {grid-column:span 2}
+  }
+}
+.md-slider {
+  --md-min:max(9.35em,40%);
+  --md-grip:1.25em;
+  position:relative;display:flex;align-items:stretch;isolation:isolate;
+  height:52px;border:1px solid #dce2e6;border-radius:99px;padding:3px;
+  background:#fff;font-size:1rem;font-weight:500;line-height:1.3;
+  font-variant-numeric:tabular-nums;touch-action:pan-y;user-select:none;cursor:grab;
+}
+.md-slider:has(:focus-visible) {outline:2px solid #b88a2d;outline-offset:2px}
+.md-slider:has(:disabled) {cursor:default;opacity:.6}
+.md-slider.md-dragging {cursor:grabbing}
+.client-fields .md-slider input[type=range] {
+  position:absolute;inset:0 calc(3px + var(--md-grip)) 0 auto;
+  width:calc(100% - 6px - var(--md-min));height:100%;padding:0;margin:0;border:none;
+  font-size:inherit;opacity:0;pointer-events:none;
+}
+.md-fill {
+  position:relative;display:flex;align-items:center;gap:.3em;overflow:hidden;
+  width:calc(var(--md-min) + (100% - var(--md-min)) * var(--md-progress));
+  padding:0 calc(var(--md-grip) + .7em) 0 .85em;
+  color:white;background:#050505;border-radius:inherit;white-space:nowrap;
+}
+.md-fill::after {
+  content:"";position:absolute;right:var(--md-grip);width:3px;height:36%;
+  border-radius:3px;background:white;transform:translateX(50%);
+}
+.md-number,.md-reel,.md-reel > div {height:1.3em}
+.md-number {overflow:hidden;text-align:right;mask-image:linear-gradient(transparent,#000 15% 85%,transparent)}
+.md-reel > div {overflow:hidden;text-overflow:ellipsis}
+.md-unit {flex:none}
+@media (prefers-reduced-motion:no-preference) {
+  .md-slider:not(.md-dragging) .md-fill {transition:width .18s ease-out}
+  .md-reel {transition:transform .24s cubic-bezier(.22,.8,.28,1)}
+}
+html[data-theme=dark] .md-slider {background:#293846;border-color:#495c6d}
+html[data-theme=dark] .md-slider .md-fill * {color:#fff!important}
