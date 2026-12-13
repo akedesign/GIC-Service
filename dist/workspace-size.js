@@ -21,8 +21,10 @@
     if (percent === 100) shell.style.removeProperty('--workspace-scale');
     else shell.style.setProperty('--workspace-scale', String(percent / 100));
     for (const option of options) option.checked = option.value === selected;
-    status.textContent = (desktop ? 'ขนาดที่แสดง ' + percent + '%' : 'จอเล็กใช้ขนาดอัตโนมัติ')
-      + (temporary ? ' · จำค่าได้เฉพาะหน้านี้' : '');
+    const amount = document.createElement('strong');
+    amount.textContent = percent + '%';
+    status.replaceChildren(...(desktop ? ['ขนาดที่แสดง ', amount] : ['จอเล็กใช้ขนาดอัตโนมัติ']));
+    if (temporary) status.append(' · จำค่าได้เฉพาะหน้านี้');
   }
 
   panel.addEventListener('change', e => {

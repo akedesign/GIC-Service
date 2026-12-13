@@ -5,9 +5,7 @@ html[data-theme=gold] .rf{--paper:#fffefa;--wash:#faf6ea;--border:#e6dcc3}
 .rf.rf-wide{width:100%;max-width:100%;min-width:0;padding:clamp(16px,2vw,30px);border:1px solid var(--border);border-radius:20px;background:var(--paper);font-size:16px;container-type:inline-size}
 .rf-wide .rf-body,.rf-wide .rf-results,.rf-wide .rf-kpis>div,.rf-wide .rf-kpis>div>div{min-width:0}
 .rf-wide .rf-scroll{max-width:100%}
-@container (max-width:980px){.rf.rf-wide .rf-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@container (max-width:710px){.rf.rf-wide .rf-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.rf-wide .rf-kpis>div{flex-direction:column;align-items:center;text-align:center;gap:6px;padding:10px 6px}.rf-wide .rf-tools>div,.rf-wide .rf-tools button{width:100%}}
-@container (max-width:285px){.rf.rf-wide .rf-kpis{grid-template-columns:minmax(0,1fr)}}
+@container (max-width:710px){.rf.rf-wide .rf-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.rf-wide .rf-tools>div,.rf-wide .rf-tools button{width:100%}}
 .rf-dialog::backdrop{background:#10253791;backdrop-filter:blur(5px)}
 .rf.rf-job{padding:clamp(16px,2vw,26px);border:1px solid var(--border);border-radius:18px;background:var(--paper);margin:26px 0 32px;grid-column:1/-1}
 .rf [hidden]{display:none!important}
@@ -54,14 +52,74 @@ html[data-theme=gold] .rf{--paper:#fffefa;--wash:#faf6ea;--border:#e6dcc3}
 .rf-summary p{margin:4px 0}
 .rf .rf-art{width:clamp(68px,7vw,112px);height:auto;filter:drop-shadow(0 5px 4px #17355018)}
 .rf .rf-tools{justify-content:space-between}
-.rf .rf-filters,.rf .rf-kpis{display:grid;grid-template-columns:1.6fr 1fr .8fr 1fr;gap:14px;margin:22px 0}
-.rf .rf-kpis{grid-template-columns:repeat(4,1fr);margin-bottom:28px}
-.rf-kpis>div{background:linear-gradient(130deg,var(--paper),var(--wash));border:1px solid var(--border);border-radius:18px;display:flex;flex-wrap:wrap;align-items:center;gap:clamp(8px,1cqw,16px);padding:8px clamp(10px,1cqw,18px);min-height:106px;font-size:14px;color:var(--muted);box-shadow:0 5px 14px #26456008}
-.rf-kpis img{display:block;width:clamp(68px,6.8cqw,116px);height:auto;flex:none}
-.rf-kpis strong{display:block;font-size:clamp(18px,1.65cqw,26px);color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.rf .rf-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:22px 0}
+.rf .rf-kpis {
+  --rf-strip:#f2f3f5;
+  --rf-tile:#fff;
+  --rf-icon:#ff6946;
+  --rf-caption:#536478;
+  --rf-total:#090b0e;
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  align-items:center;
+  gap:clamp(14px,1.65cqi,28px);
+  padding:clamp(16px,1.75cqi,26px) clamp(18px,2.6cqi,42px);
+  margin-bottom:28px;
+  border-radius:clamp(16px,1.8cqi,25px);
+  background:var(--rf-strip);
+}
+.rf-kpis>div {
+  display:flex;
+  align-items:center;
+  gap:clamp(12px,1.55cqi,24px);
+  font-size:clamp(14px,1.48cqi,19px);
+  font-weight:500;
+  line-height:1.45;
+}
+.rf .rf-kpis>div>div {color:var(--rf-caption)!important}
+.rf .rf-kpi-icon {
+  flex:none;
+  display:grid;
+  place-items:center;
+  width:clamp(56px,7.25cqi,100px);
+  aspect-ratio:1;
+  border-radius:28%;
+  background:var(--rf-tile);
+  box-shadow:0 6px 12px -3px #1b26351a;
+}
+.rf .rf-kpi-icon svg {width:63%;height:63%;color:var(--rf-icon)!important}
+.rf .rf-kpi-icon svg * {color:inherit!important}
+.rf .rf-kpis strong {
+  display:block;
+  margin-top:4px;
+  font-size:clamp(19px,2.45cqi,32px);
+  line-height:1.25;
+  color:var(--rf-total)!important;
+  font-weight:700;
+  font-variant-numeric:tabular-nums;
+  overflow-wrap:anywhere;
+}
+html[data-theme=dark] .rf .rf-kpis {
+  --rf-strip:#213140;
+  --rf-tile:#304453;
+  --rf-icon:#ff9375;
+  --rf-caption:#bbcede;
+  --rf-total:#fff;
+}
+@container (max-width:900px) {
+  .rf .rf-kpis {grid-template-columns:repeat(2,minmax(0,1fr));row-gap:20px}
+}
+@container (max-width:510px) {
+  .rf .rf-kpis {padding:16px 8px;gap:18px 8px}
+  .rf-kpis>div {flex-direction:column;text-align:center;gap:7px}
+  .rf .rf-kpi-icon {width:48px}
+  .rf .rf-kpis strong {margin-top:2px;font-size:18px}
+}
+@container (max-width:275px) {
+  .rf .rf-kpis {grid-template-columns:minmax(0,1fr)}
+  .rf-kpis>div {flex-direction:row;text-align:left;gap:12px}
+}
 .rf .rf-empty img{display:block;margin:0 auto;width:clamp(132px,12cqw,212px);max-width:100%;height:auto}
-.rf-kpis>div:nth-child(3) strong{color:var(--green)}
-.rf-kpis>div:last-child strong{color:var(--accent)}
 .rf .rf-scroll{overflow:auto;border:1px solid var(--border);border-radius:15px;margin-top:14px}
 .rf .rf-scroll table{border-collapse:collapse;width:100%;font-size:14px;text-align:left;white-space:nowrap;color:var(--ink)}
 .rf .rf-scroll :is(td,th){padding:15px 13px;text-align:left;border:0;border-bottom:1px solid var(--border);background:var(--paper);color:var(--ink)}
@@ -75,8 +133,8 @@ html[data-theme=gold] .rf{--paper:#fffefa;--wash:#faf6ea;--border:#e6dcc3}
 .rf details,.rf .rf-read{margin-top:18px;overflow-wrap:anywhere}
 .rf summary{cursor:pointer;color:var(--link)}
 .rf details li{padding:8px 0}
-@media(max-width:1100px){.rf .rf-kpis{grid-template-columns:1fr 1fr}.rf .rf-grid{grid-template-columns:1fr}}
-@media(max-width:700px){.rf .rf-filters{grid-template-columns:1fr 1fr}.rf .rf-head .rf-private{order:3}.rf-wide .rf-head .rf-private{flex-basis:100%;justify-content:center}.rf .rf-kpis,.rf .rf-filters{gap:8px}.rf .rf-tools>div,.rf .rf-tools button{width:100%}.rf .rf-tools{gap:10px}.rf .rf-pair .rf-picker,.rf .rf-line .rf-picker{flex-basis:100%}.rf .rf-summary{gap:10px}.rf .rf-art{width:52px}.rf .rf-pay{flex-wrap:wrap}}
+@media(max-width:1100px){.rf .rf-grid{grid-template-columns:1fr}}
+@media(max-width:700px){.rf .rf-filters{grid-template-columns:1fr 1fr}.rf .rf-head .rf-private{order:3}.rf-wide .rf-head .rf-private{flex-basis:100%;justify-content:center}.rf .rf-filters{gap:8px}.rf .rf-tools>div,.rf .rf-tools button{width:100%}.rf .rf-tools{gap:10px}.rf .rf-pair .rf-picker,.rf .rf-line .rf-picker{flex-basis:100%}.rf .rf-summary{gap:10px}.rf .rf-art{width:52px}.rf .rf-pay{flex-wrap:wrap}}
 @media print{.rf,#referral-register{display:none!important}}
 .rf.rf-wide .rf-scroll table{table-layout:auto!important;min-width:1080px}
 .rf.rf-wide .rf-scroll table :is(td,th){width:auto!important;white-space:nowrap!important;overflow-wrap:normal!important;word-break:normal!important}

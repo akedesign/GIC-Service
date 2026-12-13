@@ -1,0 +1,78 @@
+/* The tab labels set the width of each column, including on narrow screens. */
+.pack-track {
+  display:grid;
+  grid-template-columns:repeat(var(--pack-columns,11),auto);
+  column-gap:5px;
+  min-width:100%;
+  width:max-content;
+}
+.pack-track > .pack-tabs,.pack-progress {
+  display:grid;
+  grid-column:1/-1;
+  grid-template-columns:subgrid;
+  min-width:0;
+  width:auto;
+}
+.pack-progress {
+  --line:#b1c0cb;
+  --muted:#637586;
+  --done:#16815c;
+  --pending:#326bb1;
+  --returned:#ba4147;
+  --dot-size:22px;
+  padding:0 8px;
+  margin:14px 0 0;
+  list-style:none;
+  text-align:center;
+}
+.pack-progress[hidden] {display:none}
+.pack-progress li {
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:3px;
+  --state-color:var(--muted);
+  color:var(--state-color);
+  white-space:nowrap;
+  line-height:1.35;
+}
+.pack-progress li:not(:first-child)::before,.pack-progress li:not(:last-child)::after {
+  content:"";
+  position:absolute;
+  top:calc(var(--dot-size)/2 - 1px);
+  border-top:2px dotted var(--line);
+}
+.pack-progress li::before {left:-3px;right:calc(50% + 18px)}
+.pack-progress li::after {right:-2px;left:calc(50% + 18px)}
+.pack-progress [data-state="done"] {--state-color:var(--done)}
+.pack-progress [data-state="pending"] {--state-color:var(--pending)}
+.pack-progress [data-state="returned"] {--state-color:var(--returned)}
+.pack-progress .pack-dot {
+  display:grid;
+  place-items:center;
+  box-sizing:border-box;
+  width:var(--dot-size);
+  height:var(--dot-size);
+  margin-bottom:3px;
+  border:1.5px solid currentColor;
+  border-radius:50%;
+}
+.pack-dot svg {width:100%;height:100%;stroke:currentColor;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.pack-progress [data-state="done"] .pack-dot {background:var(--done);border-color:var(--done);color:white}
+.pack-progress [data-state="pending"] .pack-dot,.pack-progress [data-state="returned"] .pack-dot {background:color-mix(in srgb,currentColor 9%,transparent)}
+.pack-progress [data-state="empty"] .pack-dot,.pack-progress [data-state="skip"] .pack-dot {border-color:var(--line)}
+.pack-progress .pack-state {font-size:14px;font-weight:500}
+.pack-progress time {color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+html[data-theme="dark"] .pack-progress {
+  --line:#536b80;
+  --muted:#b0c0cf;
+  --done:#62d7ab;
+  --pending:#8bc1ff;
+  --returned:#ff9494;
+}
+html[data-theme="dark"] #pack-progress :is(.pack-state,.pack-dot) {color:var(--state-color)!important}
+html[data-theme="dark"] #pack-progress [data-state="done"] .pack-dot {color:#102e2a!important}
+html[data-theme="dark"] #pack-progress .pack-dot :is(svg,path) {color:inherit!important}
+html[data-theme="dark"] #pack-progress time {color:var(--muted)!important}
+@media print {.pack-progress {display:none}}

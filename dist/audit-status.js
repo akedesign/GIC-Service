@@ -60,6 +60,7 @@
     let decisionsReady=false;
     try{
       const all=await GicSigning.all();if(turn!==sequence)return;
+      window.GicPackProgress?.refresh(all);
       document.querySelector('#submitted-requests-panel thead tr').lastElementChild.textContent='สถานะ';const rows=all.filter(r=>!window.GicPermissions||GicPermissions.can('requests','view',r)).filter(r=>r.kind!=='impartiality-meeting'&&!r.removedFromRequestQueueAt).sort(GicRequestStatus.compare);
       const jobs=all.flatMap(r=>Object.entries(r.auditJobs||{}).filter(([,j])=>j.status==='confirmed').map(([slot,j])=>({...j,requestId:r.id,slot,ncRoute:GicNCFlow.read(r,{slot,number:j.number}),_record:r}))).sort((a,b)=>(b.confirmedAt||'').localeCompare(a.confirmedAt||''));const queues=GicAuditWorkflow.split(jobs),ncQueues=GicNCFlow.queues(jobs);if(window.GicPermissions){for(const [key,module] of [['auditJobs','jobs'],['review','plan'],['schedule','schedule'],['inProgress','ongoing']])queues[key]=queues[key].filter(j=>GicPermissions.can(module,'view',j._record,j));for(const [key,module] of [['followup','nc'],['corrections','corrections'],['report','reports'],['decisionReview','reports'],['certificates','certificates']])ncQueues[key]=ncQueues[key].filter(j=>GicPermissions.can(module,'view',j._record,j));}
       const delivered=jobs.filter(j=>GicJobLifecycle.delivered(j._record,j)&&GicPermissions.can('delivery','view',j._record,j));

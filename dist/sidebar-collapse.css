@@ -35,3 +35,52 @@ html body :is(#audit-plan-count, #notification-count){display:inline-flex;align-
 html[data-theme=gold] body :is(#audit-plan-count, #notification-count){border-color:#fff}
 html body :is(#audit-plan-count, #notification-count)[hidden]{display:none!important}
 @media(min-width:651px){html body .sidebar-collapsed :is(#audit-plan-count, #notification-count){position:absolute;top:-3px;right:-4px;min-width:22px;height:22px;padding:0 4px;font-size:11px;margin:0}}
+
+/* Only the leading icon moves. Keep the menu chevrons and counts independent. */
+aside .nav-item > svg:first-child { overflow:visible }
+aside .nav-item .nav-paper { opacity:0 }
+aside .nav-item:focus-visible { color:#e6c464; background:#ffffff0e }
+@media (prefers-reduced-motion:no-preference) {
+  /* Keyboard focus and touch presses also play once. Avoid sticky touch hover. */
+  aside .nav-item:is(:focus-visible,:active) { --nav-play: .72s }
+  @media (any-hover:hover) {
+    aside .nav-item:hover { --nav-play: .72s }
+  }
+  aside .nav-item > svg:first-child,
+  aside .nav-item > svg:first-child :is(.nav-bar,.nav-wallet-lid,.nav-wallet-clasp,.nav-check,.nav-paper,.nav-cover,.nav-clapper) {
+    animation:var(--nav-effect,none) var(--nav-play) ease-in-out;
+  }
+  aside .nav-item[data-page="Dashboard"] { --nav-effect:nav-hop }
+  aside .submenu-item { --nav-effect:nav-tilt }
+  aside #certification-toggle { --nav-effect:nav-swing }
+  aside #certification-toggle > svg:first-child { transform-origin:50% 22% }
+  aside .nav-bar { --nav-effect:nav-grow; transform-origin:12px 15px }
+  aside .nav-bar:nth-of-type(3) { animation-delay:65ms }
+  aside .nav-bar:nth-of-type(4) { animation-delay:130ms }
+  aside .nav-wallet-lid { --nav-effect:nav-open-wallet; transform-origin:3px 5px }
+  aside .nav-wallet-clasp { --nav-effect:nav-unlock }
+  aside .nav-item:is([data-page="audit-plan"],[data-page="job-calendar"],[data-page="renewals"],[data-page="ลางาน"]) { --nav-effect:nav-hop }
+  aside .nav-check { --nav-effect:nav-mark; stroke-dasharray:1 }
+  aside .nav-paper { --nav-effect:nav-paper-rise; transform-origin:12px 11px }
+  aside .nav-cover { --nav-effect:nav-open-folder; transform-origin:3px 20px }
+  aside .nav-item[data-page="แจ้งเตือน"] { --nav-effect:nav-ring }
+  aside .nav-item[data-page="แจ้งเตือน"] > svg:first-child { transform-origin:50% 17% }
+  aside .nav-clapper { --nav-effect:nav-clap }
+  aside .nav-item[data-page="Setting"] { --nav-effect:nav-turn }
+  @keyframes nav-hop { 35% {transform:translateY(-3px)} 62% {transform:translateY(1px)} 80% {transform:translateY(-.6px)} }
+  @keyframes nav-tilt { 35% {transform:translateY(-2px) rotate(-10deg)} 68% {transform:rotate(5deg)} }
+  @keyframes nav-swing { 24% {transform:rotate(-18deg)} 52% {transform:rotate(14deg)} 77% {transform:rotate(-6deg)} }
+  @keyframes nav-grow { 22% {transform:scaleY(.15)} 65% {transform:scaleY(1.18)} }
+  @keyframes nav-open-wallet { 40%,55% {transform:rotate(-12deg)} }
+  @keyframes nav-unlock { 36%,58% {transform:translateX(2px)} }
+  @keyframes nav-mark { 0%,90%,100% {stroke-dashoffset:0} 28% {stroke-dashoffset:1} }
+  @keyframes nav-paper-rise {
+    0%,100% {opacity:0;transform:scaleY(.15)}
+    16%,84% {opacity:1}
+    40%,60% {opacity:1;transform:rotate(-6deg)}
+  }
+  @keyframes nav-open-folder { 38%,62% {transform:skewX(-13deg) scaleY(.65)} }
+  @keyframes nav-ring { 12% {transform:rotate(26deg)} 30% {transform:rotate(-21deg)} 47% {transform:rotate(15deg)} 65% {transform:rotate(-9deg)} 82% {transform:rotate(4deg)} }
+  @keyframes nav-clap { 15%,56% {transform:translateX(-2px)} 34%,72% {transform:translateX(2px)} }
+  @keyframes nav-turn { to {transform:rotate(120deg)} }
+}

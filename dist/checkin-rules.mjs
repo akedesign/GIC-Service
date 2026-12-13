@@ -3,7 +3,7 @@ export const bangkokDay = (now = new Date()) => new Intl.DateTimeFormat('en-CA',
 }).format(now);
 
 export function eligible(user) {
-  return Boolean(user?.id && ['Staff', 'Admin'].includes(user.role) &&
+  return Boolean(user?.id && ['Staff', 'Admin', 'Auditor'].includes(user.role) &&
     user.username?.trim() && [user.username, user.auditName || ''].every(n => n.trim().toLowerCase() !== 'admin'));
 }
 

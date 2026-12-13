@@ -11,7 +11,7 @@
  function auditContacts(){return all().filter(u=>u.auditName).map(u=>({id:u.id,name:u.auditName,email:u.email||'',avatar:u.avatar||null}));}
  function presenceRoster(){
   window.GicPermissions.assert('teamPresence','view');
-  return all().filter(u=>['Staff','Admin'].includes(u.role)).map(({id,username,auditName,avatar})=>({id,username,auditName,avatar}));
+  return all().filter(u=>['Staff','Admin','Auditor'].includes(u.role)).map(({id,username,auditName,avatar})=>({id,username,auditName,avatar}));
  }
  function correctionRecipientId(name){
   const matches=all().filter(u=>name==='pla'?u.username.toLowerCase()==='pla':GicSigningIdentity.name(u)===name);

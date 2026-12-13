@@ -14,6 +14,12 @@
  const icon=path=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>';
  const lock=icon('M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3');
  const group=icon('M15 20v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M16 4a3 3 0 0 1 0 6M17 14q4 0 4 6');
+ const kpiIcons={
+  jobs:'<circle cx="16" cy="12" r="7"/><path d="M22 23c-1.6-.8-3.6-1.2-6-1.2C8 21.8 2 26.4 2 32v1a1 1 0 0 0 1 1h26v-2"/><circle cx="30.5" cy="23.5" r="8.4"/><path d="M27 23.5h7m-3.5-3.5v7"/>',
+  commission:'<rect x="2" y="9.5" width="36" height="21" rx="1.5"/><path d="M8 9.5a6 6 0 0 1-6 6m30-6a6 6 0 0 0 6 6m-36 9a6 6 0 0 1 6 6m24 0a6 6 0 0 1 6-6M17 24.5l6-9"/><circle cx="15.8" cy="16.7" r="1.65"/><circle cx="24.2" cy="23.3" r="1.65"/>',
+  paid:'<circle cx="26.5" cy="11" r="8.6"/><path d="m23 11 2.5 2.5 4.5-5M8 25l4.2-3.1c2-1.4 4.2-1.4 6.4-.7l6.1 1.5a2.6 2.6 0 0 1-.7 5.1h-6m6 0 10-4.6c3.4-1.5 5.6 2.3 2.7 4.5l-8.5 5.5a12 12 0 0 1-6.5 1.8H15l-7-1.5"/><rect x="2" y="24" width="6" height="11" rx="1.4"/>',
+  pending:'<path d="M30.5 17V5a1.5 1.5 0 0 0-1.5-1.5H4.5A1.5 1.5 0 0 0 3 5v29l5-3.5 4.5 3.5 4.5-3.5 2.5 1.8M10 13.5h13M10 20.5h9"/><circle cx="30" cy="28.5" r="8.5"/><path d="M30 24v4.5l3 1.8"/>'
+ };
  const privacy='<span class="rf-private">'+lock+'เฉพาะ Admin และ Manager</span>';
  const art='<img class="rf-art" src="assets/referral.svg" alt="">';
  const add='<button class="rf-btn rf-alt rf-add" type="button">＋ เพิ่มผู้แนะนำ</button>';
@@ -213,7 +219,14 @@
     const e=j.entry;
     return '<tr><td><button class="rf-link" data-row="'+i+'">'+esc(j.number)+'</button></td><td>'+esc(j.company)+'<small>'+esc(j.standard)+'</small></td><td>'+esc(who(d,e.person))+'</td><td>'+date(e.date)+'</td><td>'+fmt(e.total)+(e.rate?'<small>'+e.rate/100+'% × '+fmt(e.base)+'</small>':'')+'</td><td>'+status(e)+'</td><td>'+date(e.paid)+'</td><td><button class="rf-link" data-row="'+i+'">'+(!e.paid&&manager()?'แก้ไข':'ดูข้อมูล')+'</button>'+(manager()&&!e.paid&&e.total?'<button type="button" class="rf-btn rf-small" data-pay="'+i+'">บันทึกจ่าย</button>':'')+'</td></tr>';
    }).join('')+'</tbody><tfoot><tr><td colspan="4">รวม '+rows.length+' งาน</td><td>'+fmt(sum)+'</td><td colspan="3"></td></tr></tfoot></table></div>';
-   $(box,'.rf-results').innerHTML='<div class="rf-kpis">'+cards.map(([label,value,img])=>'<div><img src="assets/referrals/'+img+'.webp" width="336" height="336" alt=""><div>'+label+'<strong>'+value+'</strong></div></div>').join('')+'</div><h3>รายการงานที่แนะนำ</h3><small>เฉพาะงานที่ยืนยันแล้ว · ยอดเงินเป็นบาท</small>'+(rows.length?table:'<div class="rf-empty"><img src="assets/referrals/contacts.webp" width="544" height="432" alt=""><strong>'+(d.people.length?'ไม่พบงานตามตัวกรอง':'เริ่มต้นด้วยการเพิ่มผู้แนะนำ')+'</strong>เลือกผู้แนะนำใน Audit Job หรือระบุให้กับงานเดิมได้ที่นี่</div>');
+   const summary=cards.map(([label,value,key])=>`
+    <div>
+     <span class="rf-kpi-icon" aria-hidden="true">
+      <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${kpiIcons[key]}</svg>
+     </span>
+     <div>${label}<strong>${value}</strong></div>
+    </div>`).join('');
+   $(box,'.rf-results').innerHTML='<div class="rf-kpis">'+summary+'</div><h3>รายการงานที่แนะนำ</h3><small>เฉพาะงานที่ยืนยันแล้ว · ยอดเงินเป็นบาท</small>'+(rows.length?table:'<div class="rf-empty"><img src="assets/referrals/contacts.webp" width="544" height="432" alt=""><strong>'+(d.people.length?'ไม่พบงานตามตัวกรอง':'เริ่มต้นด้วยการเพิ่มผู้แนะนำ')+'</strong>เลือกผู้แนะนำใน Audit Job หรือระบุให้กับงานเดิมได้ที่นี่</div>');
    box.querySelectorAll('[data-row]').forEach(b=>b.onclick=()=>edit(d,rows[b.dataset.row],draw));
    box.querySelectorAll('[data-pay]').forEach(b=>b.onclick=()=>edit(d,rows[b.dataset.pay],draw,true));
    const button=$(box,'.rf-export');button.disabled=!rows.length;

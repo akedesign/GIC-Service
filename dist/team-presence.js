@@ -203,7 +203,7 @@
     bar.setAttribute('aria-hidden','true');bar.append(fill);if(worked)graph.append(bar);else graph.append(el('small',days.length?'ไม่มีวันทำงานที่บันทึก':'ยังไม่มีข้อมูล','tp-no-data'));
     row.append(who,el('td',office+' วัน'),el('td',field+' วัน'),el('td',sick+' วัน'),el('td',personal+' วัน'),el('td',holidays+' วัน'),el('td',days.length+' วัน'),graph);$('tp-rows').append(row);
    }
-   if(!people.length)$('tp-message').textContent='ยังไม่มีบัญชี Staff หรือ Admin ในระบบ';
+   if(!people.length)$('tp-message').textContent='ยังไม่มีบัญชี Staff, Admin หรือ Auditor ในระบบ';
   }catch(error){if(turn===revision){lastSnapshot='';clear();$('tp-message').textContent='โหลดข้อมูลไม่ได้ · '+error.message;}}
  }
  $('tp-date').onchange=refresh;$('tp-month').onchange=refresh;

@@ -1,5 +1,5 @@
 (async()=>{
-  const {eligible}=await import('./checkin-rules.mjs?v=463');
+  const {eligible}=await import('./checkin-rules.mjs?v=release303');
   const {capturePosition}=await import('./checkin-position.mjs?v=462');
   const user=GicAccounts.current();
   if(user?.role==='Manager'){

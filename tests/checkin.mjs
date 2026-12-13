@@ -13,6 +13,15 @@ assert.equal(sites.length,1);
 const point={latitude:13.7563,longitude:100.5018,accuracy:18.4};
 const office={latitude:point.latitude,longitude:point.longitude,radius:100};
 const state={day,sites,row:null,office},input={day,expected:0,status:'field',jobKey:sites[0].key,point};
+const auditor={...user,id:'auditor1',username:'qa-auditor',role:'Auditor'};
+assert(eligible(auditor));
+const auditRow=makeCheckin(auditor,{...input,id:user.id},state,now);
+assert.equal(auditRow.id,auditor.id);
+assert.equal(auditRow.updatedBy,auditor.id);
+assert.equal(auditRow.jobNumber,'J1');
+assert.equal(makeCheckin(auditor,input,{...state,row:auditRow},now),auditRow);
+assert.equal(makeCheckin(auditor,{...input,status:'office'},state,now).officeCheck.distance,0);
+assert.throws(()=>makeCheckin(auditor,input,{...state,leave:'sick'},now),/ลางาน/);
 const row=makeCheckin(user,{...input,id:'other-user'},state,now);
 assert.equal(row.id,user.id);assert.equal(row.location,'Site One');assert.equal(row.jobNumber,'J1');
 assert.equal(row.updatedAt,now.toISOString());
@@ -42,7 +51,7 @@ assert.deepEqual(officeSettings(manager,{operation:'getOffice'},null),{office:nu
 const saved=officeSettings(manager,config,null);
 assert.deepEqual(saved,{office,revision:1});
 assert.throws(()=>officeSettings(manager,config,saved),error=>error.status===409);
-for(const role of ['Staff','Admin','Freelance']){
+for(const role of ['Staff','Admin','Auditor','Freelance']){
   assert.throws(()=>officeSettings({role},config,null),error=>error.status===403);
 }
 for(const invalid of [{radius:0},{radius:-1},{latitude:100},{longitude:NaN},{radius:1.5}]){

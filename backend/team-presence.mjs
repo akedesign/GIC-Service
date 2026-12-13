@@ -45,7 +45,7 @@ export async function teamPresence(db, user, input, policy) {
   const entries = importing ? input.rows : [input];
   if (!Array.isArray(entries) || entries.length > 100) reject('ชุดข้อมูลไม่ถูกต้อง');
   const people = await db.all(
-    `SELECT id FROM users WHERE disabled = 0 AND role IN ('Admin','Staff')
+    `SELECT id FROM users WHERE disabled = 0 AND role IN ('Admin','Staff','Auditor')
       AND lower(trim(username)) <> 'admin'
       AND lower(trim(coalesce(json_extract(profile, '$.auditName'), ''))) <> 'admin'`
   );
