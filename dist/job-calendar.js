@@ -3,17 +3,29 @@ const roles={'Lead Auditor':'LA',Auditor1:'A',Auditor2:'A',Auditor3:'A','Trainee
 const types={stage1:'Stage 1',stage2:'Stage 2',surveillance:'Sur.',recertification:'Re-certification','follow-up':'Follow-up',other:'Other'};
 const canonical=n=>window.GicAuditPeople?.fullName(n)||String(n||'').trim();
 const validDate=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&!Number.isNaN(Date.parse(s))&&new Date(s+'T00:00:00Z').toISOString().slice(0,10)===s;
+function teamRoles(assignments){
+ const team=new Map();
+ for(const [role,value] of Object.entries(assignments||{})){
+  const name=canonical(value);
+  if(!name)continue;
+  const label=roles[role.replace(/^(Observer|Technical) \d+$/,'$1')]||role;
+  if(!team.has(name))team.set(name,[]);
+  const labels=team.get(name);
+  if(!labels.includes(label))labels.push(label);
+ }
+ return team;
+}
 function model(records,month,roster=[],query=''){
  const [year,m]=month.split('-').map(Number),days=new Date(Date.UTC(year,m,0)).getUTCDate(),first=month+'-01',last=month+'-'+String(days).padStart(2,'0');const people=new Map(roster.map(canonical).filter(n=>n&&(!window.GicAuditPeople?.isSelectable||GicAuditPeople.isSelectable(n))).map(name=>[name,{name,jobs:[]} ]));let invalid=0;const unique=new Set();const needle=window.GicAuditSearch?GicAuditSearch.normalize(query):query.trim().toLocaleLowerCase();
  for(const r of records)for(const [slot,j] of Object.entries(r.auditJobs||{})){
  if(j.status!=='confirmed')continue;if(!validDate(j.startDate)||!validDate(j.endDate)||j.endDate<j.startDate){invalid++;continue;}if(j.endDate<first||j.startDate>last)continue;
- const team=new Map();for(const [role,n] of Object.entries(j.team||{})){const name=canonical(n);if(!name)continue;if(!team.has(name))team.set(name,[]);const label=roles[role.replace(/^(Observer|Technical) \d+$/,'$1')]||role;if(!team.get(name).includes(label))team.get(name).push(label);}
+ const team=teamRoles(j.team);
  for(const [name,personRoles] of team){if(!people.has(name))people.set(name,{name,jobs:[]});const item={...j,company:j.company||r.company||'',clientId:j.clientId||r.clientId||'',requestId:r.id,slot,roles:personRoles,nameOnly:Object.entries(j.team||{}).some(([role,n])=>canonical(n)===name&&!!j.teamStars?.[role]),firstDay:Number((j.startDate<first?first:j.startDate).slice(-2)),lastDay:Number((j.endDate>last?last:j.endDate).slice(-2))};
  const match=(window.GicAuditSearch?GicAuditSearch.normalize([name,j.number,item.company,...(j.standards||[])].join(' ')):[name,j.number,item.company,...(j.standards||[])].join(' ').toLocaleLowerCase()).includes(needle);if(match){people.get(name).jobs.push(item);unique.add(String(r.id)+'|'+slot);}}
  }
  return {days,people:[...people.values()].filter(p=>!needle||p.jobs.length||p.name.toLocaleLowerCase().includes(needle)).map(p=>({...p,jobs:p.jobs.sort((a,b)=>a.startDate.localeCompare(b.startDate)||(a.startTime||'').localeCompare(b.startTime||'')||a.number.localeCompare(b.number))})).sort((a,b)=>Number(b.jobs.some(j=>j.roles.includes('LA')))-Number(a.jobs.some(j=>j.roles.includes('LA')))),count:unique.size,invalid};
 }
-window.GicJobCalendar={model};
+window.GicJobCalendar={model,teamRoles};
 const root=document.getElementById('job-calendar-content');if(!root)return;
 const $=id=>document.getElementById(id),month=$('jc-month'),search=$('jc-search'),scroll=$('jc-scroll');let data=[],leaveRows=[],sequence=0;
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());month.value=today().slice(0,7);

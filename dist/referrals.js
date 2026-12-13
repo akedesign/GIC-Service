@@ -238,10 +238,10 @@
    return;
   }
   if(old)return;
-  const nav=document.createElement('button');nav.type='button';nav.className='nav-item';nav.id='referral-register';nav.dataset.page='referrals';
+  const nav=document.createElement('button');nav.type='button';nav.className='nav-item submenu-item';nav.id='referral-register';nav.dataset.page='referrals';
   nav.innerHTML=group+'<span>ทะเบียนผู้แนะนำงาน</span>';nav.title='ทะเบียนผู้แนะนำงาน';
   $(nav,'svg').classList.add('ui-icon');nav.onclick=()=>showPage(nav.dataset.page);
-  document.querySelector('[data-page="job-files"]').before(nav);
+  document.getElementById('finance-submenu').append(nav);
  }
  syncAccess();
  window.addEventListener('gic-permissions-change',syncAccess);

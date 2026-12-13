@@ -18,7 +18,7 @@
 .sidebar-collapsed aside .nav-item{position:relative;width:100%;min-height:48px;padding:12px;justify-content:center;gap:0;border-radius:12px}
 .sidebar-collapsed aside .nav-item>span:not(.notification-count),.sidebar-collapsed .submenu-chevron,.sidebar-collapsed .sidebar-footer{display:none}
 .sidebar-collapsed aside .nav-item>svg{width:24px;height:24px;flex-shrink:0}
-.sidebar-collapsed #certification-submenu{display:none}
+.sidebar-collapsed :is(#certification-submenu,#finance-submenu){display:none}
 }
 @media(max-width:650px){#sidebar-toggle{display:none}.sidebar-heading{margin-bottom:15px}.app-shell>aside .sidebar-heading .dashboard-brand{flex:none;margin:auto}}
 @media(prefers-reduced-motion:reduce){.app-shell{transition:none}}

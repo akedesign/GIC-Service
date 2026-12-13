@@ -1,5 +1,6 @@
 (()=>{
 const A=GicAccounts,canManage=()=>['Manager','Admin'].includes(A.current()?.role)&&(!window.GicPermissions||GicPermissions.can('users','view')),$=id=>document.getElementById(id);let submitting=false,pendingAvatar=null,uploading=false;let editing=null,deleting=null,busy=false;
+const canCreateUser=()=>canManage()&&(!window.GicPermissions||GicPermissions.can('users','create'));
 function photo(node,image,name){node.replaceChildren();const img=document.createElement('img');img.src=image||'assets/profile-presets/default.jpg';img.alt=image?'รูปโปรไฟล์ '+name:'รูปโปรไฟล์เริ่มต้น';node.append(img);}
 async function readPhoto(file){if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>5*1024*1024)throw Error('กรุณาใช้ PNG / JPG / WebP ไม่เกิน 5 MB');const url=URL.createObjectURL(file);try{const img=await new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=()=>reject(Error('อ่านรูปโปรไฟล์ไม่สำเร็จ'));i.src=url;});const canvas=document.createElement('canvas');canvas.width=canvas.height=320;const ctx=canvas.getContext('2d'),side=Math.min(img.width,img.height);ctx.drawImage(img,(img.width-side)/2,(img.height-side)/2,side,side,0,0,320,320);return canvas.toDataURL('image/webp',.85);}finally{URL.revokeObjectURL(url);}}
 // Shared picker keeps custom uploads and supplied templates on the same save path.
@@ -39,7 +40,7 @@ function syncCreateRoles(){
 }
 let addUserReturnFocus;
 function openAddUser(returnFocus=profileToggle){
- if(!canManage()||window.GicPermissions&&!GicPermissions.can('users','create')||addUserDialog.open)return;
+ if(!canCreateUser()||addUserDialog.open)return;
  syncCreateRoles();
  addUserReturnFocus=returnFocus;
  addUserDialog.showModal();$('new-username').focus();
@@ -50,13 +51,36 @@ addUserDialog.addEventListener('cancel',e=>{if(submitting||uploading)e.preventDe
 addUserDialog.addEventListener('close',()=>{addUserReturnFocus?.focus();});
 const profileToggle=$('profile-toggle'),profileMenu=$('profile-menu');
 function closeProfileMenu(focus=false){profileMenu.hidden=true;profileToggle.setAttribute('aria-expanded','false');if(focus)profileToggle.focus();}
-profileToggle.addEventListener('click',()=>{if(!canManage())return;const open=profileMenu.hidden;profileMenu.hidden=!open;profileToggle.setAttribute('aria-expanded',String(open));});
-profileToggle.addEventListener('keydown',e=>{if(e.key==='ArrowDown'&&canManage()){e.preventDefault();profileMenu.hidden=false;profileToggle.setAttribute('aria-expanded','true');$('profile-settings').focus();}});
+function openProfileMenu(){
+ if(!A.current())return;
+ $('profile-add-user').hidden=!canCreateUser();
+ profileMenu.hidden=false;
+ profileToggle.setAttribute('aria-expanded','true');
+}
+profileToggle.addEventListener('click',()=>profileMenu.hidden?openProfileMenu():closeProfileMenu());
+profileToggle.addEventListener('keydown',e=>{
+ if(e.key==='ArrowDown'&&A.current()){
+  e.preventDefault();
+  openProfileMenu();
+  $('profile-settings').focus();
+ }
+});
 document.addEventListener('click',e=>{if(!e.target.closest('.profile-menu-wrap'))closeProfileMenu();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!profileMenu.hidden){closeProfileMenu(true);}});
 document.querySelector('.profile-menu-wrap').addEventListener('focusout',e=>{if(!e.currentTarget.contains(e.relatedTarget))closeProfileMenu();});
-for(const [id,action] of [['profile-settings',()=>{showPage('Setting');title.tabIndex=-1;title.focus();}],['profile-add-user',openAddUser],['profile-logout',()=>{$('logout-button').click();}]])$(id).addEventListener('click',()=>{closeProfileMenu();if(canManage())action();});
-function renderHeader(){const account=A.current(),profile=document.querySelector('.profile');if(!account||!profile)return;const admin=canManage();profileToggle.disabled=!admin;if(!admin)closeProfileMenu();$('profile-menu-name').textContent=account.username;photo(profile.querySelector('.avatar'),account.avatar,account.username);const label=profile.lastElementChild;label.replaceChildren(document.createTextNode(account.username));const small=document.createElement('small');small.textContent=account.role+' • บัญชีส่วนกลาง';label.append(small);}
+for(const [id,action] of [['profile-settings',()=>{showPage('Setting');title.tabIndex=-1;title.focus();}],['profile-add-user',openAddUser],['profile-logout',async()=>{await A.logout();window.location.replace('index.html');}]])$(id).addEventListener('click',()=>{closeProfileMenu();if(A.current())action();});
+function renderHeader(){
+ const account=A.current();
+ profileToggle.disabled=!account;
+ $('profile-add-user').hidden=!canCreateUser();
+ if(!account){closeProfileMenu();return;}
+ $('profile-menu-name').textContent=account.username;
+ profileMenu.querySelector('.profile-menu-heading small').textContent=account.role;
+ photo(profileToggle.querySelector('.avatar'),account.avatar,account.username);
+ const small=document.createElement('small');
+ small.textContent=account.role+' • บัญชีส่วนกลาง';
+ profileToggle.lastElementChild.replaceChildren(document.createTextNode(account.username),small);
+}
 function selfAvatarAccount(){
  const account=A.current();
  return ['Staff','Auditor','Freelance'].includes(account?.role)?account:null;
@@ -78,7 +102,7 @@ $('change-self-avatar').onclick=()=>{
   $('self-avatar-message').textContent='บันทึกรูปโปรไฟล์แล้ว';
  });
 };
-function render(){renderHeader();renderSelfAvatar();syncCreateRoles();for(const option of $('edit-user-role').options){option.hidden=option.disabled=A.current()?.role!=='Manager'&&!['Staff','Auditor','Freelance'].includes(option.value);}const admin=canManage();settingsAddUser.hidden=!admin||!!window.GicPermissions&&!GicPermissions.can('users','create');document.querySelector('.password-settings').hidden=admin;$('user-settings').hidden=!admin;document.querySelector('.reset-panel').hidden=A.current()?.role!=='Manager';if(!admin)return;const users=A.list();$('user-list-count').textContent=String(users.length);$('user-total').textContent='สมาชิกทั้งหมด '+users.length+' คน';$('user-list-rows').replaceChildren();users.forEach((u,i)=>{const tr=document.createElement('tr'),number=document.createElement('td'),cell=document.createElement('td'),label=document.createElement('label'),input=document.createElement('input');number.textContent=String(i+1);label.className='list-profile-photo';label.title='เปลี่ยนรูปโปรไฟล์ '+u.username;input.type='file';input.accept='image/png,image/jpeg,image/webp';input.className='profile-file-input';input.setAttribute('aria-label','เปลี่ยนรูปโปรไฟล์ '+u.username);photo(label,u.avatar,u.username);label.append(input);input.onchange=async()=>{const file=input.files[0];if(!file)return;input.disabled=true;try{await A.setAvatar(u.id,await readPhoto(file));$('user-list-message').textContent='บันทึกรูปโปรไฟล์ '+u.username+' แล้ว';render();}catch(e){$('user-list-message').textContent=e.name==='QuotaExceededError'?'พื้นที่เก็บข้อมูลไม่พอ':e.message;input.disabled=false;}};label.setAttribute('role','button');label.tabIndex=0;const pickExisting=()=>openAvatarPicker(async image=>{await A.setAvatar(u.id,image);$('user-list-message').textContent='บันทึกรูปโปรไฟล์ '+u.username+' แล้ว';render();});label.addEventListener('click',e=>{e.preventDefault();pickExisting();});label.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pickExisting();}});cell.append(label);tr.append(number,cell);[u.username,u.role,new Intl.DateTimeFormat('th-TH',{day:'2-digit',month:'short',year:'numeric',timeZone:'Asia/Bangkok'}).format(new Date(u.createdAt))].forEach(value=>{const td=document.createElement('td');td.textContent=value;tr.append(td);});const actions=document.createElement('td');actions.className='user-row-actions';for(const kind of ['Edit','Delete']){const button=document.createElement('button');button.type='button';button.className='user-action '+kind.toLowerCase();button.innerHTML=kind==='Edit'?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15Z"/></svg> Edit':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg> Delete';button.setAttribute('aria-label',kind+' '+u.username);if(kind==='Delete'&&u.id===A.current()?.id){button.disabled=true;button.title='ไม่สามารถลบบัญชีที่กำลังใช้งานได้';}if(A.current()?.role!=='Manager'&&!['Staff','Auditor','Freelance'].includes(u.role)){button.disabled=true;button.title='เฉพาะ Manager เท่านั้น';}button.onclick=()=>kind==='Edit'?openEdit(u):openDelete(u);actions.append(button);}tr.append(actions);tr.children[3].className='role-cell';$('user-list-rows').append(tr);});}
+function render(){renderHeader();renderSelfAvatar();syncCreateRoles();for(const option of $('edit-user-role').options){option.hidden=option.disabled=A.current()?.role!=='Manager'&&!['Staff','Auditor','Freelance'].includes(option.value);}const admin=canManage();settingsAddUser.hidden=!canCreateUser();document.querySelector('.password-settings').hidden=admin;$('user-settings').hidden=!admin;document.querySelector('.reset-panel').hidden=A.current()?.role!=='Manager';if(!admin)return;const users=A.list();$('user-list-count').textContent=String(users.length);$('user-total').textContent='สมาชิกทั้งหมด '+users.length+' คน';$('user-list-rows').replaceChildren();users.forEach((u,i)=>{const tr=document.createElement('tr'),number=document.createElement('td'),cell=document.createElement('td'),label=document.createElement('label'),input=document.createElement('input');number.textContent=String(i+1);label.className='list-profile-photo';label.title='เปลี่ยนรูปโปรไฟล์ '+u.username;input.type='file';input.accept='image/png,image/jpeg,image/webp';input.className='profile-file-input';input.setAttribute('aria-label','เปลี่ยนรูปโปรไฟล์ '+u.username);photo(label,u.avatar,u.username);label.append(input);input.onchange=async()=>{const file=input.files[0];if(!file)return;input.disabled=true;try{await A.setAvatar(u.id,await readPhoto(file));$('user-list-message').textContent='บันทึกรูปโปรไฟล์ '+u.username+' แล้ว';render();}catch(e){$('user-list-message').textContent=e.name==='QuotaExceededError'?'พื้นที่เก็บข้อมูลไม่พอ':e.message;input.disabled=false;}};label.setAttribute('role','button');label.tabIndex=0;const pickExisting=()=>openAvatarPicker(async image=>{await A.setAvatar(u.id,image);$('user-list-message').textContent='บันทึกรูปโปรไฟล์ '+u.username+' แล้ว';render();});label.addEventListener('click',e=>{e.preventDefault();pickExisting();});label.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pickExisting();}});cell.append(label);tr.append(number,cell);[u.username,u.role,new Intl.DateTimeFormat('th-TH',{day:'2-digit',month:'short',year:'numeric',timeZone:'Asia/Bangkok'}).format(new Date(u.createdAt))].forEach(value=>{const td=document.createElement('td');td.textContent=value;tr.append(td);});const actions=document.createElement('td');actions.className='user-row-actions';for(const kind of ['Edit','Delete']){const button=document.createElement('button');button.type='button';button.className='user-action '+kind.toLowerCase();button.innerHTML=kind==='Edit'?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15Z"/></svg> Edit':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg> Delete';button.setAttribute('aria-label',kind+' '+u.username);if(kind==='Delete'&&u.id===A.current()?.id){button.disabled=true;button.title='ไม่สามารถลบบัญชีที่กำลังใช้งานได้';}if(A.current()?.role!=='Manager'&&!['Staff','Auditor','Freelance'].includes(u.role)){button.disabled=true;button.title='เฉพาะ Manager เท่านั้น';}button.onclick=()=>kind==='Edit'?openEdit(u):openDelete(u);actions.append(button);}tr.append(actions);tr.children[3].className='role-cell';$('user-list-rows').append(tr);});}
 function openEdit(u){fillAuditNames();editing=u.id;$('edit-user-name').value=u.username;$('edit-user-email').value=u.email||'';$('edit-user-audit-name').value=u.auditName||'';$('edit-user-role').value=u.role;$('edit-user-password').value='';$('edit-user-message').textContent='';$('edit-user-dialog').showModal();}
 function openDelete(u){deleting=u.id;$('delete-user-description').textContent='ต้องการลบบัญชี '+u.username+' ใช่หรือไม่?';$('delete-user-message').textContent='';$('delete-user-dialog').showModal();}
 function closeEdit(){if(!busy){$('edit-user-dialog').close();$('edit-user-password').value='';}}

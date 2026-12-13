@@ -35,18 +35,59 @@ statusBack.querySelector('svg').style.display=packDetail?'none':'';
 statusBack.querySelector('span').textContent=packDetail?(window.auditPackEntry==='report-inbox'?'กลับแจ้งเตือน':GicNCFlow.labels[window.auditPackEntry]?'กลับ'+GicNCFlow.labels[window.auditPackEntry]:window.auditPackEntry==='status:in-progress'?'กลับอยู่ระหว่างดำเนินการ':window.auditPackEntry==='status:schedule'?'กลับส่งกำหนดการ':window.auditPackEntry==='audit-plan'?'กลับ Audit Plan':'กลับ Audit Pack'):'กลับ Dashboard';const submitted=name==='status:requests'||name==='cert:request-number';document.getElementById('submitted-requests-panel').hidden=!submitted;const confirmed=name==='status:audit-job';document.getElementById('confirmed-audits-panel').hidden=!confirmed;const ncPage=window.GicNCFlow?.labels[name],auditPack=name==='cert:audit-pack'||name==='audit-plan'||name==='status:schedule'||name==='status:in-progress'||['status:nc-followup','status:corrections','status:audit-report'].includes(name);const deliveryPage=name==='status:delivery';document.getElementById('delivery-job-panel').hidden=!deliveryPage;if(deliveryPage)window.refreshSubmittedRequests?.();const certificatePage=name==='status:certificates';document.getElementById('certificate-job-panel').hidden=!certificatePage;if(certificatePage){window.auditPackEntry=name;window.refreshSubmittedRequests?.();}if(auditPack){window.auditPackEntry=name;document.querySelector('#audit-pack-panel h2').textContent='ทะเบียนแผนงานการตรวจรับรอง — '+(ncPage|| (name==='status:in-progress'?'อยู่ระหว่างดำเนินการ':name==='status:schedule'?'ส่งกำหนดการ':name==='audit-plan'?'Audit Plan':'Audit Pack'));}if(packDetail)document.getElementById('pack-back').textContent=window.auditPackEntry==='report-inbox'?'กลับแจ้งเตือน':GicNCFlow.labels[window.auditPackEntry]?'กลับตาราง'+GicNCFlow.labels[window.auditPackEntry]:window.auditPackEntry==='status:in-progress'?'กลับตารางอยู่ระหว่างดำเนินการ':window.auditPackEntry==='status:schedule'?'กลับตารางส่งกำหนดการ':window.auditPackEntry==='audit-plan'?'กลับตาราง Audit Plan':'กลับตาราง Audit Pack';document.getElementById('audit-pack-panel').hidden=!auditPack;if(auditPack)window.refreshSubmittedRequests?.();const impartialityRegister=name==='cert:impartiality';document.getElementById('impartiality-register-panel').hidden=!impartialityRegister;if(impartialityRegister)window.GicImpartialityRegister?.refresh();const auditLog=name==='cert:audit-log';document.getElementById('audit-log-panel').hidden=!auditLog;const decisionReview=name==='status:decision-review';
 document.getElementById('decision-review-panel').hidden=!decisionReview;
 if(decisionReview)window.refreshSubmittedRequests?.();
-const emptyStatus=document.querySelector('.audit-status-empty');emptyStatus.textContent=name==='status:report-review'?'ตัวอย่างเมนู '+statusCard.dataset.statusLabel:'';emptyStatus.hidden=decisionReview||submitted||confirmed||auditLog||auditPack||packDetail||impartialityRegister||certificatePage||deliveryPage;if(confirmed)window.refreshSubmittedRequests?.();if(submitted)window.refreshSubmittedRequests?.();const calendar=name==='job-calendar';document.getElementById('job-calendar-content').hidden=!calendar;if(calendar)window.refreshJobCalendar?.();const clients=['การรับรองระบบงาน','ทะเบียนลูกค้า'].includes(name),requests=name==='ทะเบียนคำขอ',home=name==='Dashboard',audit=name==='Audit Job',settings=name==='Setting',notifications=name==='แจ้งเตือน';document.getElementById('notifications-content').hidden=!notifications;if(notifications&&window.refreshNotifications)window.refreshNotifications();window.GicWorkspace.scrollTo(0,0);title.textContent=referrals?'ทะเบียนผู้แนะนำงาน':renewals?'รอบตรวจ / ต่ออายุ':archive?'แฟ้มเอกสารงาน':tracking?'ติดตามความคืบหน้างาน':calendar?'Job Calendar':packDetail?(GicNCFlow.labels[window.auditPackEntry]|| (window.auditPackEntry==='status:in-progress'?'อยู่ระหว่างดำเนินการ':window.auditPackEntry==='status:schedule'?'ส่งกำหนดการ':window.auditPackEntry==='audit-plan'?'Audit Plan':'Audit Pack')):status?(statusCard?.dataset.statusLabel||GicNCFlow.labels[name]):clients?'ทะเบียนลูกค้า':name;document.getElementById('dashboard-content').hidden=!home;if(home){window.GicDataOverview?.render();window.GicAuditCounter?.render();}document.getElementById('clients-content').hidden=!clients;document.getElementById('requests-content').hidden=!requests;document.getElementById('module-content').hidden=legacy||referrals||renewals||leave||archive||tracking||home||clients||requests||audit||settings||notifications||status||calendar;document.getElementById('settings-content').hidden=!settings;document.getElementById('audit-content').hidden=!audit;if(audit&&!resumeAudit&&window.prepareAuditPage)window.prepareAuditPage();document.getElementById('open-request').hidden=name!=='การรับรองระบบงาน';if(requests&&window.prepareRequest)window.prepareRequest();document.getElementById('module-title').textContent=name;document.querySelectorAll('.nav-item[data-page]').forEach(b=>{const active=b.dataset.page===name||(b.dataset.page==='cert:audit-report'&&(name==='status:audit-report'||(packDetail&&window.auditPackEntry==='status:audit-report')))||(packDetail&&b.dataset.page===(window.auditPackEntry||'cert:audit-pack'))||(requests&&b.dataset.page==='การรับรองระบบงาน')||(name==='ใบกำกับภาษี/ใบเสร็จรับเงิน'&&b.dataset.page==='ใบกำกับภาษี');b.classList.toggle('active',active);if(active){b.setAttribute('aria-current','page');document.getElementById('module-icon').innerHTML=b.querySelector('svg').outerHTML}else b.removeAttribute('aria-current')});const inCertification=name==='status:audit-report'||name.startsWith('cert:')||legacy||clients||requests||audit;document.getElementById('certification-toggle').classList.toggle('active',inCertification);if(inCertification)setCertificationExpanded(true);if(clients){const formView=name==='การรับรองระบบงาน';document.getElementById('client-form').hidden=!formView;document.querySelector('.registry').hidden=formView;document.querySelector('.client-intro').hidden=!formView;renderClients();}}
-function setCertificationExpanded(open){document.getElementById('certification-submenu').hidden=!open;document.getElementById('certification-toggle').setAttribute('aria-expanded',String(open));}
-const certificationToggle=document.getElementById('certification-toggle'),certificationSubmenu=document.getElementById('certification-submenu');
-certificationToggle.addEventListener('click',()=>setCertificationExpanded(certificationSubmenu.hidden));
-certificationSubmenu.addEventListener('keydown',e=>{if(e.key==='Escape'){setCertificationExpanded(false);certificationToggle.focus();}});
+const emptyStatus=document.querySelector('.audit-status-empty');emptyStatus.textContent=name==='status:report-review'?'ตัวอย่างเมนู '+statusCard.dataset.statusLabel:'';emptyStatus.hidden=decisionReview||submitted||confirmed||auditLog||auditPack||packDetail||impartialityRegister||certificatePage||deliveryPage;if(confirmed)window.refreshSubmittedRequests?.();if(submitted)window.refreshSubmittedRequests?.();const calendar=name==='job-calendar';document.getElementById('job-calendar-content').hidden=!calendar;if(calendar)window.refreshJobCalendar?.();const clients=['การรับรองระบบงาน','ทะเบียนลูกค้า'].includes(name),requests=name==='ทะเบียนคำขอ',home=name==='Dashboard',audit=name==='Audit Job',settings=name==='Setting',notifications=name==='แจ้งเตือน';document.getElementById('notifications-content').hidden=!notifications;if(notifications&&window.refreshNotifications)window.refreshNotifications();window.GicWorkspace.scrollTo(0,0);title.textContent=referrals?'ทะเบียนผู้แนะนำงาน':renewals?'รอบตรวจ / ต่ออายุ':archive?'แฟ้มเอกสารงาน':tracking?'ติดตามความคืบหน้างาน':calendar?'Job Calendar':packDetail?(GicNCFlow.labels[window.auditPackEntry]|| (window.auditPackEntry==='status:in-progress'?'อยู่ระหว่างดำเนินการ':window.auditPackEntry==='status:schedule'?'ส่งกำหนดการ':window.auditPackEntry==='audit-plan'?'Audit Plan':'Audit Pack')):status?(statusCard?.dataset.statusLabel||GicNCFlow.labels[name]):clients?'ทะเบียนลูกค้า':name;document.getElementById('dashboard-content').hidden=!home;if(home){window.GicDataOverview?.render();window.GicAuditCounter?.render();}document.getElementById('clients-content').hidden=!clients;document.getElementById('requests-content').hidden=!requests;document.getElementById('module-content').hidden=legacy||referrals||renewals||leave||archive||tracking||home||clients||requests||audit||settings||notifications||status||calendar;document.getElementById('settings-content').hidden=!settings;document.getElementById('audit-content').hidden=!audit;if(audit&&!resumeAudit&&window.prepareAuditPage)window.prepareAuditPage();document.getElementById('open-request').hidden=name!=='การรับรองระบบงาน';if(requests&&window.prepareRequest)window.prepareRequest();document.getElementById('module-title').textContent=name;document.querySelectorAll('.nav-item[data-page]').forEach(b=>{const active=b.dataset.page===name||(b.dataset.page==='cert:audit-report'&&(name==='status:audit-report'||(packDetail&&window.auditPackEntry==='status:audit-report')))||(packDetail&&b.dataset.page===(window.auditPackEntry||'cert:audit-pack'))||(requests&&b.dataset.page==='การรับรองระบบงาน')||(name==='ใบกำกับภาษี/ใบเสร็จรับเงิน'&&b.dataset.page==='ใบกำกับภาษี');b.classList.toggle('active',active);if(active){b.setAttribute('aria-current','page');document.getElementById('module-icon').innerHTML=b.querySelector('svg').outerHTML}else b.removeAttribute('aria-current')});const inCertification=name==='status:audit-report'||name.startsWith('cert:')||legacy||clients||requests||audit;certificationNav.setActive(inCertification);
+financeNav.setActive(!!financeNav.menu.querySelector('[aria-current="page"]'));
+if(clients){const formView=name==='การรับรองระบบงาน';document.getElementById('client-form').hidden=!formView;document.querySelector('.registry').hidden=formView;document.querySelector('.client-intro').hidden=!formView;renderClients();}}
 const mobileNavigation=matchMedia('(max-width:650px)');
-function positionCertificationMenu(){if(mobileNavigation.matches)document.querySelector('aside nav').after(certificationSubmenu);else document.querySelector('.certification-nav-group').append(certificationSubmenu);}
-mobileNavigation.addEventListener('change',positionCertificationMenu);positionCertificationMenu();
+function sidebarGroup(id,remember=false){
+ const toggle=document.getElementById(id+'-toggle');
+ const menu=document.getElementById(id+'-submenu');
+ const group=toggle.parentElement;
+ const key='gic.sidebar.'+id+'.'+window.GicAccounts?.current()?.id;
+ function expand(open){
+  if(open&&mobileNavigation.matches){
+   for(const other of sidebarGroups)if(other.menu!==menu)other.expand(false);
+  }
+  menu.hidden=!open;
+  toggle.setAttribute('aria-expanded',String(open));
+ }
+ function choose(open){
+  expand(open);
+  if(remember)try{localStorage.setItem(key,String(open));}catch{}
+ }
+ toggle.addEventListener('click',()=>choose(menu.hidden));
+ menu.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){choose(false);toggle.focus();}
+ });
+ return {menu,expand,
+  setActive(active){
+   toggle.classList.toggle('active',active);
+   if(active&&!group.closest('.sidebar-collapsed'))expand(true);
+  },
+  position(){
+   if(mobileNavigation.matches)document.querySelector('aside nav').after(menu);
+   else group.append(menu);
+  },
+  restore(){
+   if(remember&&!mobileNavigation.matches)try{expand(localStorage.getItem(key)==='true');}catch{}
+  }
+ };
+}
+const certificationNav=sidebarGroup('certification');
+const financeNav=sidebarGroup('finance',true);
+const sidebarGroups=[certificationNav,financeNav];
+function positionSidebarGroups(){
+ for(const group of sidebarGroups)group.position();
+ if(mobileNavigation.matches&&!certificationNav.menu.hidden&&!financeNav.menu.hidden){
+  (financeNav.menu.querySelector('[aria-current]')?certificationNav:financeNav).expand(false);
+ }
+}
+mobileNavigation.addEventListener('change',positionSidebarGroups);
+positionSidebarGroups();
+financeNav.restore();
 document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
 document.getElementById('back-dashboard').addEventListener('click',()=>showPage('Dashboard'));
 
-document.getElementById('logout-button').addEventListener('click',async()=>{await GicAccounts.logout();window.location.replace('index.html');});
 function showClientCreated(client){
  const dialog=document.createElement('dialog');dialog.className='audit-success-dialog';dialog.setAttribute('aria-labelledby','client-success-title');
  dialog.innerHTML='<div class="audit-success-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg></div><h2 id="client-success-title">เพิ่มลูกค้าใหม่เรียบร้อยแล้ว</h2><p><strong data-client-company></strong><br><span data-client-number></span><br>ข้อมูลลูกค้าได้รับการบันทึกแล้ว<br>กด “ตกลง” เพื่อกรอกข้อมูลคำขอต่อ</p><button type="button" id="client-success-ok" autofocus>ตกลง</button>';

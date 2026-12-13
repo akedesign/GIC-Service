@@ -42,6 +42,10 @@ dialog.querySelector('[data-permission-save]').onclick=async()=>{if(busy)return;
 function sync(){
  const u=GicAccounts.current();card.hidden=u?.role!=='Manager';if(dialog.open&&u?.role!=='Manager'){dirty=false;dialog.close();}
  for(const node of document.querySelectorAll('[data-page]')){const denied=!P.canPage(node.dataset.page);node.classList.toggle('permission-hidden',denied);}
+ // Mobile places the submenu outside the group, so guard both elements.
+ const hideFinance=!P.can('finance')&&!P.canPage('referrals');
+ document.querySelector('.finance-nav-group').classList.toggle('permission-hidden',hideFinance);
+ $('finance-submenu').classList.toggle('permission-hidden',hideFinance);
  $('dashboard-data-overview').hidden=!P.canViewDataOverview();
  $('overview-customers')?.classList.toggle('permission-hidden',!P.can('clients'));window.refreshUserList?.();if(u&&!P.canPage(P.currentPage())){document.querySelectorAll('dialog[open]').forEach(d=>d.close());window.showPage?.('Dashboard');}
 }
