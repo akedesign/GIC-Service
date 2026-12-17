@@ -13,17 +13,28 @@ let scrolled=null;w.HTMLElement.prototype.scrollIntoView=function(){scrolled=thi
 w.matchMedia=()=>({matches:false,addEventListener(){}});w.print=()=>{};
 Object.defineProperty(d,'fonts',{value:{ready:Promise.resolve()}});
 w.GicCloud={database:async()=>({transaction:()=>({objectStore:()=>({get(){const req={};setTimeout(()=>{req.result=structuredClone(record);req.onsuccess();},0);return req;}})})})};
-w.GicSigning={user:()=> 'admin',isTestAdmin:()=>true,version:r=>r?.revision||0,update:async(id,fn)=>record=fn(structuredClone(record)),assertStage(){},recipientForRole:()=> 'น้ำแข็ง',signSelf:async(id,role,rev)=>{record.review.values.f140=true;record.review.values.f141=false;record.review.signRequests[role]={status:'accepted',revision:rev,signer:'น้ำแข็ง',signature:'data:image/svg+xml,<svg/>',decidedAt:new Date().toISOString()};return structuredClone(record);}};
+w.GicSigning={signOwn:(r,role)=>{
+ assert.equal(role,'ผู้ทวนสอบคำขอ');
+ r.review.signRequests[role]={status:'accepted',revision:r.review.revision,signer:'qa-verifier',signature:'data:image/svg+xml,<svg/>',decidedAt:new Date().toISOString()};
+ return r;
+},user:()=> 'admin',isTestAdmin:()=>true,version:r=>r?.revision||0,update:async(id,fn)=>record=fn(structuredClone(record)),assertStage(){},recipientForRole:()=> 'qa-reviewer',signSelf:async(id,role,rev)=>{record.review.values.f140=true;record.review.values.f141=false;record.review.signRequests[role]={status:'accepted',revision:rev,signer:'qa-reviewer',signature:'data:image/svg+xml,<svg/>',decidedAt:new Date().toISOString()};return structuredClone(record);}};
 w.eval(fs.readFileSync('dist/review.js','utf8'));
 (async()=>{
  await new Promise(r=>setTimeout(r,30));assert.equal(d.querySelector('main').hidden,false);assert.equal(scrolled,'review-summary');assert.equal(d.querySelector('[data-field=f109]').value,'ISO 22000:2018');assert.equal(d.querySelector('[data-field=f114]').value,'GHPs Codex');
  const note=d.querySelector('[data-field=f21]');note.value='ตรวจเอกสารครบ';note.dispatchEvent(new w.Event('input'));
  d.querySelector('#r20-yes').checked=true;
  await d.querySelector('#save-review').onclick();assert.equal(record.review.values.f21,'ตรวจเอกสารครบ');assert.equal(record.review.values.r20,'มี');
- record.review.signRequests['ผู้ตรวจสอบคำขอ']={status:'pending',revision:record.review.revision,recipient:'น้ำแข็ง'};w.dispatchEvent(new w.Event('gic-sign-change'));await new Promise(r=>setTimeout(r,20));assert(d.querySelector('.check-sign').hidden,'pending Check must be hidden');
+ record.review.signRequests['ผู้ตรวจสอบคำขอ']={status:'pending',revision:record.review.revision,recipient:'qa-reviewer'};w.dispatchEvent(new w.Event('gic-sign-change'));await new Promise(r=>setTimeout(r,20));assert(d.querySelector('.check-sign').hidden,'pending Check must be hidden');
  await d.querySelector('.check-sign').onclick();assert(d.querySelector('[data-field=f140]').checked);assert.equal(d.querySelector('.signature').dataset.accepted,'true');
  await d.querySelector('#save-review').onclick();assert.equal(record.review.signRequests['ผู้ตรวจสอบคำขอ'].status,'accepted','saving accepted form must retain signature');
- record.review.values.f145=true;record.review.signRequests['ผู้ทวนสอบคำขอ']={...record.review.signRequests['ผู้ตรวจสอบคำขอ'],signer:'หนู'};
+ d.querySelector('[data-field=f145]').checked=true;
+ await d.querySelector('#save-review').onclick();
+ const approvalTime=record.review.approvedAt;
+ assert.ok(Number.isFinite(Date.parse(approvalTime)));
+ assert.equal(record.review.approvedRevision,record.review.revision);
+ await d.querySelector('#save-review').onclick();
+ assert.equal(record.review.approvedAt,approvalTime,'resaving cannot postpone expiry');
+record.review.signRequests['ผู้ทวนสอบคำขอ']={...record.review.signRequests['ผู้ตรวจสอบคำขอ'],signer:'qa-verifier'};
  w.dispatchEvent(new w.Event('gic-sign-change'));await new Promise(r=>setTimeout(r,20));assert(d.querySelector('[data-field=f145]').checked);assert.equal(d.querySelectorAll('.signature[data-accepted=true]').length,2);
  console.log('PASS: all 191 legacy controls preserved; four pages; Manday autofill; save; accepted signatures synchronize checkboxes and survive resave');w.close();
 })().catch(e=>{console.error(e);process.exitCode=1;w.close();});

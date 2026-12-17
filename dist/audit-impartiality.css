@@ -131,3 +131,27 @@ html body .meeting-controls .declaration-activities button[aria-pressed=true] {
 }
 
 .ci-original .ci-slot input[data-ci-choice][aria-invalid=true]{outline:2px solid #a53a32;outline-offset:2px}
+
+/* The native picker stays on the signing line above the printed name. */
+html body .ci-sheet.ci-original .ci-slot > [data-ci-signature] {
+  pointer-events:none;display:flex;align-items:center;justify-content:center;
+  font:400 14px/1.2 GICDocumentThai,Arial,sans-serif!important;
+}
+html body .ci-sheet.ci-original .ci-slot > select[data-ci-witness] {
+  position:absolute;inset:0;z-index:1;
+}
+html body .ci-sheet.ci-original .ci-slot > select.ci-picked {opacity:0!important}
+.ci-original .ci-slot:has(select[data-ci-witness]:enabled):focus-within {
+  outline:1px solid #ac821c;border-radius:4px;
+}
+@media screen {
+  .ci-original .ci-slot:has(select[data-ci-witness]:enabled)::after {
+    content:"";position:absolute;right:5px;top:40%;height:6px;width:6px;
+    border:solid #776237;border-width:0 1.5px 1.5px 0;
+    transform:rotate(45deg);pointer-events:none;
+  }
+}
+@media print {
+  .ci-original .ci-slot > select[data-ci-witness],
+  .ci-original .ci-slot > [data-ci-signature]:not(:has(img)) {visibility:hidden}
+}

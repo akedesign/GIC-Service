@@ -28,7 +28,31 @@ function collect(rows,actor=window.GicAccounts?.current()){
  }
  return items;
 }
+function schedules(rows){
+ const actor=window.GicAccounts?.current();
+ const items=window.GicAuditWorkflow.scheduleNotices(rows,actor,window.GicPermissions);
+ const seen=reads()[actor?.id]||{};
+ return items.map(item=>({...item,read:!!seen[item.id]}));
+}
+async function openSchedule(item){
+ const actorId=window.GicAccounts.current()?.id;
+ const latest=schedules(await GicSigning.all()).find(n=>n.id===item.id&&n.recipientId===actorId);
+ if(!latest||actorId!==window.GicAccounts.current()?.id){
+  await window.refreshNotifications?.();
+  throw Error('กำหนดการนี้เปลี่ยนแปลงแล้ว หรือไม่มีงานรอส่ง');
+ }
+ showPage('status:schedule');
+ if(window.auditPackEntry!=='status:schedule'||document.getElementById('audit-pack-panel').hidden)return false;
+ await markRead(latest);
+ await Promise.all([window.refreshSubmittedRequests?.(),window.refreshNotifications?.()]);
+ if(window.auditPackEntry!=='status:schedule'||actorId!==window.GicAccounts.current()?.id)return false;
+ const link=[...document.querySelectorAll('#audit-pack-rows .submitted-request-link')].find(button=>
+  latest.numbers.includes(button.textContent)&&!button.closest('tr').classList.contains('schedule-completed-row'));
+ link?.scrollIntoView({block:'center'});
+ link?.focus({preventScroll:true});
+ return true;
+}
 async function markRead(item){await GicCloud.api('read',{id:item.id});await GicCloud.refresh();window.GicSigning?.signal();}
-window.GicPlanNotifications={stamp,collect,markRead,isLead,READ_KEY};
+window.GicPlanNotifications={stamp,collect,schedules,openSchedule,markRead,isLead,READ_KEY};
 window.addEventListener('storage',event=>{if(event.key===READ_KEY)window.refreshNotifications?.();});
 })();

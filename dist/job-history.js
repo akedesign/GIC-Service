@@ -8,7 +8,7 @@ function state(record,job,slot){
  const route=record.ncRouting?.[slot]?.number===job.number?record.ncRouting[slot]:null;
  const closure=record.ncClosures?.[slot]?.number===job.number?record.ncClosures[slot]:null;
  const reviews=Object.fromEntries(Object.entries(job.documentReviews||{}).map(([key,r])=>[key,{status:r?.status||null,at:r?.at||null,note:r?.note||null}]));
- return {stage:progress.stage,label:progress.label,tone:progress.tone,status:job.status||null,owner:job.team?.['Lead Auditor']||null,createdAt:job.createdAt||null,confirmedAt:job.confirmedAt||null,submittedAt:job.auditPlanSubmittedAt||null,inProgressAt:job.inProgressAt||null,planReview:job.auditPlanReview||null,reviews,nc:route?{outcome:route.outcome,submittedAt:route.submittedAt||null,correctedAt:route.correctedAt||null}:null,closure:closure?{closed:!!closure.closed,updatedAt:closure.updatedAt||null}:null};
+ return {stage:progress.stage,label:progress.label,tone:progress.tone,status:job.status||null,owner:job.team?.['Lead Auditor']||null,createdAt:job.createdAt||null,confirmedAt:job.confirmedAt||null,submittedAt:job.auditPlanSubmittedAt||null,inProgressAt:job.inProgressAt||null,planReview:job.auditPlanReview||null,...(job.reportCompletion?{reportCompletion:job.reportCompletion}:{}),...(job.driveSteps?{driveSteps:job.driveSteps}:{}),reviews,nc:route?{outcome:route.outcome,submittedAt:route.submittedAt||null,correctedAt:route.correctedAt||null}:null,closure:closure?{closed:!!closure.closed,updatedAt:closure.updatedAt||null}:null};
 }
 function capture(before,after,user,now=new Date().toISOString()){
  if(after.kind==='impartiality-meeting')return after;

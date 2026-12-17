@@ -32,6 +32,17 @@ function saveReview(r,values,explicit,signVerifier){
   return [role,{...n,status:'superseded',signature:null,read:true}];
  }));
  const review={...old,values,documentDate,revision,signRequests,updatedAt:now};
+ // Saving or printing an unchanged form must not restart the register's seven days.
+ if(!values.f145||negative(values)){
+  delete review.approvedAt;
+  delete review.approvedRevision;
+ }else if(!old?.values?.f145){
+  review.approvedAt=now;
+  review.approvedRevision=revision;
+ }else if(old.approvedRevision==null&&!old.signRequests?.[verifier]){
+  review.approvedAt=old.approvedAt||old.updatedAt;
+  review.approvedRevision=version;
+ }
  if(signVerifier || (values.f145 && !old?.values?.f145)) {
   if(!values.f145 || negative(values))throw Error('กรุณาตรวจสอบผลการทวนสอบ');
   return GicSigning.signOwn({...r,review},verifier,old?.signRequests?.[verifier]);
@@ -83,7 +94,12 @@ for(const [key,opposite] of [['f140','f141'],['f141','f140'],['f145','f146'],['f
 }
 fields.forEach(f=>f.addEventListener('input',()=>{dirty=true;fit(f);renderSignatures();status.textContent=overflow()?'ข้อความเกินพื้นที่หน้า กรุณาย่อข้อความก่อนพิมพ์':'มีการแก้ไขที่ยังไม่ได้บันทึก';}));
 let signatureRole='';
-function signerFullName(signer){const names={admin:'นางสาวนิชาภา บุตรน้อย','หนู':'นางสาวนิชาภา บุตรน้อย','น้ำแข็ง':'นางสาววินิตา เนตรวิจิตร'};return names[String(signer||'').trim().toLowerCase()]||'';}
+function signerFullName(signer){
+ const value=String(signer||'').trim();
+ const role=value.toLowerCase()==='admin'?'หนู':value;
+ if(!['หนู','น้ำแข็ง'].includes(role))return '';
+ return window.GicAuditPeople?.names.find(auditName=>window.GicSigningIdentity.name({auditName})===role)||'';
+}
 function renderSignatures(){
  const values=collect(),closed=locked(record),rejected=closed||negative(values),actor=GicSigning.user();
  $('save-review').disabled=$('save-bottom').disabled=saving||closed;

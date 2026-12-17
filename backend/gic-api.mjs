@@ -335,8 +335,7 @@ export async function handleGicApi(request, env) {
     }
     if (action === 'referrals') {
       checkJobGeneration(input.generation,jobGeneration(settings));
-      if (!['Manager','Admin'].includes(who.role)) fail('ไม่มีสิทธิ์',403);
-      return jsonResponse(await referrals(db,who,P,input.generation,await rows(db),input.ops));
+      return jsonResponse(await referrals(db,who,P,input.generation,await rows(db),input.ops,false,input.scope));
     }
     if (action === 'annual-kpi') return jsonResponse(await annualKpi(db, who, input, P));
     if (action === 'team-presence') {
@@ -449,6 +448,42 @@ export async function handleGicApi(request, env) {
       });
     }
 
+    if (action === 'impartiality-witness') {
+      const identity = ctx.GicSigningIdentity;
+      const {requestId, slot, number, witness, documentNumber} = input;
+      if (!requestId || typeof slot !== 'string' || typeof witness !== 'string' || witness.length > 180) fail('ข้อมูลพยานไม่ถูกต้อง');
+      const accountId = identity.witnessAccount(witness);
+      if (!accountId) fail('ไม่พบพยานที่ผูกกับบัญชี', 404);
+      const row = await db.first("SELECT payload FROM records WHERE kind = 'request' AND id = ?", [String(requestId)]);
+      const record = row && parseJson(row.payload, null);
+      const selected = fields => Object.entries(fields || {}).some(([key, value]) =>
+        /_witness[12]Name$/.test(key) && identity.witnessKey(value) === identity.witnessKey(witness));
+      let allowed = false;
+      if (slot === 'meeting') {
+        if (!record && !documentNumber && /^impartiality-meeting:[0-9a-f-]{36}$/i.test(requestId)) {
+          allowed = P.can('impartiality', 'edit');
+        } else if (record?.kind === 'impartiality-meeting' && record.documentNumber === documentNumber) {
+          allowed = P.can('impartiality', 'view', record) && selected(record.fields);
+        }
+      } else if (record && Object.hasOwn(record.auditJobs || {}, slot)) {
+        const job = record.auditJobs[slot];
+        if (number && job.number === number) {
+          const issued = record.impartialitySubmissions?.[slot];
+          const document = issued?.number === number && issued.rows?.find(item => item.number === documentNumber);
+          if (documentNumber && document) {
+            allowed = P.can('impartiality', 'view', record, job) &&
+              selected(document.document?.fields || job.auditImpartiality?.fields);
+          } else if (!documentNumber && job.status === 'confirmed' && !record.requestCancellation) {
+            allowed = P.can('pack', 'edit', record, job) ||
+              (P.can('pack', 'view', record, job) && selected(job.auditImpartiality?.fields));
+          }
+        }
+      }
+      if (!allowed) fail('ไม่มีสิทธิ์ใช้ลายเซ็นสำหรับหนังสือนี้', 403);
+      const image = settings.find(item => item.key === 'profile:' + accountId)?.payload?.image;
+      return jsonResponse({image: /^data:image\/(png|jpeg|webp);base64,/.test(image || '') ? image : ''});
+    }
+
     if (action === 'notification-history') return jsonResponse({items: await notificationHistory(db, who.id)});
 
     if (action === 'records') {
@@ -507,6 +542,7 @@ export async function handleGicApi(request, env) {
         validateMutation(deciding ? before : shown, next, ctx, who);
         await validateFiles(db, who, deciding ? before : shown, next);
         if (before && !deciding) next = mergeVisible(before, shown, next);
+        delete next._scheduleHolds; // view-only holds for partially visible groups
         if (!before) {
           if (next.kind === 'impartiality-meeting') {
             if (next.id !== undefined && !/^impartiality-meeting:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(next.id))) {
@@ -546,6 +582,18 @@ export async function handleGicApi(request, env) {
           job.createdById = old?.createdById || who.id;
           job.createdAt = old?.createdAt || now;
           job.updatedAt = now;
+          if (job.reportCompletion && !same(old?.reportCompletion, job.reportCompletion)) {
+            job.reportCompletion.at = now;
+            job.reportCompletion.by = who.username;
+            job.reportCompletion.actorId = who.id;
+          }
+          for (const [key, stamp] of Object.entries(job.driveSteps || {})) {
+            if (!old?.driveSteps?.[key]) {
+              stamp.at = now;
+              stamp.by = who.username;
+              stamp.actorId = who.id;
+            }
+          }
           if (job.confirmedAt && !old?.confirmedAt) job.confirmedAt = now;
           for (const k of ['auditPlanSubmittedAt', 'inProgressAt']) {
             if (job[k] !== old?.[k] && job[k]) {
@@ -626,7 +674,7 @@ export async function handleGicApi(request, env) {
           );
         } else {
           await archiveDeparting(db, before, next, permissionSettings);
-          const extra=input.referrals?await referrals(db,who,P,input.generation,[next],input.referrals,true):null;
+          const extra=input.referrals?await referrals(db,who,P,input.generation,[next],input.referrals,true,'names',before):null;
           const updated = await recordWithWork(db,
             "UPDATE records SET payload = ?, revision = ?, updated_at = ? WHERE kind = 'request' AND id = ? AND revision = ?"+(extra?.where||""),
             [JSON.stringify(next), revision, now, String(next.id), before._cloudRevision,...(extra?.args||[])], before, next, who, now,extra?.statement
@@ -767,6 +815,8 @@ export async function handleGicApi(request, env) {
         if (!P.canRenewals()) fail('ไม่มีสิทธิ์ดูรอบตรวจ / ต่ออายุ', 403);
         const row = await db.first("SELECT payload FROM records WHERE kind = 'client' AND id = ?", [input.id.split(':')[1]]);
         allowed = row && renewalNotices([parseJson(row.payload, {})], new Date(), settings.find(s=>s.key==='renewal-alerts')?.payload, who.id).some(item => item.id === input.id);
+      } else if (typeof input.id === 'string' && input.id.startsWith('audit-schedule:')) {
+        allowed = ctx.GicAuditWorkflow.scheduleNotices(visibleRecords, who, P).some(n => n.id === input.id);
       } else if (typeof input.id === 'string' && input.id.startsWith('leave:')) {
         P.manager();
         const [, ownerId] = input.id.split(':');

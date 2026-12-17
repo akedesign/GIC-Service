@@ -3,9 +3,9 @@ const panel=GicAuditUploadDocument.create({panel:'pack-panel-6',key:'auditReport
 const flow=GicReportReview;
 const button=label=>{const b=document.createElement('button');b.type='button';b.textContent=label;return b;};
 let writing=false;
-function viewCorrection(file){
+function viewCorrection(file,label='เอกสารที่ผู้ตรวจส่งให้แก้ไข'){
  const dialog=document.createElement('dialog');dialog.className='report-correction-dialog';
- dialog.setAttribute('aria-label','เอกสารที่ผู้ตรวจส่งให้แก้ไข');
+ dialog.setAttribute('aria-label',label);
  const close=button('ปิด'),title=document.createElement('strong'),pages=document.createElement('div');
  title.textContent=file.name;pages.className='audit-upload-pages';close.onclick=()=>dialog.close();
  dialog.append(title,close,pages);document.body.append(dialog);dialog.showModal();
@@ -13,63 +13,43 @@ function viewCorrection(file){
  dialog.onclose=()=>{viewer.clear();dialog.remove();};
  viewer.show(file,()=>{}).catch(e=>{pages.textContent=e.message;});
 }
-function chooseReviewer(onSend){
- const dialog=document.createElement('dialog');dialog.className='ap-review-dialog report-recipient-dialog';dialog.setAttribute('aria-label','เลือกผู้ตรวจ Audit Report');
- const title=document.createElement('h2'),close=button('ปิด'),form=document.createElement('form'),send=button('ส่งตรวจ'),status=document.createElement('p');
- title.textContent='เลือกผู้ตรวจ Audit Report';close.dataset.uiClose='';close.onclick=()=>dialog.close();
- status.setAttribute('role','status');send.type='submit';send.disabled=true;
- for(const person of flow.reviewers()){
-  if(person.id===GicAccounts.current()?.id)continue;
-  const label=document.createElement('label'),input=document.createElement('input');input.type='radio';input.name='reviewer';input.value=person.id||'';input.disabled=!person.id;
-  input.onchange=()=>{send.disabled=false;};label.append(input,document.createTextNode(person.label+' · '+person.name+(person.id?'':' (ไม่พบบัญชีที่ผูกชื่อ)')));form.append(label);
- }
- send.className='ap-review-submit';form.append(status,send);dialog.append(close,title,form);document.body.append(dialog);dialog.showModal();dialog.onclose=()=>dialog.remove();
- form.onsubmit=async e=>{e.preventDefault();if(writing||!form.elements.reviewer.value)return;send.disabled=close.disabled=true;
-  try{await onSend(form.elements.reviewer.value);dialog.close();}catch(error){status.textContent=error.message;}finally{send.disabled=close.disabled=false;}
- };dialog.oncancel=e=>{if(writing)e.preventDefault();};
-}
 function render(record,job,slot){
- const actor=GicAccounts.current(),report=job.auditReport||{},review=report.review;
- let file=report.uploadedPdf,uploading=false;
- const readOnly=window.auditPackEntry==='report-inbox'||flow.locked(report)||!GicPermissions.can('reports','edit',record,job);
- const ui=panel.render(record,job,slot,{readOnly,onUploadState(busy,saved){
-  uploading=busy;file=saved;
-  if(!busy){job.auditReport={...job.auditReport,uploadedPdf:saved};GicAuditApproval.stamp(job);}
-  refresh();
- }});
- const send=button(review?'ส่งฉบับแก้ไขให้'+review.reviewerName:'ส่งตรวจ'),decide=button('การพิจารณา'),state=document.createElement('strong');
- const controls=document.createElement('div');controls.className='report-review-controls';ui.bar.after(controls);
- send.className='continue-btn';decide.className='ap-review-open';controls.append(state,send,decide);
- if(review?.attachment){const view=button('ดูไฟล์ที่ผู้ตรวจส่งให้แก้ไข');view.onclick=()=>viewCorrection(review.attachment);controls.append(view);}
- function refresh(){
-  const status=review?.status;
-  state.textContent=status==='pending'?'รอ '+review.reviewerName+' พิจารณา':status==='rejected'?'ส่งกลับให้แก้ไข':status==='approved'?'ผ่านการพิจารณาแล้ว':'';
-  send.hidden=readOnly||!file;send.disabled=uploading||writing||(status==='rejected'&&review.fileId===file?.id);
-  decide.hidden=status!=='pending'||review.reviewerId!==actor?.id;
+ const actor=GicAccounts.current(),review=job.auditReport?.review;
+ const inbox=window.auditPackEntry==='report-inbox';
+ const host=document.getElementById('pack-panel-6');
+ // Existing PDF reviews can still be completed by the assigned reviewer.
+ const deciding=review?.status==='pending'&&review.reviewerId===actor?.id;
+ if(!inbox&&!deciding){
+  panel.cleanup();
+  host.classList.remove('audit-upload-panel');
+  host.replaceChildren();
+  GicDriveSteps.mount(host,record,job,slot,'report','Audit Report');
+  if(review?.attachment){
+   const view=button('ดูไฟล์ที่ผู้ตรวจส่งให้แก้ไข');
+   view.onclick=()=>viewCorrection(review.attachment);host.append(view);
+  }
+  return;
  }
+ const ui=panel.render(record,job,slot,{readOnly:true});
+ if(!inbox)GicDriveSteps.mount(host,record,job,slot,'report','Audit Report');
+ if(!deciding)return;
+ const decide=button('การพิจารณา');
+ decide.className='ap-review-open';ui.bar.after(decide);
  async function update(change){
   if(writing)throw Error('กำลังบันทึก');writing=true;
   try{
-   const saveReview=review?.status==='pending'?((id,change)=>GicSigning.reviewDecision(id,slot,'pdf',change)):GicSigning.update;
-   const result=await saveReview(record.id,r=>{
+   const result=await GicSigning.reviewDecision(record.id,slot,'pdf',r=>{
     const j=r.auditJobs?.[slot];if(!j||j.number!==job.number)throw Error('ไม่พบงานนี้');
     return {...r,auditJobs:{...r.auditJobs,[slot]:{...j,auditReport:{...j.auditReport,review:change(r,j)}}}};
    });
    Object.assign(job,{auditReport:result.auditJobs[slot].auditReport});return job;
   }finally{writing=false;}
  }
- async function submit(id){
-  if(uploading||!file)throw Error('กรุณารอให้ไฟล์อัปโหลดเสร็จ');
-  await update((r,j)=>flow.submit(r,j,file.id,id,crypto.randomUUID(),new Date().toISOString()));
-  render(record,job,slot);GicAuditApproval.stamp(job);await window.refreshNotifications?.();
- }
- send.onclick=()=>{if(send.disabled)return;if(review)submit(review.reviewerId).catch(e=>ui.message.textContent=e.message);else chooseReviewer(submit);};
  decide.onclick=()=>GicAuditApproval.openReport(job,{message:ui.message,async save(status,attachment,date){
   let correction=null;
   if(status==='rejected'){await GicAuditUploadDocument.validateReadablePdf(attachment);correction={id:crypto.randomUUID(),name:attachment.name,size:attachment.size,blob:new Blob([attachment],{type:'application/pdf'})};}
   return update((r,j)=>flow.decide(r,j,review.round,status,correction,date,crypto.randomUUID(),new Date().toISOString()));
  },afterReview:async()=>{render(record,job,slot);await window.refreshNotifications?.();}},decide);
- refresh();
 }
 async function openNotice(n){
  try{
@@ -83,5 +63,5 @@ async function openNotice(n){
   await GicPlanNotifications.markRead(n);await window.refreshNotifications?.();return true;
  }catch(error){document.getElementById('notification-message').textContent=error.message;return false;}
 }
-window.GicAuditReport={render,viewCorrection,openNotice,cleanup:panel.cleanup,canLeave:()=>!writing&&panel.canLeave()};
+window.GicAuditReport={render,viewCorrection,openNotice,cleanup:panel.cleanup,canLeave:()=>!writing&&GicDriveSteps.canLeave()&&panel.canLeave()};
 })();

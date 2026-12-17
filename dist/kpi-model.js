@@ -10,7 +10,7 @@
   }
   function jobs(records) {
     return records.flatMap(r => Object.entries(r.auditJobs || {}).filter(([,j]) => j.number && j.status === 'confirmed' && !r.requestCancellation && !j.delivery?.at)
-      .map(([slot,j]) => ({key:jobKey(r,slot), number:j.number, company:j.company || r.company || '', submitted:{plan:!!j.auditPlanSubmittedAt,report:!!j.auditReport?.uploadedPdf,delivery:!!j.delivery?.at}})));
+      .map(([slot,j]) => ({key:jobKey(r,slot), number:j.number, company:j.company || r.company || '', submitted:{plan:!!j.auditPlanSubmittedAt,report:!!(j.auditReport?.uploadedPdf||j.driveSteps?.report?.at),delivery:!!j.delivery?.at}})));
   }
   function changes(before, after, user, at) {
     const output=[];
@@ -25,7 +25,11 @@
       if (j.auditPlanSubmittedAt && j.auditPlanSubmittedAt!==old.auditPlanSubmittedAt) add(phases.plan,{kind:'submit',phase:'plan'});
       const file=j.auditReport?.uploadedPdf;
       if (file?.id && file.id!==old.auditReport?.uploadedPdf?.id) add(phases.report,{kind:'submit',phase:'report'});
-      if (old.auditReport?.uploadedPdf && !file) add('ถอน Audit Report',{kind:'withdraw',phase:'report'});
+      for (const [key,label] of Object.entries({checklist:'Audit Check list',attendance:'ลงชื่อผู้เข้าร่วมประชุม','photo-permission':'ขอถ่ายภาพ',report:'Audit Report',matrix:'Audit Matrix'})) {
+        if (!j.driveSteps?.[key]?.at || old.driveSteps?.[key]) continue;
+        add('ดำเนินการแล้ว · '+label,key==='report' && !file ? {kind:'submit',phase:'report'} : {kind:'activity'});
+      }
+      if (old.auditReport?.uploadedPdf && !file && !j.driveSteps?.report) add('ถอน Audit Report',{kind:'withdraw',phase:'report'});
       if (j.delivery?.at && j.delivery.at!==old.delivery?.at) add(phases.delivery,{kind:'submit',phase:'delivery'});
       for (const [key,r] of Object.entries({...((j.auditPlanReview && {'audit-plan':j.auditPlanReview}) || {}),...j.documentReviews})) {
         const prior=old.documentReviews?.[key] || (key==='audit-plan'?old.auditPlanReview:null);

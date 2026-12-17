@@ -1,13 +1,22 @@
 @import url("document-typography.css?v=313");
 .audit-data-confirmation-panel{padding:0!important;border:0!important;background:transparent!important;min-height:0!important}.dc-form{margin:0}.dc-toolbar{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:16px;color:#546774;font:14px/1.5 GICDocumentThai,Arial,sans-serif}.dc-toolbar>div{display:flex;gap:10px;margin-left:auto}.dc-toolbar button{border:1px solid #cbd5dc;border-radius:10px;background:#fff;padding:10px 18px;color:#203440;cursor:pointer;font:inherit!important}.dc-toolbar button[type=submit]{background:#203440;color:#e8bd59}.dc-toolbar [role=status]{flex-basis:100%}.dc-workspace{padding:24px;overflow:auto;background:#e7ecef;border-radius:18px}
-.dc-workspace .dc-original{position:relative;width:595.32pt;height:842.04pt;box-sizing:content-box;max-width:none;margin:0 auto;padding:0;background:#fff;color:#173961;box-shadow:0 5px 25px #20344015;color-scheme:light}
-.dc-original>canvas{display:block;width:100%;height:100%;max-width:none}
-html body .dc-original textarea{position:absolute;box-sizing:border-box;min-width:0;min-height:0;max-height:none;margin:0;padding:1pt 2pt;resize:none;border:0;border-radius:0;box-shadow:none;background:transparent;color:#173961;font:var(--dc-size,12pt)/1 GICDocumentThai,Arial,sans-serif!important;letter-spacing:normal;white-space:pre-wrap;overflow:auto}
-html body .dc-original textarea.dc-printed-position{background:white}
-html body .dc-original textarea:read-only{cursor:default}
-html body .dc-original textarea:enabled:not(:read-only):is(:hover,:focus){outline:1px solid #af872e;outline-offset:-1px;background:#fffcf2}
-html body .dc-original input[type=checkbox]{position:absolute;appearance:none;display:block;min-width:0;min-height:0;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;background:transparent;cursor:pointer}
-.dc-original input[type=checkbox]:checked:after{content:"✓";position:absolute;inset:0;color:#173961;font:700 11pt/10pt Arial,sans-serif}
+/* The PDF already includes all four margins. Keep its image and overlay on one grid. */
+#pack-panel-5 .dc-workspace .dc-original{
+ position:relative;box-sizing:border-box;width:595.32pt!important;height:842.04pt!important;
+ max-width:none;min-height:0!important;margin:0 auto;padding:0!important;overflow:hidden;
+ background:#fff;color:#173961;box-shadow:0 5px 25px #20344015;color-scheme:light;
+}
+.dc-original>.dc-loading{position:absolute;inset:0;z-index:2;display:flex;align-items:flex-start;justify-content:center;padding:32px;background:white;color:#203440}
+.dc-original>canvas{display:block;width:100%;height:100%;max-width:none;pointer-events:none}
+#pack-panel-5 .dc-original textarea{
+ position:absolute;box-sizing:border-box;min-width:0;min-height:0;max-height:none;
+ margin:0;padding:var(--dc-pad,0pt) 2pt 0!important;resize:none;border:0;border-radius:0;box-shadow:none;
+ background:transparent;color:#173961;font:var(--dc-size,12pt)/1.08 GICDocumentThai,Arial,sans-serif!important;
+ white-space:pre-wrap;word-break:break-all;overflow:hidden;
+}
+#pack-panel-5 .dc-original textarea:read-only{cursor:default}
+#pack-panel-5 .dc-original textarea:enabled:not(:read-only):is(:hover,:focus){outline:1px solid #af872e;outline-offset:-1px;background:#fffcf2}
+#pack-panel-5 .dc-original input[type=checkbox]{position:absolute;appearance:none;display:block;min-width:0;min-height:0;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;background:transparent;cursor:pointer}
+.dc-original input[type=checkbox]:checked:after{content:"";position:absolute;inset:0;background:#173961;clip-path:polygon(6% 55%,15% 45%,40% 69%,84% 6%,96% 14%,40% 91%)}
 .dc-original input:focus-visible{outline:2px solid #af872e}
-.dc-date-label{position:absolute;color:#202020;font:bold 10pt/15pt GICDocumentThai,Arial,sans-serif}
 .dc-toolbar [role=status]:empty{display:none}

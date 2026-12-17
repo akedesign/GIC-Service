@@ -29,7 +29,17 @@ function collectRows(sheet){return [...sheet.querySelectorAll('[data-ap-row]')].
 function canLeave(){if(pdfPanel&&!pdfPanel.canLeave())return false;if(busy)return false;if(dirty&&!confirm('Audit Plan มีข้อมูลที่ยังไม่บันทึก ต้องการออกจากงานนี้หรือไม่?'))return false;dirty=false;return true;}
 let pdfPanel;
 function mountApproval(job,footer,message){
- window.GicAuditApproval?.mount(job,{footer,message,isDirty:()=>dirty||busy,afterReview:async(result)=>{await window.refreshSubmittedRequests?.();if(result.auditPlanReview?.status==='approved'){showPage('audit-plan');document.getElementById('audit-pack-message').textContent='อนุมัติ '+result.number+' แล้ว • ย้ายไปส่งกำหนดการเรียบร้อย';}},save:async(status,note,decisionDate)=>{if(window.auditPackEntry!=='audit-plan')throw Error('พิจารณาเอกสารได้จากเมนู Audit Plan เท่านั้น');if(dirty||busy)throw Error('กรุณาบันทึกเอกสารก่อนพิจารณา');if(!/^\d{4}-\d{2}-\d{2}$/.test(decisionDate)||Number.isNaN(Date.parse(decisionDate+'T12:00:00+07:00')))throw Error('วันที่พิจารณาไม่ถูกต้อง');const target={...current};busy=true;try{const result=await GicSigning.update(target.requestId,r=>{const next=GicAuditPack.changeStatus(r,target,status,new Date().toISOString());const j=next.auditJobs[target.slot];const user=window.GicAccounts?.current();j.auditPlanReview={status,note,decisionDate,by:user?.username||'ผู้พิจารณา',userId:user?.id||'',at:j.auditPackUpdatedAt};j.auditPlanReview=GicPlanNotifications.stamp(j,j.auditPlanReview);j.documentReviews={...j.documentReviews,'audit-plan':{...j.auditPlanReview}};return next;});current.updatedAt=result.auditJobs[target.slot].updatedAt;return result.auditJobs[target.slot];}finally{busy=false;}}});
+ let schedule;
+ window.GicAuditApproval?.mount(job,{footer,message,isDirty:()=>dirty||busy,afterReview:async(result)=>{
+  await window.refreshSubmittedRequests?.();
+  if(!GicAuditWorkflow.approved(result))return;
+  showPage('audit-plan');
+  const total=schedule.jobs.length;
+  const progress=schedule.ready
+    ?(total>1?'ครบกลุ่ม • ย้าย '+total+' งานไปส่งกำหนดการพร้อมกัน':'ย้ายไปส่งกำหนดการเรียบร้อย')
+    :(total>schedule.count?'รออนุมัติอีก '+(total-schedule.count)+' งานในกลุ่มก่อนส่งกำหนดการ':'รออนุมัติครบกลุ่มก่อนส่งกำหนดการ');
+  document.getElementById('audit-pack-message').textContent='อนุมัติ '+result.number+' แล้ว • '+progress;
+ },save:async(status,note,decisionDate)=>{if(window.auditPackEntry!=='audit-plan')throw Error('พิจารณาเอกสารได้จากเมนู Audit Plan เท่านั้น');if(dirty||busy)throw Error('กรุณาบันทึกเอกสารก่อนพิจารณา');if(!/^\d{4}-\d{2}-\d{2}$/.test(decisionDate)||Number.isNaN(Date.parse(decisionDate+'T12:00:00+07:00')))throw Error('วันที่พิจารณาไม่ถูกต้อง');const target={...current};busy=true;try{const result=await GicSigning.update(target.requestId,r=>{const next=GicAuditPack.changeStatus(r,target,status,new Date().toISOString());const j=next.auditJobs[target.slot];const user=window.GicAccounts?.current();j.auditPlanReview={status,note,decisionDate,by:user?.username||'ผู้พิจารณา',userId:user?.id||'',at:j.auditPackUpdatedAt};j.auditPlanReview=GicPlanNotifications.stamp(j,j.auditPlanReview);j.documentReviews={...j.documentReviews,'audit-plan':{...j.auditPlanReview}};return next;});schedule=GicAuditWorkflow.scheduleState(result,result.auditJobs[target.slot]);current.updatedAt=result.auditJobs[target.slot].updatedAt;return result.auditJobs[target.slot];}finally{busy=false;}}});
 }
 function render(record,job,slot){
  const file=GicAuditWorkflow.preparationFile(record,slot,'auditPlan');

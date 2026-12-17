@@ -1,4 +1,4 @@
-(()=>{const aliases={"นางสาวปาริจัตร สมรูป":"นางสาวปาริฉัตร สมรูป","นิชาภา บ.": "นางสาวนิชาภา บุตรน้อย", "นพวรรณ พ.": "นางนพวรรณ แพงวิเศษ", "ชนสิพัชญ์ ค.": "นางสาวชนสิพัชญ์ โคตรพงศ์ธนัน", "วาสิณีย์ ส.": "นางสาววาสิณีย์ สมสกุล", "ณภาไร พ.": "นางสาวณภาไร พรมศักดิ์", "วรวรัณญ์ ป.": "นางสาววรวรัณญ์ ปะทิ", "วินิตา น.": "นางสาววินิตา เนตรวิจิตร", "พรแก้ว ซ.": "นายพรแก้ว แซ่เฮง", "อุทัย ก.": "นายอุทัย กิติตุ้ย", "ปาริฉัตร ส.": "นางสาวปาริฉัตร สมรูป", "ธเนศ จ.": "นายธเนศ จันทร์อินทร์", "อิสรีย์ ย.": "นางอิสรีย์ เยียระติกานต์", "ภูวิษณุ์ พ.": "นายภูวิษณุ์ โพธิสุข", "เมธาวี ท.": "นางสาวเมธาวี ทัดภู่", "นรีเทพ ก.": "นางสาวนรีเทพ เกษแดงสกลวุฒิ"};window.GicAuditPeople={names:["นางสาวนิชาภา บุตรน้อย", "นางนพวรรณ แพงวิเศษ", "นางสาวชนสิพัชญ์ โคตรพงศ์ธนัน", "นางสาววาสิณีย์ สมสกุล", "นางสาวณภาไร พรมศักดิ์", "นางสาววรวรัณญ์ ปะทิ", "นางสาววินิตา เนตรวิจิตร", "นายพรแก้ว แซ่เฮง", "นายอุทัย กิติตุ้ย", "นางสาวปาริฉัตร สมรูป", "นายธเนศ จันทร์อินทร์", "นายภูวิษณุ์ โพธิสุข", "นางสาวเมธาวี ทัดภู่", "นางสาวนรีเทพ เกษแดงสกลวุฒิ"],isSelectable:name=>!/(อิสรีย์|เยียระติกานต์)/.test(String(name||"")),fullName:name=>aliases[String(name||"").trim()]||String(name||"").trim()};})();(()=>{
+(()=>{
 const standards=r=>[...new Set((r.standards?.length?r.standards:[r.standard]).map(s=>String(s||'').trim()).filter(Boolean))];
 const pending=r=>!r.requestCancellation&&r.workflowStatus==='submitted'&&!r.requestStageCompletedAt&&!Object.values(r.auditJobs||{}).some(j=>j.status==='confirmed');
 function plan(r){
@@ -17,7 +17,10 @@ function duplicateTeam(team){
 }
 function duplicateMessage(team){const duplicates=duplicateTeam(team);return duplicates.length?'คุณเลือกผู้ตรวจประเมินซ้ำกัน: '+duplicates.map(d=>d.name+' ('+d.roles.join(' / ')+')').join(' • ')+' กรุณาเลือกบุคลากรไม่ซ้ำกันก่อนบันทึกหรือยืนยันงาน':'';}
 const driveError='กรุณาใช้ลิงก์ https://drive.google.com หรือ https://docs.google.com';
-function validate(v,confirming){
+const manDayError='กรุณากรอก Man Day เป็นตัวเลขตั้งแต่ 0 ขึ้นไป';
+function validate(v,confirming,previous){
+ const days=String(v.manday??'').trim();
+ if(days&&days!==String(previous??'').trim()&&(!/^(?:\d+|\d*\.\d+)$/.test(days)||!Number.isFinite(Number(days))))return manDayError;
  if(v.jobDriveUrl&&!window.GicAuditChecklist?.driveUrl(v.jobDriveUrl))return driveError;
  const duplicate=duplicateMessage(v.team);if(duplicate)return duplicate;
  if(v.contactEmail&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.contactEmail))return 'กรุณากรอก Email ผู้ประสานงานให้ถูกต้อง';
@@ -45,7 +48,7 @@ function prepareSave(rows,snapshot,entries,values,indices,confirming,now,contact
  if(!pending(r)&&!(r.requestStageCompletedAt&&Object.keys(r.auditJobs||{}).length)&&!Object.values(r.auditJobs||{}).some(j=>j.status==='confirmed'))throw Error('คำขอนี้ยังไม่ได้ส่งหรือถูกนำออกจากรายการแล้ว');
  if(confirming&&indices.length!==entries.length)throw Error('ต้องยืนยันทุกมาตรฐานพร้อมกัน');
  if(confirming){const conflicts=window.GicAuditConflicts.find(rows,r.id,entries,values).flat();if(conflicts.length)throw Error('ไม่สามารถยืนยันได้: '+conflicts.map(GicAuditConflicts.describe).join(' • '));}
- for(const i of indices){const error=validate(values[i],confirming);if(error)throw Error('Job '+(i+1)+' • '+entries[i].standard+': '+error);}
+ for(const i of indices){const error=validate(values[i],confirming,r.auditJobs?.[entries[i].key]?.manday);if(error)throw Error('Job '+(i+1)+' • '+entries[i].standard+': '+error);}
  let max=rows.flatMap(row=>[...Object.values(row.auditJobs||{}).map(j=>j.number),...(row.deletedAuditJobNumbers||[])]).reduce((m,n)=>/^2027-\d{4}$/.test(n||'')?Math.max(m,Number(n.slice(5))):m,GicCloud.data?.registerCounters?.['job']||0);
  const auditJobs={...r.auditJobs},legacyAuditJobSnapshots={...r.legacyAuditJobSnapshots};
  for(const i of indices){
@@ -81,10 +84,14 @@ function requestQueueEntry(record,standard,now=Date.now()){
  }
  return pending(record)?{approved:false,slot:match?.key||'1',until:null}:null;
 }
-window.GicAuditModel={driveError,requestQueueEntry,retentionMs,revision,duplicateTeam,duplicateMessage,standards,pending,plan,validate,prepareSave,updateConfirmed};
+window.GicAuditModel={driveError,manDayError,requestQueueEntry,retentionMs,revision,duplicateTeam,duplicateMessage,standards,pending,plan,validate,prepareSave,updateConfirmed};
 })();
 (()=>{
 const $=id=>document.getElementById(id),container=$('audit-job-forms'),template=$('audit-job-template'),batch=$('audit-batch-actions'),message=$('audit-batch-message'),picker=$('audit-record-picker'),M=GicAuditModel,peopleKey='gic-service.audit-people.v1';
+const isSelectable=name=>!/(อิสรีย์|เยียระติกานต์)/.test(String(name||""));
+// Keep the shared Job Calendar roster consistent with Audit Job.
+window.GicAuditPeople.isSelectable=isSelectable;
+window.GicAuditPeople.names=window.GicAuditPeople.names.filter(isSelectable);
 let dbPromise,snapshot=null,entries=[],busy=false,opening=false,detailMode=false;
 const dirty=()=>entries.some(e=>e.dirty);
 async function db(){return GicCloud.database();}
@@ -96,7 +103,7 @@ function people(){
  const stored=JSON.parse(GicCloud.cacheGet(peopleKey)||'[]');
  if(!Array.isArray(stored)||stored.some(name=>typeof name!=='string'))throw Error('อ่านรายชื่อบุคลากรไม่สำเร็จ');
  const names=stored[0]===activeRosterTag?stored.slice(1):[...GicAuditPeople.names,...stored];
- return [...new Set(names.map(GicAuditPeople.fullName))].filter(name=>name&&GicAuditPeople.isSelectable(name));
+ return [...new Set(names.map(GicAuditPeople.fullName))].filter(name=>name&&isSelectable(name));
 }
 window.gicAuditPeople=people;
 const field=(e,id)=>e.form.querySelector('[data-field="'+id+'"]');
@@ -170,83 +177,6 @@ function showTeamDuplicates(e){
  box.textContent=M.duplicateMessage(team);box.hidden=!duplicates.length;
  const roles=new Set(duplicates.flatMap(d=>d.roles));selects.forEach(s=>{if(roles.has(s.dataset.auditRole))s.setAttribute('aria-invalid','true');else s.removeAttribute('aria-invalid');});
 }
-// The handle moves in equal steps. Only the displayed Man Day value belongs in the job.
-const manDays = ['0', '0.25', '0.5', '1', '1.5', '2', '2.5', '3'];
-function setupManDay(entry) {
- const fieldValue = field(entry, 'audit-manday');
- const slider = field(entry, 'audit-manday-slider');
- const track = slider.parentElement;
- const reel = track.querySelector('.md-reel');
- const last = manDays.length - 1;
- slider.max = last;
- const saved = entry.saved ? String(entry.saved.manday ?? '').trim() : manDays[0];
- fieldValue.value = saved;
- const initial = saved === '' ? -1 : manDays.findIndex(day => Number(day) === Number(saved));
- slider.value = Math.max(initial, 0);
- // Keep older free-text and empty fields intact until the user makes a selection.
- const labels = initial < 0 ? [...manDays, saved || '—'] : manDays;
- for (const label of labels) {
-  const row = document.createElement('div');
-  row.textContent = label;
-  reel.append(row);
- }
- function render(index, position) {
-  track.style.setProperty('--md-progress', position / last);
-  reel.style.transform = 'translateY(' + (-100 * index) + '%)';
-  slider.setAttribute('aria-valuetext', labels[index] + ' Man Day');
- }
- render(initial < 0 ? last + 1 : initial, slider.valueAsNumber);
- if (initial < 0 && saved) track.title = saved;
- function select(index, position) {
-  fieldValue.value = manDays[index];
-  slider.value = index;
-  track.removeAttribute('title');
-  render(index, position);
- }
- slider.addEventListener('input', () => select(slider.valueAsNumber, slider.valueAsNumber));
- // A legacy value starts at the left edge, where Home would not emit a native input event.
- if (initial < 0) slider.addEventListener('keydown', event => {
-  if (event.key === 'Home' && slider.valueAsNumber === 0 && fieldValue.value !== manDays[0]) {
-   slider.dispatchEvent(new Event('input', {bubbles:true}));
-  }
- });
-
- // Measure the travel between grip centres in viewport pixels, including workspace zoom.
- let drag = null;
- function move(event) {
-  if (event.pointerId !== drag?.id || slider.disabled) return;
-  // Let vertical touch scrolling pass through without selecting a different workload.
-  if (drag.pending && event.type !== 'pointerup' && Math.abs(event.clientX - drag.downX) < 7) return;
-  drag.pending = false;
-  const position = Math.max(0, Math.min(last, (event.clientX - drag.start) * last / drag.width));
-  const index = Math.round(position);
-  const changed = fieldValue.value !== manDays[index];
-  select(index, position);
-  if (changed) fieldValue.dispatchEvent(new Event('input', {bubbles:true}));
- }
- track.addEventListener('pointerdown', event => {
-  if (slider.disabled || event.button !== 0 || !event.isPrimary || drag) return;
-  const bounds = slider.getBoundingClientRect();
-  if (!bounds.width) return;
-  event.preventDefault();
-  slider.focus({preventScroll:true});
-  const offset = event.clientX - (bounds.left + bounds.width * slider.valueAsNumber / last);
-  const nearGrip = Math.abs(offset) < Math.min(bounds.height / 2, bounds.width / (2 * last));
-  drag = {id:event.pointerId, width:bounds.width, start:bounds.left + (nearGrip ? offset : 0),
-          pending:event.pointerType === 'touch', downX:event.clientX};
-  track.setPointerCapture(event.pointerId);
-  track.classList.add('md-dragging');
-  move(event);
- });
- track.addEventListener('pointermove', move);
- track.addEventListener('pointerup', move);
- track.addEventListener('lostpointercapture', event => {
-  if (event.pointerId !== drag?.id) return;
-  drag = null;
-  track.classList.remove('md-dragging');
-  track.style.setProperty('--md-progress', slider.valueAsNumber / last);
- });
-}
 function makeForm(e,i,total,client){
  const form=template.content.firstElementChild.cloneNode(true);e.form=form;form.id='audit-job-'+i;
  form.querySelectorAll('[id]').forEach(n=>{n.dataset.field=n.id;n.id=n.id+'--job-'+i;});
@@ -279,7 +209,11 @@ function makeForm(e,i,total,client){
   travel.add(previous);
  }
  for(const key of ['scope','isic','subcategory','accredit','travel','notes'])fill(key,job[key]);
- setupManDay(e);
+ const manDay=field(e,'audit-manday');
+ const savedDays=e.saved?String(job.manday??'').trim():'0';
+ manDay.value=savedDays;
+ // Keep a legacy free-text value visible and intact until the operator replaces it.
+ if(savedDays&&!manDay.value){manDay.type='text';manDay.value=savedDays;}
  for(const [key,prop] of [['start','startDate'],['end','endDate'],['start-time','startTime'],['end-time','endTime'],['visit','surveillanceVisit'],['other','otherAuditType']])fill(key,job[prop]);
  for(const [name,prop] of [['audit-kind','auditTypes'],['audit-method','auditMethods']])group(e,name).forEach(n=>n.checked=(job[prop]||[]).includes(n.value));
  group(e,'audit-mode').forEach(n=>n.checked=n.value===(job.mode||'all-day'));
@@ -357,7 +291,7 @@ window.prepareAuditMenu=async()=>{try{const rows=await all();picker.replaceChild
 picker.onchange=()=>{if(picker.value){const [id,key]=picker.value.split('|');window.openAuditJob(id,key);}};
 async function persist(confirming,index){
  if(busy||opening||!snapshot)return;const data=entries.map(values),indices=confirming?entries.map((_,i)=>i):[index];message.textContent='';
- for(const i of indices){const error=M.validate(data[i],confirming);field(entries[i],'audit-message').textContent=error;if(error){message.textContent='Job '+(i+1)+' • '+entries[i].standard+': '+error;field(entries[i],'audit-message').scrollIntoView({block:'center'});return;}}
+ for(const i of indices){const error=field(entries[i],'audit-manday').validity.badInput?M.manDayError:M.validate(data[i],confirming,entries[i].saved?.manday);field(entries[i],'audit-message').textContent=error;if(error){message.textContent='Job '+(i+1)+' • '+entries[i].standard+': '+error;field(entries[i],'audit-message').scrollIntoView({block:'center'});return;}}
  const checkingSnapshot=snapshot;
  try{
   const checks=await loadConflicts(checkingSnapshot,entries,data);
@@ -391,7 +325,7 @@ $('auditor-form').onsubmit=async event=>{
  const form=event.currentTarget,submit=form.querySelector('[type="submit"]');
  if(submit.disabled)return;
  const remove=form.dataset.mode==='remove',name=GicAuditPeople.fullName($(remove?'auditor-remove-name':'auditor-name').value);
- if(!name||name===activeRosterTag||!GicAuditPeople.isSelectable(name)){$('auditor-error').textContent='กรุณาระบุชื่อบุคลากรที่เลือกได้';return;}
+ if(!name||name===activeRosterTag||!isSelectable(name)){$('auditor-error').textContent='กรุณาระบุชื่อบุคลากรที่เลือกได้';return;}
  submit.disabled=true;
  try{
   const save=()=>{const list=people();return GicCloud.setting('people',[activeRosterTag,...(remove?list.filter(n=>n!==name):new Set([...list,name]))]);};

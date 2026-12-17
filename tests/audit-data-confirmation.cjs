@@ -1,0 +1,65 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const {JSDOM}=require(process.env.JSDOM_PATH||'jsdom');
+const read=path=>fs.readFileSync('dist/'+path,'utf8');
+const template='assets/fm-07-05-r01';
+const {window:w}=new JSDOM('<div id="pack-panel-5"></div>',{runScripts:'outside-only',url:'https://example.test/'});
+const d=w.document;
+let observed;
+w.IntersectionObserver=class{observe(sheet){observed=sheet;}disconnect(){observed=null;}};
+d.fonts={load:async()=>{}};
+w.HTMLCanvasElement.prototype.getContext=()=>({measureText:text=>({width:text.length*5})});
+for(const name of ['audit-plan','audit-data-confirmation'])w.eval(read(name+'.js'));
+const job={number:'2027-0001',status:'confirmed',startDate:'2026-12-17',endDate:'2026-12-18',
+ team:{'Lead Auditor':'ผู้ตรวจตัวอย่าง'},standards:['GHPs'],
+ auditDataConfirmation:{fields:{contact:'ตัวอย่าง',contactEnglish:'Example',phoneEnglish:'1234',
+  organization:'Example Co.',addressEnglish:'Bangkok',scopeEnglish4:'Scope four'},changes:['special']}};
+let record={id:'qa',auditJobs:{1:job}};
+w.GicSigning={update:async(id,change)=>{assert.equal(id,record.id);return record=change(record);}};
+const draw=()=>{w.GicAuditDataConfirmation.render(record,record.auditJobs[1],1);return d.querySelector('form');};
+(async()=>{
+ const {PDFDocument}=await import('../dist/vendor/pdf-template-lib.mjs');
+ const pdf=await PDFDocument.load(fs.readFileSync('dist/'+template+'.pdf'));
+ assert.equal(pdf.getPageCount(),1);
+ const {width,height}=pdf.getPage(0).getSize();
+ assert.deepEqual([width,height],[595.32,842.04]);
+ const form=draw(),f=form.elements;
+ assert.equal(observed,form.querySelector('.dc-original'));
+ assert.equal(observed.querySelector('canvas').getAttribute('aria-label'),'แบบฟอร์ม FM-07-05 Rev.01');
+ assert.equal(form.querySelectorAll('textarea').length,43);
+ assert.equal(form.querySelectorAll('input[type=checkbox]').length,6);
+ assert(f['choice-special'].checked);
+ assert(!f.contactEnglish&&!f.gicPosition&&!form.querySelector('.dc-date-label'));
+ assert.equal(f.phone.value,'1234');
+ assert.equal(f.contact.value,'ตัวอย่าง');
+ assert.equal(f.auditStart.value,'17/12/2569');
+ assert.equal(f.auditEnd.value,'18/12/2569');
+ assert.equal(f.companyDate.value,f.auditEnd.value);
+ assert.equal(f.gicDate.value,f.auditEnd.value);
+ // Verify variable text stays clear of the printed ถึง, Date and Lead auditor labels.
+ const top=el=>parseFloat(el.style.top)*height/100;
+ const left=el=>parseFloat(el.style.left)*width/100;
+ const right=el=>left(el)+parseFloat(el.style.width)*width/100;
+ assert(right(f.auditStart)<500.62&&left(f.auditEnd)>514.06);
+ assert(top(f.contact)>288&&top(f.contact)<304);
+ assert(top(f.standard1)>372&&top(f.standard1)<388);
+ assert(top(f.scopeEnglish4)>654&&top(f.scopeEnglish4)<674);
+ assert(top(f.companyPosition)===top(f.companyDate));
+ assert(right(f.companyPosition)<198.16&&left(f.companyDate)>231.89&&left(f.gicDate)>516.94);
+ f.contact.value='ชื่อใหม่';f.contact.dispatchEvent(new w.Event('input',{bubbles:true}));
+ assert.equal(f.companyName.value,'ชื่อใหม่');
+ f.phone.value='';
+ await form.onsubmit({preventDefault(){}});
+ const saved=record.auditJobs[1].auditDataConfirmation;
+ assert.equal(saved.revision,'01');
+ assert.equal(saved.fields.contactEnglish,'Example');
+ assert.equal(saved.fields.phoneEnglish,'1234');
+ assert.equal(saved.fields.scopeEnglish4,'Scope four');
+ assert.equal(saved.fields.auditDate,'17/12/2569 ถึง 18/12/2569');
+ assert.equal(draw().elements.phone.value,'');
+ record.auditJobs[1].endDate=job.startDate;
+ const single=draw().elements;
+ assert.equal(single.auditEnd.value,single.auditStart.value);
+ assert.equal(single.gicDate.value,single.auditEnd.value);
+ console.log('PASS FM-07-05 Rev.01 A4, dates, field alignment and Rev.00 data preservation');
+})().finally(()=>w.close()).catch(e=>{console.error(e);process.exitCode=1;});

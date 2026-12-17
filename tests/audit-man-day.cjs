@@ -30,12 +30,12 @@ w.GicCloud = {database:() => db, cacheGet:() => null, numberFloor:() => 1};
 w.GicAccounts = {auditContacts:() => [], current:() => ({id:'test'})};
 w.GicJobHistory = {capture:(_, updated) => updated};
 w.GicKpiPreview = {write:() => {}};
-for (const file of ['audit-shared.js','audit-conflicts.js','audit.js']) w.eval(read(file));
+for (const file of ['audit-people.js','audit-shared.js','audit-conflicts.js','audit.js']) w.eval(read(file));
 const get = (id, i=0) => w.document.getElementById('audit-' + id + '--job-' + i);
 const open = async () => {
   w.resetAuditJob();
   await w.openAuditJob(record.id, '1');
-  assert.ok(get('manday-slider'), w.document.getElementById('audit-load-message').textContent);
+  assert.ok(get('manday'), w.document.getElementById('audit-load-message').textContent);
 };
 const save = async () => {
   get('save').form.dispatchEvent(new w.Event('submit', {cancelable:true}));
@@ -44,65 +44,40 @@ const save = async () => {
 };
 (async () => {
   await open();
-  const days = ['0','0.25','0.5','1','1.5','2','2.5','3'];
-  assert.equal(get('manday-slider').parentElement.querySelector('.md-limit'), null);
-  assert.equal(get('manday').value, days[0]);
-  assert.equal(get('manday-slider').getAttribute('aria-valuetext'), '0 Man Day');
-  await save();
-  assert.equal(record.auditJobs['1'].manday, '0');
-  await open();
-  for (const [index, day] of days.entries()) {
-    const slider = get('manday-slider');
-    assert.equal(slider.labels[0].textContent, 'Man Day');
-    assert.equal(Number(slider.max), days.length - 1);
-    slider.value = index;
-    slider.dispatchEvent(new w.Event('input', {bubbles:true}));
-    assert.equal(get('manday').value, day);
-    assert.equal(get('manday',1).value, days[0]);
+  assert.equal(get('manday-slider'), null);
+  assert.equal(get('manday').labels[0].textContent, 'Man Day');
+  assert.equal(get('manday').type, 'number');
+  assert.equal(get('manday').inputMode, 'decimal');
+  assert.equal(get('manday').value, '0');
+  for (const day of ['0', '0.25', '0.75', '1.125', '3.75', '10', '']) {
+    const input = get('manday');
+    input.value = day;
+    input.dispatchEvent(new w.Event('input', {bubbles:true}));
+    assert.ok(input.validity.valid);
+    assert.equal(get('manday',1).value, '0');
     await save();
     assert.equal(record.auditJobs['1'].manday, day);
     await open();
-    assert.equal(get('manday-slider').getAttribute('aria-valuetext'), day + ' Man Day');
-    assert.equal(get('manday-slider').valueAsNumber, index);
+    assert.equal(get('manday').value, day);
   }
-  for (const previous of ['', '3.75', '1.00', 'เดิม']) {
+  for (const previous of ['1.00', 'เดิม']) {
     record.auditJobs['1'].manday = previous;
     await open();
-    if (previous === '') assert.equal(get('manday-slider').getAttribute('aria-valuetext'), '— Man Day');
+    assert.equal(get('manday').value, previous);
     await save();
     assert.equal(record.auditJobs['1'].manday, previous);
   }
-  const slider = get('manday-slider');
-  const track = slider.parentElement;
-  track.setPointerCapture = () => {};
-  slider.getBoundingClientRect = () => ({left:100, width:200, height:50});
-  function touch(type, clientX) {
-    track.dispatchEvent(Object.assign(new w.Event(type), {
-      pointerId:1, isPrimary:true, button:0, pointerType:'touch', clientX
-    }));
+  async function reject(value, old) {
+    get('manday').value = value;
+    get('save').form.dispatchEvent(new w.Event('submit', {cancelable:true}));
+    await new Promise(resolve => setImmediate(resolve));
+    assert.match(get('message').textContent, /Man Day/);
+    assert.equal(record.auditJobs['1'].manday, old);
   }
-  touch('pointerdown', 300);
-  touch('pointermove', 297);
-  touch('lostpointercapture', 297);
-  assert.equal(get('manday').value, 'เดิม');
-  touch('pointerdown', 300);
-  touch('pointerup', 300);
-  touch('lostpointercapture', 300);
-  assert.equal(get('manday').value, '3');
-  touch('pointerdown', 300);
-  touch('pointermove', 157);
-  touch('pointerup', 157);
-  touch('lostpointercapture', 157);
-  assert.equal(get('manday').value, '0.5');
-  await save();
-  assert.equal(record.auditJobs['1'].manday, '0.5');
-  touch('pointerdown', 157);
-  touch('pointermove', 100);
-  touch('pointerup', 100);
-  touch('lostpointercapture', 100);
+  await reject('abc', 'เดิม');
+  get('manday').value = '4.5';
   await save();
   await open();
-  assert.equal(get('manday').value, '0');
-  assert.equal(get('manday-slider').getAttribute('aria-valuetext'), '0 Man Day');
-  console.log('PASS: eight Man Day values saved and reopened, independent standards and original values retained');
+  await reject('-1', '4.5');
+  console.log('PASS: manual decimal Man Day, independent standards, validation and legacy values');
 })().catch(e => { console.error(e); process.exitCode = 1; }).finally(() => w.close());

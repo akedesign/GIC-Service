@@ -1,7 +1,7 @@
 (()=>{
 const host=document.getElementById('pack-panel-1');let current,dirty=false,busy=false;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function fingerprint(job){const {auditPlan,auditConfirmation,auditChecklist,auditAttendance,auditDataConfirmation,auditReport,auditMatrix,auditImpartiality,auditPhotoPermission,auditMajorNC,updatedAt,auditPackStatus,...data}=job;return JSON.stringify(data);}
+function fingerprint(job){const {reportCompletion,driveSteps,auditPlan,auditConfirmation,auditChecklist,auditAttendance,auditDataConfirmation,auditReport,auditMatrix,auditImpartiality,auditPhotoPermission,auditMajorNC,updatedAt,auditPackStatus,...data}=job;return JSON.stringify(data);}
 function saveToRecord(record,slot,number,expected,data,now){const job=record.auditJobs?.[slot];if(!job||job.number!==number||job.status!=='confirmed')throw Error('ไม่พบงานตรวจประเมินนี้ กรุณาเปิดงานใหม่');if(fingerprint(job)!==expected.job||JSON.stringify(job.auditConfirmation||{})!==expected.document)throw Error('ข้อมูลเปลี่ยนจากหน้าอื่น กรุณาเปิดงานใหม่ก่อนบันทึก');return {...record,auditJobs:{...record.auditJobs,[slot]:{...job,auditConfirmation:{...data,updatedAt:now}}}};}
 function canLeave(){if(pdfPanel&&!pdfPanel.canLeave())return false;if(busy)return false;if(dirty&&!confirm('ยืนยันการตรวจ มีข้อมูลที่ยังไม่บันทึก ต้องการออกจากงานนี้หรือไม่?'))return false;dirty=false;return true;}
 let pdfPanel;

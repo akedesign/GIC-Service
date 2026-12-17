@@ -40,7 +40,10 @@
     switch (state.stage) {
       case 1: Object.assign(task, {owner:'', accountId:job.createdById, start:job.createdAt, entry:'Audit Job'}); break;
       case 2:
-        if (plan?.status === 'approved') Object.assign(task, {owner:'', pool:'ผู้ดำเนินการส่งกำหนดการ', start:plan.at || job.auditPackUpdatedAt});
+        if (plan?.status === 'approved') {
+          if (state.entry !== 'status:schedule') return [];
+          Object.assign(task, {owner:'', pool:'ผู้ดำเนินการส่งกำหนดการ', start:state.scheduleAt || plan.at || job.auditPackUpdatedAt});
+        }
         else if (job.auditPlanSubmittedAt) Object.assign(task, {owner:'', pool:'ผู้มีสิทธิ์ทวนสอบ', group:'รอทวนสอบ', title:'ทวนสอบ Audit Plan', start:job.auditPlanSubmittedAt, entry:'audit-plan'});
         else Object.assign(task, {title:'จัดทำ Audit Plan และยืนยันการตรวจ', start:job.confirmedAt});
         break;

@@ -20,3 +20,49 @@ html[data-theme=dark] #audit-pack-panel .pack-list-pagination{border-color:#4057
 html[data-theme=dark] #audit-pack-panel .pack-list-pagination button{background:#243644!important;border-color:#405767!important;color:#e4eaf1!important}
 html[data-theme=dark] #audit-pack-panel .pack-list-pagination button[aria-current=page]{background:#d7b451!important;border-color:#d7b451!important;color:#182b37!important}
 @media(max-width:700px){#audit-pack-panel .pack-list-search{order:3;flex-basis:100%;max-width:none;min-width:0}#audit-pack-panel .has-pack-search h2{flex-basis:100%}.pack-list-pagination{gap:12px}.pack-list-pagination nav{flex-wrap:wrap}}
+
+/* Only the appointment and team share a tint. Keep the job's review colour elsewhere. */
+#audit-pack-rows {
+  --pack-clock:#52697c;
+  --pack-group-fill:#edf6ff;
+  --pack-group-line:#4791ca;
+  --pack-group-ink:#205988;
+}
+#audit-pack-rows tr[data-pack-group=violet] {
+  --pack-group-fill:#f4f1ff;
+  --pack-group-line:#8f77cf;
+  --pack-group-ink:#5b439a;
+}
+html[data-theme=dark] #audit-pack-rows {
+  --pack-clock:#b6cde2;
+  --pack-group-fill:#203c54;
+  --pack-group-line:#74baf1;
+  --pack-group-ink:#b2ddff;
+}
+html[data-theme=dark] #audit-pack-rows tr[data-pack-group=violet] {
+  --pack-group-fill:#363251;
+  --pack-group-line:#b3a1f4;
+  --pack-group-ink:#d9cfff;
+}
+#audit-pack-rows .pack-appointment {font-weight:500;font-variant-numeric:tabular-nums}
+#audit-pack-rows .pack-time {
+  display:flex;align-items:center;gap:5px;margin-top:5px;
+  color:var(--pack-clock)!important;font-size:.92em;font-weight:400;line-height:1.55;
+}
+#audit-pack-rows .pack-time svg {width:1.1em;height:1.1em;flex:none;color:inherit!important}
+#audit-pack-panel #audit-pack-rows tr[data-pack-group]>td:nth-child(-n+2) {
+  background:var(--pack-group-fill)!important;
+}
+#audit-pack-panel #audit-pack-rows tr[data-pack-group]:not(.pack-group-start)>td:nth-child(-n+2) {
+  border-top:1px dashed var(--pack-group-line)!important;
+}
+#audit-pack-panel #audit-pack-rows tr[data-pack-group]:not(.pack-group-end)>td:nth-child(-n+2) {
+  border-bottom:1px dashed var(--pack-group-line)!important;
+}
+#audit-pack-rows tr[data-pack-group] .pack-appointment {box-shadow:inset 4px 0 var(--pack-group-line)}
+#audit-pack-rows .pack-group-position {
+  display:inline-block;vertical-align:middle;margin-left:9px;padding:1px 7px;
+  border-radius:6px;font-size:.82em;font-weight:600;line-height:1.5;
+  background:color-mix(in srgb,var(--pack-group-line) 16%,transparent);
+  color:var(--pack-group-ink)!important;
+}

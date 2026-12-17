@@ -30,12 +30,12 @@ function selfApprovalBlocked(job,u){
 }
 function canReviewPlan(record,job){return can('plan','approve',record,job)&&!selfApprovalBlocked(job,actor());}
 function canBeginSchedule(record,job){
- return can('schedule',actor()?.role==='Staff'?'view':'edit',record,job);
+ return can('schedule',actor()?.role==='Staff'?'view':'edit',record,job)&&window.GicAuditWorkflow.scheduleState(record,job).ready;
 }
 function assert(id,action='view',record,job){if(!can(id,action,record,job))throw Error('ไม่มีสิทธิ์'+({view:'เข้าถึง',create:'เพิ่ม',edit:'แก้ไข',approve:'อนุมัติ'}[action]||'ดำเนินการ')+'ข้อมูลส่วนนี้ หรือไม่ได้รับมอบหมายงาน');}
 function moduleForPage(page){return page==='cert:audit-pack-detail'?(pages[window.auditPackEntry]||'pack'):pages[page];}
 function canRenewals(action='view'){return ['Admin','Manager'].includes(actor()?.role)&&can('clients',action);}
-function canPage(page){if(page==='referrals')return ['Manager','Admin'].includes(actor()?.role)&&can('jobs','view');if(page==='cert:audit-pack-detail'&&window.auditPackEntry==='report-inbox')return !!actor();if(page==='renewals'||page==='ลูกค้าเก่า')return canRenewals();if(page==='ลางาน')return ['Manager','Admin','Staff'].includes(actor()?.role);const m=moduleForPage(page);return !m?!!actor():can(m);}
+function canPage(page){if(page==='referrals')return !!window.GicReferralModel?.allowed(actor())&&can('jobs','view');if(page==='cert:audit-pack-detail'&&window.auditPackEntry==='report-inbox')return !!actor();if(page==='renewals'||page==='ลูกค้าเก่า')return canRenewals();if(page==='ลางาน')return ['Manager','Admin','Staff'].includes(actor()?.role);const m=moduleForPage(page);return !m?!!actor():can(m);}
 let currentPage='Dashboard';
 function beforePage(page){if(!canPage(page)){alert('คุณไม่มีสิทธิ์เข้าถึงเมนูนี้');return false;}currentPage=page;return true;}
 function filterRecords(rows,module){
@@ -48,18 +48,43 @@ function filterRecords(rows,module){
   ));
   if(!module&&!can('requests','view',r)&&!Object.keys(jobs).length)return [];
   const safe={...r,auditJobs:jobs};
+  // Preserve a pending sibling's hold without exposing any of its fields.
+  if(Object.keys(jobs).length<Object.keys(r.auditJobs||{}).length&&window.GicAuditWorkflow){
+   const held=Object.values(jobs).filter(j=>j.status==='confirmed'&&window.GicAuditWorkflow.approved(j)&&!window.GicAuditWorkflow.scheduleState(r,j).ready);
+   if(held.length)safe._scheduleHolds=held.map(j=>j.number);
+  }
   if(r.jobHistory)safe.jobHistory=r.jobHistory.filter(e=>jobs[e.jobSlot]||actor()?.role==='Manager');
   for(const key of ['auditEvidence','ncRouting','ncClosures','impartialityDocuments','impartialitySubmissions'])if(r[key])safe[key]=Object.fromEntries(Object.entries(r[key]).filter(([slot])=>jobs[slot]));
   return [safe];
  });
 }
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function canFinishReport(record,job){
+ return ['Admin','Manager'].includes(actor()?.role)&&can('reports','edit',record,job)&&can('certificates','edit',record,job);
+}
 function assertMutation(before,after){
  const u=actor();if(!u)throw Error('กรุณาเข้าสู่ระบบใหม่');
  const entry=moduleForPage(window.auditPackEntry);
  for(const slot of new Set([...Object.keys(before.auditJobs||{}),...Object.keys(after.auditJobs||{})])){
   const a=before.auditJobs?.[slot],b=after.auditJobs?.[slot];if(same(a,b))continue;
-  if(!b){manager();continue;}if(!a){assert('jobs','create',before);continue;}
+  if(!b){manager();continue;}if(!a){assert('jobs','create',before);if(b.driveSteps||b.reportCompletion)throw Error('กรุณายืนยันงานก่อนบันทึกเอกสาร');continue;}
+  if(!same(a.reportCompletion,b.reportCompletion)){
+   const expected=window.GicNCFlow.finishReport(before,slot,b.reportCompletion,b.reportCompletion?.at);
+   if(!same(expected.auditJobs[slot],b)||!same(before.ncRouting?.[slot],after.ncRouting?.[slot])||
+      !same(before.ncClosures?.[slot],after.ncClosures?.[slot])||after.requestCancellation)
+    throw Error('ข้อมูลการทบทวนรายงานเปลี่ยนแล้ว กรุณาเปิดใหม่');
+   continue;
+  }
+  if(!same(a.driveSteps,b.driveSteps)){
+   const changed=Object.keys(b.driveSteps||{}).filter(k=>!same(a.driveSteps?.[k],b.driveSteps[k]));
+   const key=changed[0];
+   if(changed.length!==1||a.driveSteps?.[key])throw Error('ไม่สามารถเปลี่ยนเวลาที่บันทึกไว้แล้ว');
+   assert(key==='report'?'reports':'pack','edit',before,a);
+   if(entry&&entry!=='plan'&&entry!=='pack')assert(entry,'edit',before,a);
+   const expected=window.GicAuditWorkflow.completeDriveStep(before,slot,a.number,key,u,b.driveSteps[key]?.at);
+   if(!same(expected.auditJobs[slot],b))throw Error('ข้อมูลของงานเปลี่ยนแล้ว กรุณาเปิดใหม่');
+   continue;
+  }
   if(!same(a.driveReport,b.driveReport)){
    GicDriveReport.assertChange(before,slot,b.driveReport);
    if(!same({...a,driveReport:b.driveReport},b))throw Error('ข้อมูลของงานเปลี่ยนแล้ว กรุณาเปิดใหม่');
@@ -75,7 +100,8 @@ function assertMutation(before,after){
    continue;
   }
   if(a.auditReport?.review&&GicReportReview.locked(a.auditReport)&&!same(a.auditReport,b.auditReport))throw Error('รายงานฉบับนี้ถูกส่งพิจารณาแล้ว');
-  if(!a.inProgressAt && b.inProgressAt && canBeginSchedule(before,a)){
+  if(!a.inProgressAt && b.inProgressAt){
+   if(!canBeginSchedule(before,a))throw Error('ไม่มีสิทธิ์ส่งกำหนดการ หรือยังอนุมัติไม่ครบกลุ่ม');
    const target={slot,number:a.number};
    const expected=window.GicAuditWorkflow.begin(before,target,b.inProgressAt,u.username);
    if(same(expected.auditJobs[slot],b))continue;
@@ -95,5 +121,5 @@ function assertMutation(before,after){
  if(before.removedFromRequestQueueAt!==after.removedFromRequestQueueAt)manager();
 }
 function canViewDataOverview(){return ['Manager','Admin','Staff'].includes(window.GicAccounts.current()?.role);}
-window.GicPermissions=Object.freeze({canRenewals,canViewDataOverview,KEY,roles,modules,pages,settings,save,currentPage:()=>currentPage,can,canReviewPlan,canBeginSchedule,assert,assigned,canPage,beforePage,moduleForPage,filterRecords,assertMutation,manager});
+window.GicPermissions=Object.freeze({canRenewals,canViewDataOverview,KEY,roles,modules,pages,settings,save,currentPage:()=>currentPage,can,canReviewPlan,canBeginSchedule,assert,assigned,canPage,beforePage,moduleForPage,filterRecords,canFinishReport,assertMutation,manager});
 })();

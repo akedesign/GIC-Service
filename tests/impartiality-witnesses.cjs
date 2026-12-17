@@ -1,9 +1,10 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const window={addEventListener(){}};
-vm.runInNewContext(fs.readFileSync('dist/audit-impartiality.js','utf8'),{document:{getElementById(){return {}}},window,MutationObserver:class{observe(){}},Intl,Date});
+vm.runInNewContext(fs.readFileSync('dist/signing-identity.js','utf8'),{window});
+vm.runInNewContext(fs.readFileSync('dist/audit-impartiality.js','utf8'),{GicSigningIdentity:window.GicSigningIdentity,document:{getElementById(){return {}}},window,MutationObserver:class{observe(){}},Intl,Date});
 const api=window.GicAuditImpartiality;
 assert.equal(api.witnessNames.length,8);assert(api.witnessNames.every(n=>!n.includes('อิสรีย์')));
-assert.equal(api.allowedWitness('นางอิสรีย์ เยียระติกานต์'),false);assert.equal(api.allowedWitness('admin'),false);
+assert.equal(api.allowedWitness('อิสรีย์'),false);assert.equal(api.allowedWitness('admin'),false);
 const people=['Lead Auditor','Auditor1','Auditor2'];
 const selects=people.flatMap(p=>[1,2].map(n=>({dataset:{ciWitness:p+'_witness'+n+'Name'},value:n===2?'พยานเดิม':''})));
 const root={querySelectorAll(selector){assert.equal(selector,'[data-ci-witness]');return selects;}};

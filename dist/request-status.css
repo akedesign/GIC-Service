@@ -3,14 +3,20 @@
 }
 #submitted-requests-panel {
   --status-column-width: 188px;
+  --issue-column-width: 116px;
   --status-control-width: 160px;
 }
 :is(#submitted-requests-panel, #audit-pending-table) .submitted-request-table {
   min-width: 1500px;
 }
-:is(#submitted-requests-panel, #audit-pending-table) .submitted-request-table col:last-child {
+#submitted-requests-panel .submitted-request-table col.request-review-column,
+#audit-pending-table .submitted-request-table col:last-child {
   width: var(--status-column-width, 172px) !important;
 }
+#submitted-requests-panel .submitted-request-table col.request-issue-column {
+  width: var(--issue-column-width);
+}
+#submitted-requests-panel .submitted-request-table td:nth-last-child(2),
 :is(#submitted-requests-panel, #audit-pending-table) .submitted-request-table td:last-child {
   padding: 10px 12px;
   text-align: center;
@@ -29,10 +35,24 @@ html[data-theme="dark"] [data-workflow-tone="review"] { --workflow-bg: #3c2d50; 
 html[data-theme="dark"] [data-workflow-tone="complete"] { --workflow-bg: #214631; --workflow-ink: #b5edca; }
 html[data-theme="dark"] [data-workflow-tone="cancelled"] { --workflow-bg: #38414a; --workflow-ink: #ebeff3; --workflow-line: #7c8894; }
 
+#submitted-requests-panel .request-issue-status {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 82px;
+  padding: 5px 12px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: var(--workflow-bg);
+  color: var(--workflow-ink) !important;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
 .gic-select[data-workflow-tone] {
   width: min(100%, var(--status-control-width, 144px));
 }
-:is(#submitted-requests-panel, #audit-pending-table) .gic-select[data-workflow-tone] > button {
+:is(#submitted-requests-panel, #audit-pending-table, #audit-pack-panel .report-finish) .gic-select[data-workflow-tone] > button {
   min-height: 44px;
   gap: 6px;
   padding: 8px 12px !important;

@@ -1,5 +1,5 @@
 (()=>{
-const labels={'status:nc-followup':'ติดตาม NC','status:corrections':'แก้ไขข้อบกพร่อง','status:audit-report':'รายงานการตรวจประเมิน','status:certificates':'ออกใบรับรอง/หนังสือ'};
+const labels={'status:nc-followup':'ติดตาม NC','status:corrections':'แก้ไขข้อบกพร่อง','status:audit-report':'รายงานการตรวจประเมิน','status:report-review':'ทบทวนรายงาน','status:certificates':'ออกใบรับรอง/หนังสือ'};
 const read=(record,target)=>record.ncRouting?.[target.slot]?.number===target.number?record.ncRouting[target.slot]:{};
 function reports(job){const doc=job.auditMajorNC;if(!doc?.updatedAt)throw Error('กรุณาบันทึกรายงานข้อบกพร่องก่อนส่ง');if(doc.reportMode==='none')return [];const rows=doc.reports?.length?doc.reports:[{fields:doc.fields||{}}];if(!doc.reportMode&&rows[0]?.fields?.severity==='none')return [];if(rows.some(r=>!['major','minor'].includes(r.fields?.severity)))throw Error('กรุณาเลือกระดับข้อบกพร่องให้ครบทุกฉบับ');return rows;}
 function missingReportFiles(record,target,doc){
@@ -44,18 +44,49 @@ function hasNoFindings(job){
 function needsFollowup(job){
  return !!job.ncRoute?.submittedAt&&job.ncRoute.outcome==='findings'&&!hasNoFindings(job);
 }
+function readyForDecision(job){
+ if(!job.ncRoute?.submittedAt)return false;
+ if(hasNoFindings(job))return true;
+ const closure=job._record?.ncClosures?.[job.slot];
+ return needsFollowup(job)&&closure?.number===job.number&&closure.closed&&!!closure.correctedPdf?.id;
+}
+function inReportQueue(job){return !!job.ncRoute?.correctedAt||readyForDecision(job);}
+// The latest Drive submission supersedes PDF reviews. Completing the Drive task
+// only confirms the upload, and cannot stand in for an approval.
+function reportApprovalKey(job){
+ const pdf=job.auditReport,review=job.driveReport||pdf?.review||job.documentReviews?.report;
+ if(review?.status!=='approved')return '';
+ if(!job.driveReport&&pdf?.review&&(!review.fileId||review.fileId!==pdf.uploadedPdf?.id))return '';
+ const source=job.driveReport?'drive':pdf?.review?'pdf':'legacy';
+ return JSON.stringify([job.number,source,review.round,review.fileId,review.approvedAt||review.at||review.updatedAt,review.events?.at(-1)?.id]);
+}
+function reportCompletion(job){
+ const stamp=job.reportCompletion;
+ return stamp?.printed===true&&stamp.managerSigned===true&&stamp.approvalKey&&
+  stamp.approvalKey===reportApprovalKey(job)&&Number.isFinite(Date.parse(stamp.at))?stamp:null;
+}
+// A record of the printed certificate, never a digital signature on behalf of the Manager.
+function finishReport(record,slot,confirmation,at=new Date().toISOString()){
+ const job=record.auditJobs?.[slot],actor=window.GicAccounts.current();
+ if(!job?.number||job.status!=='confirmed'||record.requestCancellation||
+    !confirmation?.approvalKey||confirmation.approvalKey!==reportApprovalKey(job)||
+    !inReportQueue({...job,slot,_record:record,ncRoute:read(record,{slot,number:job.number})}))
+  throw Error('รายงานเปลี่ยนแปลงหรือยังไม่ผ่านการอนุมัติ กรุณาเปิดรายการใหม่');
+ if(!window.GicPermissions.canFinishReport(record,job))throw Error('ไม่มีสิทธิ์บันทึกสถานะใบรับรอง');
+ if(reportCompletion(job))throw Error('มีการบันทึกเสร็จสิ้นแล้ว กรุณาเปิดรายการใหม่');
+ if(confirmation.printed!==true||confirmation.managerSigned!==true)
+  throw Error('กรุณายืนยันว่าพิมพ์ใบรับรองและ Manager ลงนามแล้ว');
+ if(!actor?.id||!actor.username||typeof at!=='string'||!Number.isFinite(Date.parse(at))||new Date(at).toISOString()!==at)
+  throw Error('ข้อมูลผู้บันทึกหรือเวลาไม่ถูกต้อง');
+ const stamp={approvalKey:confirmation.approvalKey,printed:true,managerSigned:true,at,by:actor.username,actorId:actor.id};
+ return {...record,auditJobs:{...record.auditJobs,[slot]:{...job,reportCompletion:stamp}}};
+}
 function queues(jobs){
- function readyForDecision(job){
-  if(!job.ncRoute?.submittedAt)return false;
-  if(hasNoFindings(job))return true;
-  const closure=job._record?.ncClosures?.[job.slot];
-  return needsFollowup(job)&&closure?.number===job.number&&closure.closed&&!!closure.correctedPdf?.id;
- }
  const corrected=jobs.filter(j=>j.ncRoute?.correctedAt);
  return {
   followup:jobs.filter(needsFollowup),
   corrections:corrected,
-  report:jobs.filter(job=>job.ncRoute?.correctedAt||readyForDecision(job)),
+  report:jobs.filter(inReportQueue),
   decisionReview:jobs.filter(readyForDecision),
   certificates:jobs.filter(j=>{
    // A Drive submission replaces the legacy report handoff for this job.
@@ -98,5 +129,5 @@ function mount(record,job,slot){
  const ncDocumentKind=GicJobFilesModel.ncDocumentKind({name:file.name},{})||selectedMode||GicJobFilesModel.ncDocumentKind(file,job.auditMajorNC);
  const documentVersion=window.GicAuditMajorNC.hasUnsaved()?null:job.auditMajorNC?.updatedAt||null;await GicAuditEvidence.validate(file);const item={id:crypto.randomUUID(),name:file.name,ncDocumentKind,size:file.size,blob:new Blob([file],{type:'application/pdf'}),documentVersion,uploadedAt:new Date().toISOString(),by:window.GicAccounts?.current()?.username||'ผู้ใช้งาน'};const result=await GicSigning.update(record.id,r=>{if(JSON.stringify(r.auditJobs?.[slot]?.auditMajorNC||{})!==target.document)throw Error('เอกสารเปลี่ยน กรุณาเปิดงานใหม่');return GicAuditEvidence.append(r,target,'nc',item);});await motion.success();mount(result,result.auditJobs[slot],slot);}catch(error){motion.error();message.textContent='อัปโหลดไม่สำเร็จ: '+error.message;upload.disabled=false;}finally{busy=false;input.value='';}};
 }
-const api={labels,read,reports,send,hasNoFindings,needsFollowup,queues,mount,removeFile};if(typeof window!=='undefined')window.GicNCFlow=api;if(typeof module!=='undefined')module.exports=api;
+const api={labels,read,reports,send,reportApprovalKey,reportCompletion,finishReport,hasNoFindings,needsFollowup,queues,mount,removeFile};if(typeof window!=='undefined')window.GicNCFlow=api;if(typeof module!=='undefined')module.exports=api;
 })();

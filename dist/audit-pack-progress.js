@@ -6,6 +6,8 @@
   const valid=file=>file?.blob && GicCloud.isFile(file.blob);
 
   function status(record,job,slot,key){
+    const stamp=job.driveSteps?.[key];
+    if(stamp?.at)return done('ดำเนินการแล้ว',stamp.at);
     const target={slot,number:job.number};
     const review=(key==='report' && job.driveReport) || GicAuditApproval.reviewFor(job,key);
     const at=review?.at || review?.approvedAt || review?.updatedAt;
@@ -31,7 +33,7 @@
         const pdf=evidence();
         if(pdf)return done('แนบ PDF แล้ว',pdf.uploadedAt);
         const checklist=job.auditChecklist;
-        return GicAuditChecklist.driveUrl(checklist?.driveUrl)?done('แนบลิงก์แล้ว',checklist.updatedAt):empty;
+        return GicAuditChecklist.driveUrl(checklist?.driveUrl)?pending('รอยืนยัน',checklist.updatedAt):empty;
       }
       case 'attendance':
       case 'data-confirmation': {
@@ -51,11 +53,9 @@
         return job.auditImpartiality?.updatedAt?pending('บันทึกแบบแล้ว',job.auditImpartiality.updatedAt):empty;
       }
       case 'photo-permission': {
-        const photo=job.auditPhotoPermission;
-        if(photo?.photoChoice==='with')return done('มีภาพถ่าย',photo.updatedAt);
         const pdf=evidence();
         if(pdf)return done('แนบ PDF แล้ว',pdf.uploadedAt);
-        return photo?.photoChoice==='without'?pending('รอแนบ PDF',photo.updatedAt):empty;
+        return empty;
       }
       case 'major-nc': {
         const route=GicNCFlow.read(record,target);
@@ -121,6 +121,7 @@
     const job=record?.auditJobs?.[jobSlot];
     const allowed=job?.number===jobNumber && job.status==='confirmed' && !record.requestCancellation &&
       (!window.GicPermissions || GicPermissions.can(GicPermissions.moduleForPage(window.auditPackEntry)||'pack','view',record,job));
+    if(allowed)window.GicDriveSteps?.refresh(record,job);
     render(record,allowed?job:null,jobSlot);
   }
   window.GicPackProgress={status,render,refresh};

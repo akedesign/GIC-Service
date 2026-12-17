@@ -186,9 +186,81 @@ function openDialog(data){
  dialog.oncancel=event=>{if(busy)event.preventDefault();};
  dialog.onclose=()=>dialog.remove();dialog.showModal();
 }
-function appendCell(row,job){
+function appendCompletionCell(row,job){
+ const stamp=GicNCFlow.reportCompletion(job),cell=element('td','','report-finish');
+ row.append(cell);
+ if(stamp||!GicPermissions.canFinishReport(job._record,job)){
+  const state=element('span',stamp?'เสร็จสิ้น':'รอดำเนินการ','report-finish-state');
+  state.dataset.workflowTone=stamp?'complete':'working';
+  cell.append(state);
+  if(stamp){
+   const time=element('time',new Date(stamp.at).toLocaleString('th-TH',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Bangkok'}));
+   time.dateTime=stamp.at;time.title='บันทึกโดย '+stamp.by;
+   cell.append(time);
+  }
+  return;
+ }
+ const select=element('select');
+ select.setAttribute('aria-label','สถานะทบทวนรายงาน '+job.number);
+ select.dataset.workflowTone='working';
+ select.add(new Option('รอดำเนินการ','pending'));
+ select.add(new Option('เสร็จสิ้น','complete'));
+ select.onchange=()=>{
+  if(select.value!=='complete')return;
+  select.value='pending';
+  confirmCertificate(job);
+ };
+ cell.append(select);
+}
+function confirmCertificate(job){
+ const approvalKey=GicNCFlow.reportApprovalKey(job);
+ const dialog=element('dialog','','ap-review-dialog drive-report-dialog report-finish-dialog');
+ dialog.setAttribute('aria-label','ยืนยันการออกใบรับรอง '+job.number);
+ const heading=element('h2','ยืนยันการออกใบรับรอง');
+ const head=element('div','','drive-report-head');head.append(heading);
+ const form=element('form'),feedback=element('p','','drive-feedback');
+ feedback.setAttribute('role','alert');
+ const check=(name,text)=>{
+  const label=element('label'),input=element('input');
+  input.type='checkbox';input.required=true;input.name=name;
+  label.append(input,element('span',text));form.append(label);return input;
+ };
+ const printed=check('printed','พิมพ์ใบรับรองแล้ว');
+ const managerSigned=check('managerSigned','Manager ลงนามบนใบรับรองแล้ว');
+ const actions=element('div','','drive-decisions'),cancel=element('button','ยกเลิก'),save=element('button','บันทึกเสร็จสิ้น');
+ cancel.type='button';cancel.onclick=()=>dialog.close();
+ save.type='submit';save.disabled=true;save.dataset.status='approved';
+ actions.append(cancel,save);form.append(feedback,actions);
+ dialog.append(head,element('p',job.number+' · '+(job.company||job._record.company||job.requestId),'drive-report-job'),form);
+ let busy=false;
+ form.onchange=()=>{save.disabled=busy||!printed.checked||!managerSigned.checked;};
+ form.onsubmit=async event=>{
+  event.preventDefault();
+  if(busy||!printed.checked||!managerSigned.checked)return;
+  const confirmation={approvalKey,printed:printed.checked,managerSigned:managerSigned.checked};
+  busy=true;save.disabled=cancel.disabled=printed.disabled=managerSigned.disabled=true;
+  feedback.textContent='กำลังบันทึก…';
+  try{
+   await GicSigning.update(job.requestId,record=>GicNCFlow.finishReport(record,job.slot,confirmation));
+   dialog.close();
+   await window.refreshSubmittedRequests();
+  }catch(error){
+   feedback.textContent=error.message;
+   busy=false;save.disabled=cancel.disabled=printed.disabled=managerSigned.disabled=false;
+  }
+ };
+ dialog.oncancel=e=>{if(busy)e.preventDefault();};
+ dialog.onclose=()=>dialog.remove();
+ document.body.append(dialog);dialog.showModal();
+}
+function appendCell(row,job,reviewPage=false){
  const cell=element('td','','drive-report-cell');
  row.append(cell);
+ if(reviewPage&&!job.driveReport){
+  const review=job.auditReport?.review||job.documentReviews?.report;
+  cell.append(reviewState({...review,approvedAt:review.approvedAt||review.at,reviewerName:review.by||'Audit Report'}));
+  return;
+ }
  const data=details(job._record,job,job.slot),review=data.review;
  if(review)cell.append(reviewState(review));
  if(!data.canSend&&!review){cell.textContent='—';return;}
@@ -203,5 +275,5 @@ async function openNotice(notice){
  await window.refreshNotifications?.();
  return true;
 }
-window.GicDriveReport={choices,recipient,transition,assertChange,appendCell,noticeDetails,openNotice};
+window.GicDriveReport={choices,recipient,transition,assertChange,appendCell,appendCompletionCell,noticeDetails,openNotice};
 })();

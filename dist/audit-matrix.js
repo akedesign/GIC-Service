@@ -1,1 +1,8 @@
-window.GicAuditMatrix=GicAuditUploadDocument.create({panel:'pack-panel-7',key:'auditMatrix',title:'Audit Matrix'});
+(()=>{
+ function render(record,job,slot){
+  const host=document.getElementById('pack-panel-7');
+  host.replaceChildren();
+  GicDriveSteps.mount(host,record,job,slot,'matrix','Audit Matrix');
+ }
+ window.GicAuditMatrix={render,canLeave:GicDriveSteps.canLeave};
+})();

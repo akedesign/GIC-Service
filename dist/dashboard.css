@@ -1260,39 +1260,44 @@ html[data-theme=dark] .audit-drive-open:not([href]){color:#b4c3cf!important;back
     .audit-extra-fields > div:not(:first-child) {grid-column:span 2}
   }
 }
-.md-slider {
-  --md-min:max(9.35em,40%);
-  --md-grip:1.25em;
-  position:relative;display:flex;align-items:stretch;isolation:isolate;
-  height:52px;border:1px solid #dce2e6;border-radius:99px;padding:3px;
-  background:#fff;font-size:1rem;font-weight:500;line-height:1.3;
-  font-variant-numeric:tabular-nums;touch-action:pan-y;user-select:none;cursor:grab;
+
+/* Keep the new status visible while reading the wide report register. */
+#audit-pack-panel .audit-pack-table.report-review-register{min-width:3610px}
+#audit-pack-panel .audit-pack-table.report-review-register.audit-report-compact{min-width:2260px}
+#audit-pack-panel .report-review-register .report-finish{
+ text-align:center;vertical-align:middle;white-space:nowrap;
 }
-.md-slider:has(:focus-visible) {outline:2px solid #b88a2d;outline-offset:2px}
-.md-slider:has(:disabled) {cursor:default;opacity:.6}
-.md-slider.md-dragging {cursor:grabbing}
-.client-fields .md-slider input[type=range] {
-  position:absolute;inset:0 calc(3px + var(--md-grip)) 0 auto;
-  width:calc(100% - 6px - var(--md-min));height:100%;padding:0;margin:0;border:none;
-  font-size:inherit;opacity:0;pointer-events:none;
+@media(min-width:760px){
+ #audit-pack-panel .report-review-register .report-finish{
+  position:sticky;right:0;z-index:1;
+ }
+ #audit-pack-panel .report-review-register .report-finish::before{
+  content:"";position:absolute;inset:0 auto 0 0;width:1px;pointer-events:none;
+  background:#b7c2cc;box-shadow:-4px 0 10px #152d4720;
+ }
+ html[data-theme=dark] #audit-pack-panel .report-review-register .report-finish::before{
+  background:#52677a;
+ }
+ #audit-pack-panel .report-review-register th.report-finish{z-index:2;background:#1e2e3a}
+ #audit-pack-panel .report-review-register td.report-finish{background:#fff}
+ #audit-pack-panel .report-review-register tr:nth-child(even) td.report-finish{background:#f8fafb}
+ html[data-theme=dark] #audit-pack-panel .report-review-register td.report-finish{background:#1b2632!important}
 }
-.md-fill {
-  position:relative;display:flex;align-items:center;gap:.3em;overflow:hidden;
-  width:calc(var(--md-min) + (100% - var(--md-min)) * var(--md-progress));
-  padding:0 calc(var(--md-grip) + .7em) 0 .85em;
-  color:white;background:#050505;border-radius:inherit;white-space:nowrap;
+.report-finish-state{
+ display:inline-flex;align-items:center;justify-content:center;
+ min-width:144px;min-height:42px;padding:6px 14px;
+ border-radius:999px;border:1px solid var(--workflow-line);
+ background:var(--workflow-bg);color:var(--workflow-ink);font-size:14px;font-weight:600;
 }
-.md-fill::after {
-  content:"";position:absolute;right:var(--md-grip);width:3px;height:36%;
-  border-radius:3px;background:white;transform:translateX(50%);
+.report-finish time{display:block;margin-top:6px;font-size:13px;opacity:.8}
+.report-finish-dialog .drive-report-head h2{margin:0;text-align:left;font-size:22px}
+.report-finish-dialog form label{display:flex;align-items:center;gap:12px;cursor:pointer;min-height:40px}
+.report-finish-dialog input[type=checkbox]{margin:0;flex:0 0 auto;width:20px;height:20px;accent-color:#16704c}
+.report-finish-dialog .drive-decisions{margin-top:6px}
+.report-finish-dialog .drive-decisions button{padding:11px 8px}
+.report-finish-dialog .drive-decisions button[type=button]{background:transparent;border-color:#98a6b2;color:inherit}
+.report-finish-dialog .drive-decisions button:disabled{cursor:default}
+@media(max-width:440px){
+ .report-finish-dialog.ap-review-dialog{padding:20px}
+ .report-finish-dialog .drive-decisions{flex-direction:column-reverse;align-items:stretch}
 }
-.md-number,.md-reel,.md-reel > div {height:1.3em}
-.md-number {overflow:hidden;text-align:right;mask-image:linear-gradient(transparent,#000 15% 85%,transparent)}
-.md-reel > div {overflow:hidden;text-overflow:ellipsis}
-.md-unit {flex:none}
-@media (prefers-reduced-motion:no-preference) {
-  .md-slider:not(.md-dragging) .md-fill {transition:width .18s ease-out}
-  .md-reel {transition:transform .24s cubic-bezier(.22,.8,.28,1)}
-}
-html[data-theme=dark] .md-slider {background:#293846;border-color:#495c6d}
-html[data-theme=dark] .md-slider .md-fill * {color:#fff!important}

@@ -1,0 +1,41 @@
+#pack-panel-6:has(.drive-step),#pack-panel-7:has(.drive-step),#pack-panel-9:has(.drive-step) {
+  min-height:0;padding:0;border:0;background:transparent;
+}
+.drive-step {
+  --ds-ink:#193345;--ds-muted:#536a7b;--ds-line:#d8e2ea;--ds-surface:#fff;
+  --ds-green:#106449;--ds-soft:#e4f6ee;--ds-border:#a8dbc5;
+  display:flex;align-items:center;justify-content:space-between;gap:14px 24px;
+  flex-wrap:wrap;padding:18px 22px;border-radius:16px;margin:0 0 14px;
+  border:1px solid var(--ds-line);background:var(--ds-surface);text-align:left;
+}
+.drive-step .drive-step-info {min-width:0;overflow-wrap:anywhere;flex:1 1 320px}
+#audit-pack-detail .drive-step-info h3 {min-height:0!important;margin:0 0 4px;color:var(--ds-ink)!important;font-size:1.08rem;font-weight:650}
+.drive-step .drive-step-status,.drive-step .drive-step-review {font-size:.94rem;line-height:1.55;color:var(--ds-muted)!important}
+.drive-step-review:empty {display:none}
+.drive-step.is-complete .drive-step-status,.drive-step.is-complete time {color:var(--ds-green)!important}
+.drive-step-actions {display:flex;align-items:center;flex-wrap:wrap;gap:12px 22px}
+.drive-step .drive-step-link,.drive-step .drive-step-legacy {
+  color:var(--ds-ink)!important;font:inherit;font-weight:500;text-decoration:underline;
+  text-decoration-color:var(--ds-line);text-underline-offset:4px;
+}
+.drive-step .drive-step-legacy {display:block;padding:0;background:none;border:0;cursor:pointer;font-size:.91rem;margin-top:6px;text-align:left;overflow-wrap:anywhere}
+.drive-step .drive-step-confirm {
+  display:inline-flex;align-items:center;justify-content:center;gap:11px;min-height:44px;
+  border-radius:12px;padding:10px 20px;cursor:pointer;font:inherit;font-weight:600;
+  background:linear-gradient(#ffe6a0,#efc65e);border:1px solid #d8a43f;color:#162e3d!important;
+}
+.drive-step .drive-step-confirm::before {
+  content:"";width:13px;height:7px;border:solid currentColor;border-width:0 0 2.5px 2.5px;transform:translateY(-2px) rotate(-45deg);
+}
+.drive-step .drive-step-confirm:enabled:hover {filter:brightness(1.045);box-shadow:0 3px 10px #142c421c}
+.drive-step .drive-step-confirm:disabled {opacity:.65;cursor:default}
+.drive-step.is-complete .drive-step-confirm:disabled {opacity:1;color:var(--ds-green)!important;background:var(--ds-soft)!important;border-color:var(--ds-border)!important}
+.drive-step :focus-visible {outline:3px solid #539ed5;outline-offset:3px}
+html[data-theme="dark"] .drive-step {
+  --ds-ink:#e6f0f6;--ds-muted:#b5c8d8;--ds-line:#405465;--ds-surface:#1b2733;
+  --ds-green:#89e6ba;--ds-soft:#1c3f39;--ds-border:#397764;
+}
+@media(max-width:620px){
+  .drive-step {padding:16px}
+  .drive-step-actions,.drive-step .drive-step-confirm {width:100%}
+}
